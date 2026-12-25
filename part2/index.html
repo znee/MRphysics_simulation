@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Part 2.2: MR Parameters & Contrast | MR Physics Simulation</title>
+    <title>Part 2: MR Parameters & Contrast | MR Physics Simulation</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="../common/course.css">
     <!-- Google Fonts -->
@@ -32,6 +32,7 @@
                     <div class="preset-buttons">
                         <button class="btn secondary" id="preset-t1">T1-Weighted</button>
                         <button class="btn secondary" id="preset-t2">T2-Weighted</button>
+                        <button class="btn secondary" id="preset-pd">Proton Density</button>
                         <button class="btn secondary" id="preset-t2star">T2*-Weighted</button>
                         <button class="btn secondary" id="preset-flair">FLAIR</button>
                         <button class="btn secondary" id="preset-stir">STIR</button>
@@ -87,6 +88,7 @@
                 <div class="first-row-container">
                     <div id="brain-phantom-container">
                         <canvas id="brain-canvas" width="512" height="512"></canvas>
+                        <span class="brain-note">scaled to the brightest tissue</span>
                     </div>
 
                     <div class="tissue-cards-container">
@@ -96,6 +98,7 @@
                                 <div class="tissue-name">White Matter</div>
                                 <div class="tissue-params">T1:600 T2:80 PD:0.7</div>
                                 <div class="tissue-params tissue-t2star" style="display: none;"></div>
+                                <div class="tissue-factors" id="factors-wm"></div>
                                 <div class="tissue-signal" id="signal-wm">S: --</div>
                             </div>
                         </div>
@@ -105,6 +108,7 @@
                                 <div class="tissue-name">Gray Matter</div>
                                 <div class="tissue-params">T1:950 T2:100 PD:0.8</div>
                                 <div class="tissue-params tissue-t2star" style="display: none;"></div>
+                                <div class="tissue-factors" id="factors-gm"></div>
                                 <div class="tissue-signal" id="signal-gm">S: --</div>
                             </div>
                         </div>
@@ -114,6 +118,7 @@
                                 <div class="tissue-name">CSF</div>
                                 <div class="tissue-params">T1:4500 T2:2200 PD:1.0</div>
                                 <div class="tissue-params tissue-t2star" style="display: none;"></div>
+                                <div class="tissue-factors" id="factors-csf"></div>
                                 <div class="tissue-signal" id="signal-csf">S: --</div>
                             </div>
                         </div>
@@ -123,12 +128,21 @@
                                 <div class="tissue-name">Fat</div>
                                 <div class="tissue-params">T1:250 T2:60 PD:0.9</div>
                                 <div class="tissue-params tissue-t2star" style="display: none;"></div>
+                                <div class="tissue-factors" id="factors-fat"></div>
                                 <div class="tissue-signal" id="signal-fat">S: --</div>
                             </div>
                         </div>
                     </div>
 
-                    <div id="equation-overlay"></div>
+                    <div class="why-column">
+                        <div id="equation-overlay"></div>
+                        <div class="why-card">
+                            <h3>Why does the image look like this?</h3>
+                            <p class="why-recovery" id="why-recovery"></p>
+                            <p class="why-decay" id="why-decay"></p>
+                            <p id="why-result"></p>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Tab Navigation -->

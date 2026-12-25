@@ -5,8 +5,8 @@
 I18N.add({
     'Part 1: NMR Signal | MR Physics Simulation':
         'Part 1: NMR Signal | MR Physics 시뮬레이션',
-    'From protons in a magnet to the first echoes':
-        '자석 속 proton에서 첫 echo까지',
+    'From protons in a magnet to echoes and the steady state':
+        '자석 속 proton에서 echo와 steady state까지',
     'slower':
         '느림',
     'average':
@@ -331,8 +331,8 @@ I18N.add({
         '<b>임상 영상.</b> 혈액 산물, 칼슘, 공기와의 경계는 자기장을 고르지 않게 만듭니다. 이런 부위는 gradient echo, T2*, SWI 영상에서 어둡게 보이고, spin echo에서는 훨씬 덜 어둡습니다.',
     '<b>When does the echo come?</b> When the areas (strength × time) of the two gradient directions cancel. Both are equally strong here, so that is at twice the time of the reversal. Scanners often use a shorter, stronger first part.':
         '<b>Echo는 언제 생길까요?</b> 두 방향 gradient의 면적(세기 × 시간)이 서로 상쇄될 때입니다. 여기서는 세기가 같으므로 뒤집은 시각의 두 배가 되는 때입니다. 실제 스캐너는 앞부분을 더 짧고 강하게 주는 경우가 많습니다.',
-    '<b>Why use it?</b> Without a 180° pulse TE and TR can be very short, and small flip angles are enough. Gradient echoes are the basis of fast imaging.':
-        '<b>왜 쓸까요?</b> 180° pulse가 없어 TE와 TR을 아주 짧게 할 수 있고 flip angle도 작아도 됩니다. 그래서 gradient echo는 빠른 영상 기법의 바탕이 됩니다.',
+    '<b>Why use it?</b> Without a 180° pulse TE and TR can be very short, and small flip angles are enough. Gradient echoes are the basis of fast imaging (next step).':
+        '<b>왜 쓸까요?</b> 180° pulse가 없어 TE와 TR을 아주 짧게 할 수 있고 flip angle도 작아도 됩니다. 그래서 gradient echo는 빠른 영상 기법의 바탕이 됩니다(다음 단계).',
     'Arrows of all places, from above':
         '위에서 본 모든 위치의 화살표',
     'The same arrows in order of position':
@@ -406,7 +406,45 @@ I18N.add({
     '<strong>Off resonance by {0} Hz:</strong> {1} of the maximum signal.':
         '<strong>Off-resonance {0} Hz:</strong> signal은 최댓값의 {1}입니다.',
     'laboratory frame, drag turns both':
-        'laboratory frame, 끌면 함께 회전'
+        'laboratory frame, 끌면 함께 회전',
+    'What if the next pulse comes before M has recovered?':
+        'M이 회복하기 전에 다음 pulse가 오면 어떻게 될까요?',
+    'With a TR of 10 ms, which flip angle gives a spoiled gradient echo the most signal?':
+        'TR이 10 ms일 때 spoiled gradient echo의 signal이 가장 큰 flip angle은 몇 도일까요?',
+    'A small one, well below 30°':
+        '30°보다 훨씬 작은 각도',
+    'It makes no difference':
+        '어느 각도든 같다',
+    'A large flip angle uses up M faster than T1 can restore it. The best angle is the Ernst angle: cos α = e^(−TR/T1), about 9° here.':
+        'Flip angle이 크면 T1 recovery가 채우는 속도보다 더 빨리 M을 써 버립니다. 가장 좋은 각도는 Ernst angle입니다. cos α = e^(−TR/T1)이고, 여기서는 약 9°입니다.',
+    'Play the pulse train':
+        'Pulse train 재생',
+    '<b>Balanced SSFP</b> keeps it and reuses it. Its signal depends on T2/T1, so fluid and blood are bright (cardiac cine). An α/2 pulse half a TR before the train avoids large oscillations. Shown on resonance; off resonance, dark bands appear.':
+        '<b>Balanced SSFP</b>는 transverse magnetization을 없애지 않고 다시 씁니다. Signal이 T2/T1에 따라 정해지므로 체액과 혈액이 밝습니다(cardiac cine). Pulse train보다 TR의 절반만큼 앞서 α/2 pulse를 주면 signal이 크게 출렁이지 않습니다. 화면은 on-resonance일 때이며, off-resonance에서는 어두운 띠가 나타납니다.',
+    'The number of pulses shown adjusts to how long the steady state takes to build up.':
+        '화면에 나오는 pulse 수는 steady state에 이르는 데 걸리는 시간에 맞춰 달라집니다.',
+    'M from pulse to pulse':
+        'Pulse마다 변하는 M',
+    'Signal after each pulse':
+        '각 pulse 직후의 signal',
+    'Steady state for each flip angle':
+        'Flip angle에 따른 steady state',
+    'Pulse number':
+        'Pulse 번호',
+    '<strong>Full magnetization</strong> before the first pulse.':
+        '<strong>Magnetization이 온전한 상태.</strong> 첫 pulse를 주기 전입니다.',
+    '<strong>Approach.</strong> Each pulse uses up part of M and T1 restores only a little before the next one.':
+        '<strong>Steady state로 가는 중.</strong> Pulse마다 M의 일부를 쓰는데, 다음 pulse 전까지 T1 recovery로 채워지는 양은 적습니다.',
+    '<strong>Steady state.</strong> What each pulse removes, relaxation now restores: signal {0}.':
+        '<strong>Steady state.</strong> 이제 pulse가 없앤 만큼 relaxation이 다시 채웁니다. Signal은 {0}입니다.',
+    'M enlarged ×{0}':
+        'M을 {0}배 확대',
+    'pulse {0} of {1}':
+        'pulse {0} / {1}',
+    'A gradient echo needs no 180° pulse, so the next pulse can follow after a few milliseconds. This interval is TR. It leaves M hardly any time to grow back along B₀ (T1, step 1). After many pulses, recovery and tipping balance out.':
+        'Gradient echo에는 180° pulse가 없어 몇 ms 만에 다음 pulse를 줄 수 있습니다. 이 간격이 TR입니다. TR이 이렇게 짧으면 B₀ 방향의 M이 T1에 따라 회복할 시간이 거의 없습니다(1단계). Pulse를 여러 번 반복하면 M이 회복되는 양과 pulse로 줄어드는 양이 균형을 이룹니다.',
+    '<b>Spoiled GRE</b> destroys leftover transverse magnetization before each pulse. Signal right after the pulse: sin α (1 − E₁)/(1 − E₁ cos α) with E₁ = e<sup>−TR/T1</sup>. It is T1-weighted (Part 2) when α is larger than the Ernst angle.':
+        '<b>Spoiled GRE</b>는 pulse를 줄 때마다 그 직전에 남아 있던 transverse magnetization을 없앱니다. Pulse 직후의 signal은 sin α (1 − E₁)/(1 − E₁ cos α)이고, 여기서 E₁ = e<sup>−TR/T1</sup>입니다. α가 Ernst angle보다 크면 T1-weighted(Part 2)가 됩니다.'
 }, [
     'Rotating frame',
     'Off resonance',
@@ -429,5 +467,14 @@ I18N.add({
     'T2* decay',
     'Pulse',
     'Resonance',
-    'rotating frame'
+    'rotating frame',
+    'Steady state',
+    'Sequence',
+    'Spoiled GRE (FLASH, SPGR, T1-FFE)',
+    'Balanced SSFP (TrueFISP, FIESTA, bFFE)',
+    'Steady-state signal <strong>{0}</strong> · Ernst angle <strong>{1}°</strong>',
+    'Flip angle (°)',
+    'Spoiled GRE',
+    'Balanced SSFP',
+    'Ernst {0}°'
 ]);

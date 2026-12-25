@@ -132,6 +132,7 @@ class MRPhysics {
         // Presets
         document.getElementById('preset-t1').addEventListener('click', () => this.applyPreset('T1'));
         document.getElementById('preset-t2').addEventListener('click', () => this.applyPreset('T2'));
+        document.getElementById('preset-pd').addEventListener('click', () => this.applyPreset('PD'));
         document.getElementById('preset-t2star').addEventListener('click', () => this.applyPreset('T2*'));
         document.getElementById('preset-flair').addEventListener('click', () => this.applyPreset('FLAIR'));
         document.getElementById('preset-stir').addEventListener('click', () => this.applyPreset('STIR'));
@@ -205,6 +206,10 @@ class MRPhysics {
             this.params.sequence = 'SE';
             this.params.tr = 3000;
             this.params.te = 100;
+        } else if (type === 'PD') {
+            this.params.sequence = 'SE';
+            this.params.tr = 4000;
+            this.params.te = 15;
         } else if (type === 'T2*') {
             this.params.sequence = 'GRE';
             this.params.tr = 500;
@@ -230,7 +235,7 @@ class MRPhysics {
 
         // Update UI - highlight active preset
         this.clearPreset();
-        const presetMap = { 'T1': 'preset-t1', 'T2': 'preset-t2', 'T2*': 'preset-t2star', 'FLAIR': 'preset-flair', 'STIR': 'preset-stir' };
+        const presetMap = { 'T1': 'preset-t1', 'T2': 'preset-t2', 'PD': 'preset-pd', 'T2*': 'preset-t2star', 'FLAIR': 'preset-flair', 'STIR': 'preset-stir' };
         const activeBtn = document.getElementById(presetMap[type]);
         if (activeBtn) {
             activeBtn.classList.add('active');
@@ -466,6 +471,7 @@ class MRPhysics {
         this.updateContrastCharts();
         this.updateVisibility();
         this.updateEquation();
+        this.updateExplanation();
         this.updateFieldDisplays();
 
         // Update mechanics visualizations
@@ -591,7 +597,8 @@ class MRPhysics {
             const signalEl = document.getElementById(`signal-${tissue.id}`);
             if (signalEl) {
                 const absSignal = Math.abs(s);
-                signalEl.textContent = `S: ${absSignal.toFixed(3)}`;
+                const b0Factor = this.params.b0 / 1.5;
+                signalEl.textContent = `S: ${absSignal.toFixed(3)}` + (b0Factor === 1 ? '' : ` (B₀ ×${b0Factor.toFixed(2)})`);
                 // Also update the color intensity based on signal
                 signalEl.style.opacity = Math.max(0.5, Math.min(1, absSignal + 0.3));
             }
@@ -855,6 +862,68 @@ class MRPhysics {
             <div class="equation-approx">${approxHtml}</div>
             <div class="equation-exact">${exactHtml}</div>
         `;
+    }
+
+    /** The factors of the equation for one tissue: S = B0 factor · pd · sin · |mz| · decay.
+     *  mz is M along B0 just before the readout pulse, in units of its maximum (negative after an inversion) */
+    getSignalFactors(tissue) {
+        const p = this.params, sin = p.sequence === 'SE' ? 1 : Math.sin(p.fa * Math.PI / 180);
+        const mz = this.getTissueSignal({ ...tissue, pd: 1 }, { ...p, te: 0 }) / (sin * p.b0 / 1.5);
+        const t2 = p.sequence === 'GRE' ? this.getT2star(tissue.t2) : tissue.t2;
+        return { pd: tissue.pd, sin, mz, decay: Math.exp(-p.te / t2) };
+    }
+
+    /** The numbers behind the image: factors on the tissue cards, and what they mean in words */
+    updateExplanation() {
+        const { sequence } = this.params, f = {};
+        this.tissues.forEach(t => {
+            const { pd, sin, mz, decay } = f[t.id] = this.getSignalFactors(t);
+            const el = document.getElementById(`factors-${t.id}`);
+            const flip = sequence === 'SE' || Math.round(this.params.fa) === 90 ? '' : ` × ${sin.toFixed(2)}`;
+            el.innerHTML = `${pd.toFixed(1)}${flip} × <span class="recovery">${Math.abs(mz).toFixed(2)}</span> × <span class="decay">${decay.toFixed(2)}</span>`;
+        });
+        const pct = v => `${Math.round(v * 100) || 0}%`.replace('-', '−'), { wm, csf, fat } = f;
+        const show = (id, html) => { document.getElementById(id).innerHTML = html; };
+
+        show('why-recovery', sequence === 'SE' ? say`<b>Between the pulses (TR)</b> M grows back along B₀ with T1: white matter to ${pct(wm.mz)} of its maximum, CSF to ${pct(csf.mz)}.`
+            : sequence === 'GRE' ? say`<b>Between the pulses (TR)</b> M grows back with T1 and settles in a steady state (Part 1): white matter at ${pct(wm.mz)} of its maximum, CSF at ${pct(csf.mz)}.`
+            : say`<b>After the 180° pulse (TI)</b> M grows back with T1, from below zero to above: white matter is at ${pct(wm.mz)} of its maximum, CSF at ${pct(csf.mz)}, fat at ${pct(fat.mz)}.`);
+        show('why-decay', sequence === 'GRE' ? say`<b>Until the signal is read (TE)</b> it fades with T2*: white matter keeps ${pct(wm.decay)}, CSF ${pct(csf.decay)}.`
+            : say`<b>Until the signal is read (TE)</b> it fades with T2: white matter keeps ${pct(wm.decay)}, CSF ${pct(csf.decay)}.`);
+        show('why-result', this.getExplanation(f));
+
+        // The text only grows while a slider moves, so that the charts below stay in place
+        const column = document.querySelector('.why-column'), key = sequence + innerWidth;
+        if (this.whyKey !== key) { this.whyKey = key; column.style.minHeight = ''; }
+        column.style.minHeight = `${column.offsetHeight}px`;
+    }
+
+    /** One sentence on the result; f: factors per tissue */
+    getExplanation(f) {
+        const { sequence, b0 } = this.params, { wm, gm, csf } = f, size = q => q.pd * q.sin * Math.abs(q.mz) * q.decay;
+        if (sequence !== 'SE' && this.params.fa === 180) return say('<strong>No signal.</strong> A flip angle of 180° only turns M over and leaves nothing in the transverse plane.');
+        if (csf.decay < 0.05) return say('<strong>Almost no signal is left.</strong> At this TE every tissue has faded, so a real image would show mostly noise.');   // CSF fades least
+        const top = Math.max(...this.tissues.map(t => size(f[t.id])));
+        if (top * b0 / 1.5 <= 0.001) return say('<strong>Almost no signal.</strong> The signal of every tissue is close to zero, so the image is black.');   // same limit as updatePhantom
+        if (sequence === 'IR') {
+            // Nulled: black in the image (scaled to the brightest tissue) because of M, not because of T2 decay
+            const nulled = this.tissues.filter(t => Math.abs(f[t.id].mz) < 0.1 && size(f[t.id]) < 0.1 * top);
+            const below = this.tissues.some(t => f[t.id].mz <= -0.05 && !nulled.includes(t));
+            const magnitude = below ? ' ' + say('M below zero gives signal too, because the image shows only its size.') : '';
+            if (!nulled.length) return say('<strong>No tissue is nulled.</strong> A tissue turns black when TI falls where its curve in "Signal vs TI" touches zero.') + magnitude;
+            const use = nulled.length > 1 ? '' : nulled[0].id === 'csf' ? ' ' + say('FLAIR uses this to darken CSF in a T2-weighted image.') : nulled[0].id === 'fat' ? ' ' + say('STIR uses this to remove fat.') : '';
+            return say`<strong>Nulled: ${nulled.map(t => say(t.name)).join(', ')}.</strong> There M is close to zero at this TI, so the pulse finds almost nothing to tip.` + use + magnitude;
+        }
+        const a = size(wm), b = size(csf);
+        if (a > 1.15 * b) return say(a > size(gm)
+            ? '<strong>T1 weighting: white matter is brighter than CSF.</strong> The TR is too short for CSF, which grows back slowly, so the next pulse finds little M to tip.'
+            : '<strong>White matter is brighter than CSF.</strong> CSF grows back slowly, so the next pulse finds less M to tip. Gray matter is brighter still, so this is not a T1-weighted image.');
+        if (b > 1.15 * a) return csf.decay / wm.decay > csf.pd / wm.pd
+            ? say(sequence === 'GRE' ? '<strong>T2* weighting: CSF is brighter than white matter.</strong> The TE is long enough for white matter to fade much more than CSF.' : '<strong>T2 weighting: CSF is brighter than white matter.</strong> The TE is long enough for white matter to fade much more than CSF.')
+            : say('<strong>CSF is brighter than white matter.</strong> It has the most protons and fades least. This outweighs its slow recovery.');
+        if (gm.mz > 0.9 && wm.decay > 0.7) return say(sequence === 'GRE' ? '<strong>Mostly proton density.</strong> Little T1 or T2* contrast is left between gray and white matter.' : '<strong>Mostly proton density.</strong> A long TR and a short TE leave little T1 or T2 contrast between gray and white matter.')
+            + ' ' + say`CSF has the most protons but is only back to ${Math.round(csf.mz * 100)}%, so it does not stand out.`;
+        return say('<strong>CSF and white matter look alike.</strong> CSF grows back slowly but also fades slowly, and here the two roughly cancel.');
     }
 
     // Field-adjusted tissue parameters (cards), B0 note and R2' readout

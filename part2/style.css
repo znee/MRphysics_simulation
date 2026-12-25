@@ -97,7 +97,8 @@ body {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.6rem 0.75rem;
+    padding: 0.4rem 0.75rem;
+    line-height: 1.45;
     background: linear-gradient(145deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
     border-radius: 10px;
     border: 1px solid var(--border-color);
@@ -386,8 +387,6 @@ input[type="range"] {
 /* Equation Overlay - now positioned as flex item */
 #equation-overlay {
     background: linear-gradient(145deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
     padding: 0.75rem 1rem;
     border-radius: 12px;
     border: 1px solid var(--border-color);
@@ -396,9 +395,69 @@ input[type="range"] {
     font-size: 0.85rem;
     line-height: 1.6;
     color: var(--text-primary);
-    flex-shrink: 0;
-    align-self: flex-start;
-    max-width: 320px;
+}
+
+/* Right of the picture: the equation and what its factors mean for this image */
+.why-column {
+    flex: 1;
+    min-width: 0;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.why-card {
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: rgba(30, 41, 59, 0.6);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.why-card h3 {
+    font-size: 0.95rem;
+    margin-bottom: 0.5rem;
+}
+
+.why-card p + p {
+    margin-top: 0.5rem;
+}
+
+.why-recovery,
+.why-decay {
+    padding-left: 0.6rem;
+    border-left: 3px solid #3b82f6;
+    color: #cbd5e1;
+}
+
+.why-decay {
+    border-color: #ef4444;
+}
+
+/* PD × recovery × decay, in the colours of the equation */
+.tissue-factors {
+    font-family: 'Monaco', 'Consolas', monospace;
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.tissue-factors .recovery {
+    color: #60a5fa;
+}
+
+.tissue-factors .decay {
+    color: #f87171;
+}
+
+.brain-note {
+    position: absolute;
+    left: 10px;
+    bottom: 6px;
+    font-size: 0.7rem;
+    color: var(--text-secondary);
 }
 
 .equation-approx {
@@ -1082,7 +1141,6 @@ canvas {
     }
 
     #equation-overlay {
-        max-width: 100%;
         font-size: 0.8rem;
     }
 
@@ -1242,13 +1300,21 @@ canvas {
     .app-container > .course-bar { margin: 8px 12px; }
 }
 
-/* Picture, tissues and formula do not fit side by side: narrower formula, then below */
-@media (min-width: 769px) and (max-width: 1360px) {
-    .first-row-container { flex-wrap: wrap; }
-    #equation-overlay { max-width: 215px; }
+/* Picture, tissues and explanation do not fit side by side: smaller picture, then the explanation below */
+@media (min-width: 1025px) and (max-width: 1400px) {
+    #brain-phantom-container { width: 340px; }
 }
 @media (min-width: 769px) and (max-width: 1240px) {
-    #equation-overlay { max-width: 100%; }
+    .first-row-container { flex-wrap: wrap; }
+    .why-column { flex: 1 0 100%; }
+}
+@media (max-width: 1240px) {
+    .why-column { max-width: none; }
+}
+/* One column: the explanation right after the picture */
+@media (max-width: 1024px) {
+    .why-column { width: 100%; }
+    .tissue-cards-container { order: 1; }
 }
 
 /* The timeline scrolls sideways inside its panel instead of shrinking until it cannot be read */

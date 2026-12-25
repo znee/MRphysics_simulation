@@ -21,6 +21,7 @@ const S = {
     ride: 0,                         // step 3: speed of M minus speed of the turntable (Hz)
     T2: 100, df: 3,                  // steps 4-6; df = half-width of the field spread (Hz)
     TE: 40,                          // steps 5-6
+    seq: 'spoiled', faSS: 20, trSS: 10, T1ss: 900, T2ss: 80,       // step 7
     off: 0                           // off resonance: proton minus RF frequency (Hz)
 };
 
@@ -87,6 +88,39 @@ function rfRotation(t, df) {
 const rotZ = ([x, y, z], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z];
 /** The same, during and after the pulse: afterwards M only runs ahead by df */
 const rotatingFrame = (t, df) => rotZ(rfRotation(Math.min(t, PULSE_MS), df), -2 * Math.PI * df * Math.max(0, t - PULSE_MS) / 1000);
+
+/** Transverse magnetization right after each pulse, plus the steady state. pulses: [{y, z}] */
+function steadyState(seq, fa, TR, T1, T2, n) {
+    const E1 = Math.exp(-TR / T1), E2 = Math.exp(-TR / T2);
+    const a = fa * DEG, pulses = [];
+    let y = 0, z = 1;
+    if (seq === 'bssfp') {           // α/2 preparation half a TR before the train
+        y = -Math.sin(a / 2) * Math.sqrt(E2);
+        z = 1 + (Math.cos(a / 2) - 1) * Math.sqrt(E1);
+    }
+    for (let i = 0; i < n; i++) {
+        const before = { y, z };
+        const y1 = y * Math.cos(a) + z * Math.sin(a), z1 = z * Math.cos(a) - y * Math.sin(a);
+        pulses.push({ before, y: y1, z: z1 });
+        y = seq === 'bssfp' ? -y1 * E2 : 0;   // alternating RF phase = sign flip each TR; spoiling = 0
+        z = 1 + (z1 - 1) * E1;
+    }
+    return pulses;
+}
+function steadySignal(seq, fa, TR, T1, T2) {
+    const E1 = Math.exp(-TR / T1), E2 = Math.exp(-TR / T2), a = fa * DEG;
+    return seq === 'bssfp'
+        ? Math.sin(a) * (1 - E1) / (1 - (E1 - E2) * Math.cos(a) - E1 * E2)
+        : Math.sin(a) * (1 - E1) / (1 - Math.cos(a) * E1);
+}
+/** Pulses shown: until the signal stays within 2% of the steady state */
+function pulsesNeeded() {
+    const { seq, faSS, trSS, T1ss, T2ss } = S, target = steadySignal(seq, faSS, trSS, T1ss, T2ss);
+    const train = steadyState(seq, faSS, trSS, T1ss, T2ss, 3000);
+    let n = train.length;
+    while (n > 12 && Math.abs(train[n - 2].y / target - 1) < 0.02) n--;
+    return n;
+}
 
 // ===================== Drawing helpers =====================
 
@@ -558,10 +592,9 @@ const steps = [
             <p><b>Compare the two.</b> The 180° pulse reverses the order and every group keeps its speed. The gradient reversal leaves the order and changes the speeds.</p>
             <p><b>In the clinic.</b> Blood products, calcium and tissue next to air make the field uneven. They are dark on gradient echo, T2* and SWI images, but much less so on spin echo.</p>
             <p><b>When does the echo come?</b> When the areas (strength × time) of the two gradient directions cancel. Both are equally strong here, so that is at twice the time of the reversal. Scanners often use a shorter, stronger first part.</p>
-            <p><b>Why use it?</b> Without a 180° pulse TE and TR can be very short, and small flip angles are enough. Gradient echoes are the basis of fast imaging.</p>`,
+            <p><b>Why use it?</b> Without a 180° pulse TE and TR can be very short, and small flip angles are enough. Gradient echoes are the basis of fast imaging (next step).</p>`,
         views: [{ id: 'spin', title: 'Arrows of all places, from above', sub: 'rotating frame' }, { id: 'row', title: 'The same arrows in order of position', sub: 'colour = speed right now' }],
         plots: [{ id: 'echo', title: 'Signal of the gradient echo' }],
-        link: { label: 'Continue: Part 2, Contrast →', href: '../part2/weighting.html' },
         setup(l) { limitSpread(5); makeViews(l, { spin: 'top' }); },       // nine arrows stand for the formula only up to ±5 Hz
         draw(u, l) {
             const { TE } = S, { t } = echoTime(u), m = gradMoment(t, TE), edge = gradientEdge(TE), range = Math.max(edge, 2.7 * S.df);
@@ -602,6 +635,79 @@ const steps = [
             if (t < TE * 0.97) return ['<strong>Coming back.</strong> Those who ran ahead are now slower, and the others catch up. The winding along the row undoes itself.', time];
             if (t < TE * 1.1) return [S.df === 0 ? '<strong>Echo.</strong> In a perfect field the gradient echo is as high as the spin echo: only T2 is lost.' : say`<strong>Echo.</strong> The winding is gone, but field inhomogeneity was not undone: the arrows still point different ways. ${pct(Math.exp(-TE / t2star()))} (T2*) instead of ${pct(Math.exp(-TE / S.T2))} with a spin echo.`, time];
             return ['<strong>After TE</strong> the gradient stays on and winds the arrows up the other way. The scanner reads the signal around TE.', time];
+        }
+    },
+    {
+        id: 'steady', nav: 'Steady state',
+        question: 'What if the next pulse comes before M has recovered?',
+        lead: 'A gradient echo needs no 180° pulse, so the next pulse can follow after a few milliseconds. This interval is TR. It leaves M hardly any time to grow back along B₀ (T1, step 1). After many pulses, recovery and tipping balance out.',
+        predict: {
+            q: 'With a TR of 10 ms, which flip angle gives a spoiled gradient echo the most signal?',
+            options: ['90°', 'A small one, well below 30°', 'It makes no difference'],
+            answer: 1,
+            feedback: 'A large flip angle uses up M faster than T1 can restore it. The best angle is the Ernst angle: cos α = e^(−TR/T1), about 9° here.'
+        },
+        run: 'Play the pulse train', duration: 12000,
+        controls: [
+            { type: 'select', key: 'seq', label: 'Sequence', options: [['spoiled', 'Spoiled GRE (FLASH, SPGR, T1-FFE)'], ['bssfp', 'Balanced SSFP (TrueFISP, FIESTA, bFFE)']] },
+            { type: 'range', key: 'faSS', label: 'Flip angle α', min: 2, max: 90, step: 1, fmt: v => `${v}°` },
+            { type: 'readout', html: s => say`Steady-state signal <strong>${steadySignal(s.seq, s.faSS, s.trSS, s.T1ss, s.T2ss).toFixed(3)}</strong> · Ernst angle <strong>${(Math.acos(Math.exp(-s.trSS / s.T1ss)) / DEG).toFixed(0)}°</strong>` }
+        ],
+        advanced: [
+            { type: 'range', key: 'trSS', label: 'TR', min: 3, max: 200, step: 1, fmt: v => `${v} ms` },
+            { type: 'range', key: 'T1ss', label: 'T1', min: 200, max: 3000, step: 50, fmt: v => `${v} ms` },
+            { type: 'range', key: 'T2ss', label: 'T2', min: 20, max: 500, step: 10, fmt: v => `${v} ms` }
+        ],
+        explain: `
+            <p><b>Spoiled GRE</b> destroys leftover transverse magnetization before each pulse. Signal right after the pulse: sin α (1 − E₁)/(1 − E₁ cos α) with E₁ = e<sup>−TR/T1</sup>. It is T1-weighted (Part 2) when α is larger than the Ernst angle.</p>
+            <p><b>Balanced SSFP</b> keeps it and reuses it. Its signal depends on T2/T1, so fluid and blood are bright (cardiac cine). An α/2 pulse half a TR before the train avoids large oscillations. Shown on resonance; off resonance, dark bands appear.</p>
+            <p>The number of pulses shown adjusts to how long the steady state takes to build up.</p>`,
+        views: [{ id: 'spin', title: 'M from pulse to pulse', sub: 'drag to rotate' }],
+        plots: [{ id: 'train', title: 'Signal after each pulse' }, { id: 'angles', title: 'Steady state for each flip angle' }],
+        link: { label: 'Continue: Part 2, Contrast →', href: '../part2/index.html' },
+        setup: l => makeViews(l, { spin: '3d' }),
+        draw(u, l) {
+            const n = pulsesNeeded(), { seq, faSS, trSS, T1ss, T2ss } = S;
+            const pulses = steadyState(seq, faSS, trSS, T1ss, T2ss, n);
+            // The first pulses play slowly, later ones ever faster; the last three play in slow motion, with M enlarged
+            const pos = u >= 1 ? n - 1e-6 : u < 0.75 ? (n - 3) * (Math.exp(4 * u / 0.75) - 1) / (Math.exp(4) - 1) : n - 3 + 3 * (u - 0.75) / 0.25;
+            const rest = Math.max(...pulses.slice(-2).map(q => Math.hypot(q.before.y, q.before.z)));
+            const zoom = lerp(1, clamp(Math.floor(0.8 / rest), 1, 50), phase(u, 0.7, 0.75));
+            const i = Math.min(n - 1, Math.floor(pos)), f = pos - i, p = pulses[i], sign = seq === 'bssfp' && i % 2 ? -1 : 1;
+            let y, z;
+            if (u === 0) { y = 0; z = 1; }
+            else if (f < 0.4) {
+                const a = faSS * DEG * f / 0.4;
+                y = p.before.y * Math.cos(a) + p.before.z * Math.sin(a); z = p.before.z * Math.cos(a) - p.before.y * Math.sin(a);
+            } else {
+                const q = (f - 0.4) / 0.6;
+                y = p.y * Math.exp(-q * trSS / T2ss) * (seq === 'spoiled' ? 1 - phase(q, 0.6, 1) : 1);
+                z = 1 + (p.z - 1) * Math.exp(-q * trSS / T1ss);
+            }
+            views.spin.draw({
+                M: [0, zoom * sign * y, zoom * z], sum: zoom > 1 ? say`M enlarged ×${Math.round(zoom)}` : '',
+                B0: true, axes: 'rot', B1: u > 0 && f < 0.4 && (i < 12 || u >= 0.75) ? [0.6 * sign, 0, 0] : null
+            });
+            const shown = u === 0 ? 0 : i + 1;
+            const max = 1.15 * Math.max(...pulses.map(q => q.y), steadySignal(seq, faSS, trSS, T1ss, T2ss));
+            Plot.draw(l.canvas.train, {
+                x: { min: 1, max: n, label: 'Pulse number', short: 'Pulse', ticks: n < 30 ? [1, 5, 10, 15, 20, 25].filter(k => k <= n) : undefined }, y: { min: 0, max, label: 'Signal' },
+                series: [{ name: 'Signal', color: '#ffffff', width: 2.5, end: true, xs: pulses.slice(0, shown).map((_, k) => k + 1), ys: pulses.slice(0, shown).map(q => q.y) }],
+                hlines: [{ y: steadySignal(seq, faSS, trSS, T1ss, T2ss), label: 'Steady state' }]
+            });
+            const look = name => name === seq ? { color: '#ffffff', width: 3 } : { color: C.muted, width: 1.5, dash: [6, 4] };       // white = the sequence that is playing
+            const ernst = Math.acos(Math.exp(-trSS / T1ss)) / DEG;
+            const spoiled = curve(a => steadySignal('spoiled', a, trSS, T1ss, T2ss), 0, 90), bssfp = curve(a => steadySignal('bssfp', a, trSS, T1ss, T2ss), 0, 90);
+            Plot.draw(l.canvas.angles, {
+                x: { min: 0, max: 90, label: 'Flip angle (°)', short: 'α (°)' }, y: { min: 0, max: 1.2 * Math.max(...spoiled.ys, ...bssfp.ys), label: 'Signal' },
+                series: [{ name: 'Spoiled GRE', ...look('spoiled'), ...spoiled }, { name: 'Balanced SSFP', ...look('bssfp'), ...bssfp }],
+                vlines: [{ x: ernst, label: say`Ernst ${ernst.toFixed(0)}°`, dash: [2, 3] }],
+                points: [{ x: faSS, y: steadySignal(seq, faSS, trSS, T1ss, T2ss), color: '#ffffff', label: 'now' }]
+            });
+            const time = u ? say`pulse ${i + 1} of ${n}` : '';
+            if (u === 0) return ['<strong>Full magnetization</strong> before the first pulse.', time];
+            if (Math.abs(p.y / steadySignal(seq, faSS, trSS, T1ss, T2ss) - 1) > 0.05) return ['<strong>Approach.</strong> Each pulse uses up part of M and T1 restores only a little before the next one.', time];
+            return [say`<strong>Steady state.</strong> What each pulse removes, relaxation now restores: signal ${steadySignal(seq, faSS, trSS, T1ss, T2ss).toFixed(3)}.`, time];
         }
     },
     {
