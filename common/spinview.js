@@ -1,12 +1,13 @@
 /**
  * Magnetization drawn in 3D on a plain canvas: B0 points up (+z), M is a thick
- * white arrow, individual spin groups stay faint. Drag to rotate.
+ * white arrow, individual spin groups stay faint. Drag to rotate; linked views turn together.
  * Coordinates are right-handed, in units of M0; the coil sits on the +x side.
  */
 class SpinView {
     constructor(canvas, view = '3d') {
         this.canvas = canvas;
         this.setView(view);
+        this.linked = [this];
         let last = null;
         canvas.style.touchAction = 'pan-y';
         canvas.addEventListener('pointerdown', e => {
@@ -16,15 +17,17 @@ class SpinView {
         });
         canvas.addEventListener('pointermove', e => {
             if (!last) return;
-            this.az -= (e.clientX - last[0]) * 0.01;
-            this.el = Math.max(0, Math.min(1.5, this.el + (e.clientY - last[1]) * 0.01));
+            const az = this.az - (e.clientX - last[0]) * 0.01, el = Math.max(0, Math.min(1.5, this.el + (e.clientY - last[1]) * 0.01));
             last = [e.clientX, e.clientY];
-            if (this.scene) this.draw(this.scene);
+            this.linked.forEach(v => { v.az = az; v.el = el; if (v.scene) v.draw(v.scene); });
         });
         const end = () => { last = null; };
         canvas.addEventListener('pointerup', end);
         canvas.addEventListener('pointercancel', end);
     }
+
+    /** Views of the same scene keep one viewing direction: dragging one turns them all */
+    static link(...views) { views.forEach(v => { v.linked = views; }); }
 
     setView(view) {
         this.view = view;
@@ -43,22 +46,26 @@ class SpinView {
     /**
      * scene: { M: [x,y,z], Mlabel, spins: [{ v: [x,y,z], color }], trail: [[x,y,z]...],
      *          sum: text under a top view, B0, B1: [x,y,z], coil: voltage (-1..1) | undefined, axes: 'lab'|'rot'|'none', field: [x,y,z],
-     *          turn: angle of the turntable (a disc with the axes x′, y′), trailColor, Mcolor, tall: room for a long M }
+     *          turn: angle of the turntable (a disc with the axes x′, y′), trailColor, Mcolor, tall: room for a long M,
+     *          besideCoil: same size as a view with a coil, time: text in the corner }
      */
     draw(scene) {
         this.scene = scene;
         const { ctx, w, h } = Plot.prepare(this.canvas);
         const C = Plot.C, top = this.view === 'top';
         this.ctx = ctx;
-        const wide = scene.coil !== undefined && !top;
-        this.r = Math.min(h * (top ? 0.38 : 0.36), w * (wide ? 0.24 : top ? 0.4 : 0.32));
-        this.cx = w / 2 - (wide ? this.r * 0.35 : 0);
-        this.cy = h * (top ? 0.49 : 0.56);
+        const wide = (scene.coil !== undefined || scene.besideCoil) && !top;
+        // Linked views share one size and one height above the lower edge, even if a longer title makes one canvas shorter
+        const low = Math.min(...this.linked.map(v => v.canvas.clientHeight)), narrow = Math.min(...this.linked.map(v => v.canvas.clientWidth));
+        this.r = Math.min(low * (top ? 0.38 : 0.36), narrow * (wide ? 0.25 : top ? 0.4 : 0.32));
+        this.cx = w / 2;
+        this.cy = h - low * (top ? 0.51 : 0.44);
         if (scene.tall) { this.r = Math.min(h * 0.3, w * 0.32); this.cy = h * 0.66; }
         this.fs = Math.max(11, Math.min(14, this.r * 0.11));
 
         this.drawFrame(scene);
-        if (wide) this.drawCoil(scene.coil);
+        if (scene.coil !== undefined && !top) this.drawCoil(scene.coil);
+        if (scene.time) this.text(scene.time, w - 6, this.fs, C.muted, 'right', 500);
 
         const O = this.project([0, 0, 0]);
         (scene.spins || []).map(s => ({ s, p: this.project(s.v) })).sort((a, b) => a.p.d - b.p.d).forEach(({ s, p }) => {

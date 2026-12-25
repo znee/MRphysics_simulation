@@ -159,8 +159,8 @@ I18N.add({
         '<b>Signal은 그대로 있습니다.</b> M이 멈춰 보이는 것은 함께 돌고 있기 때문입니다. Coil은 검사실에 고정되어 있고, M은 계속 그 옆을 지나갑니다. 스캐너도 전자회로로 같은 일을 합니다. 수신된 signal에서 RF frequency를 빼고 느린 차이만 남깁니다.',
     '<b>What stays visible</b> is a difference in speed. A group of protons that is 100 Hz faster runs ahead of the turntable, 36° in every millisecond. The next steps show many such groups at once.':
         '<b>눈에 남는 것</b>은 속도의 차이입니다. 100 Hz 빠른 proton 무리는 회전판보다 1 ms마다 36°씩 앞서갑니다. 다음 단계에서는 이런 무리 여러 개를 한꺼번에 봅니다.',
-    '<b>About the picture.</b> The pulse lasts 1 ms (B₁ = 5.9 µT). The room view shows 4 turns per millisecond instead of about 64,000. Decay is left out here; it is the next step.':
-        '<b>그림에 대하여.</b> Pulse의 길이는 1 ms입니다(B₁ = 5.9 µT). 검사실 시점에서는 1 ms에 약 64,000바퀴 대신 4바퀴만 돌도록 그렸습니다. Decay는 여기서 뺐고 다음 단계에서 다룹니다.',
+    '<b>About the picture.</b> Both pictures show the same moment from the same direction; drag one and the other turns with it. The pulse lasts 1 ms (B₁ = 5.9 µT). The room view shows 4 turns per millisecond instead of about 64,000. Decay is left out here; it is the next step.':
+        '<b>그림에 대하여.</b> 두 그림은 같은 순간을 같은 방향에서 본 모습입니다. 한쪽을 끌어서 돌리면 다른 쪽도 함께 돕니다. Pulse의 길이는 1 ms입니다(B₁ = 5.9 µT). 검사실 시점에서는 1 ms에 약 64,000바퀴 대신 4바퀴만 돌도록 그렸습니다. Decay는 여기서 뺐고 다음 단계에서 다룹니다.',
     'Standing in the room':
         '검사실에 서서 본 모습',
     'Riding on the turntable':
@@ -404,7 +404,9 @@ I18N.add({
     '<strong>Off resonance.</strong> Part of B₀ is left over, so M turns around the tilted field B_eff instead of B₁.':
         '<strong>Off-resonance.</strong> B₀의 일부가 남아 M이 B₁이 아니라 기울어진 자기장 B_eff 둘레를 돕니다.',
     '<strong>Off resonance by {0} Hz:</strong> {1} of the maximum signal.':
-        '<strong>Off-resonance {0} Hz:</strong> signal은 최댓값의 {1}입니다.'
+        '<strong>Off-resonance {0} Hz:</strong> signal은 최댓값의 {1}입니다.',
+    'laboratory frame, drag turns both':
+        'laboratory frame, 끌면 함께 회전'
 }, [
     'Rotating frame',
     'Off resonance',
@@ -427,6 +429,5 @@ I18N.add({
     'T2* decay',
     'Pulse',
     'Resonance',
-    'laboratory frame',
     'rotating frame'
 ]);
