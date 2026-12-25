@@ -229,30 +229,40 @@ I18N.add({
         '<b>Signal을 읽을 때까지(TE)</b> signal이 T2*에 따라 줄어듭니다. White matter는 {0}, CSF는 {1}가 남습니다.',
     '<b>Until the signal is read (TE)</b> it fades with T2: white matter keeps {0}, CSF {1}.':
         '<b>Signal을 읽을 때까지(TE)</b> signal이 T2에 따라 줄어듭니다. White matter는 {0}, CSF는 {1}가 남습니다.',
-    '<strong>No signal.</strong> A 180° pulse leaves nothing in the transverse plane.':
-        '<strong>Signal이 없습니다.</strong> 180° pulse를 주면 transverse plane에 남는 M이 없습니다.',
-    'M below zero looks bright too, because the image shows only its size.':
-        'M이 음수인 조직도 밝게 보입니다. 영상은 M의 크기만 보여 주기 때문입니다.',
-    '<strong>No tissue is nulled.</strong> A tissue turns black when TI falls where its curve touches zero.':
-        '<strong>Null된 조직이 없습니다.</strong> 조직의 곡선이 0에 닿는 곳에 TI를 맞추면 그 조직이 검게 보입니다.',
+    '<strong>No signal.</strong> A flip angle of 180° only turns M over and leaves nothing in the transverse plane.':
+        '<strong>Signal이 없습니다.</strong> Flip angle이 180°이면 M이 반대 방향으로 뒤집힐 뿐, transverse plane에는 남지 않습니다.',
+    'M below zero gives signal too, because the image shows only its size.':
+        'M이 음수여도 그 크기만큼 밝게 보입니다. 영상은 M의 크기만 보여 주기 때문입니다.',
+    '<strong>No tissue is nulled.</strong> A tissue turns black when TI falls where its curve in "Signal vs TI" touches zero.':
+        '<strong>Null된 조직이 없습니다.</strong> "TI에 따른 signal" 그래프에서 조직의 곡선이 0에 닿는 곳에 TI를 맞추면 그 조직이 검게 보입니다.',
     'FLAIR uses this to darken CSF in a T2-weighted image.':
         'FLAIR는 이 원리로 T2-weighted 영상에서 CSF를 어둡게 합니다.',
     'STIR uses this to remove fat.':
         'STIR는 이 원리로 fat의 signal을 없앱니다.',
-    '<strong>Nulled: {0}.</strong> At this TI its M is just crossing zero, so the pulse finds nothing to tip.':
-        '<strong>Null된 조직: {0}.</strong> 이 TI에서 M이 막 0을 지나므로 pulse가 눕힐 M이 없습니다.',
-    '<strong>T1 weighting: white matter is brighter than CSF.</strong> CSF grows back so slowly that the next pulse finds little M to tip.':
-        '<strong>T1 weighting: white matter가 CSF보다 밝습니다.</strong> CSF는 천천히 회복하므로 다음 pulse가 눕힐 M이 적습니다.',
-    '<strong>T2* weighting: CSF is brighter than white matter.</strong> White matter has faded much more than CSF.':
-        '<strong>T2* weighting: CSF가 white matter보다 밝습니다.</strong> White matter의 signal이 CSF보다 훨씬 많이 줄었습니다.',
-    '<strong>T2 weighting: CSF is brighter than white matter.</strong> White matter has faded much more than CSF.':
-        '<strong>T2 weighting: CSF가 white matter보다 밝습니다.</strong> White matter의 signal이 CSF보다 훨씬 많이 줄었습니다.',
+    '<strong>Nulled: {0}.</strong> There M is close to zero at this TI, so the pulse finds almost nothing to tip.':
+        '<strong>Null된 조직: {0}.</strong> 이 TI에서 M이 0에 가까워 pulse가 눕힐 M이 거의 없습니다.',
+    '<strong>T1 weighting: white matter is brighter than CSF.</strong> The TR is too short for CSF, which grows back slowly, so the next pulse finds little M to tip.':
+        '<strong>T1 weighting: white matter가 CSF보다 밝습니다.</strong> TR이 짧아 천천히 회복하는 CSF에는 다음 pulse가 눕힐 M이 적습니다.',
+    '<strong>T2* weighting: CSF is brighter than white matter.</strong> The TE is long enough for white matter to fade much more than CSF.':
+        '<strong>T2* weighting: CSF가 white matter보다 밝습니다.</strong> TE가 길어 white matter의 signal이 CSF보다 훨씬 많이 줄었습니다.',
+    '<strong>T2 weighting: CSF is brighter than white matter.</strong> The TE is long enough for white matter to fade much more than CSF.':
+        '<strong>T2 weighting: CSF가 white matter보다 밝습니다.</strong> TE가 길어 white matter의 signal이 CSF보다 훨씬 많이 줄었습니다.',
     '<strong>CSF is brighter than white matter.</strong> It has the most protons and fades least. This outweighs its slow recovery.':
-        '<strong>CSF가 white matter보다 밝습니다.</strong> CSF는 proton이 가장 많고 signal도 가장 적게 줄어듭니다. 이 효과가 느린 회복보다 큽니다.',
-    '<strong>Mostly proton density.</strong> Little T1 or T2 contrast is left, so the tissues look alike. CSF has the most protons but is only back to {0}%, so it does not stand out.':
-        '<strong>주로 proton density가 보입니다.</strong> T1과 T2에 의한 contrast가 작아 조직의 밝기가 서로 비슷합니다. CSF는 proton이 가장 많지만 {0}%까지만 회복되어 두드러지지 않습니다.',
+        '<strong>CSF가 white matter보다 밝습니다.</strong> CSF는 proton이 가장 많고 signal도 가장 적게 줄어듭니다. 그래서 회복이 느린데도 더 밝습니다.',
+    '<strong>Mostly proton density.</strong> A long TR and a short TE leave little T1 or T2 contrast between gray and white matter.':
+        '<strong>주로 proton density가 보입니다.</strong> TR이 길고 TE가 짧으면 gray matter와 white matter 사이에 T1과 T2에 의한 contrast가 거의 남지 않습니다.',
     '<strong>CSF and white matter look alike.</strong> CSF grows back slowly but also fades slowly, and here the two roughly cancel.':
-        '<strong>CSF와 white matter의 밝기가 비슷합니다.</strong> CSF는 회복도 느리고 감소도 느린데, 여기서는 두 효과가 거의 상쇄됩니다.'
+        '<strong>CSF와 white matter의 밝기가 비슷합니다.</strong> CSF는 회복도 느리고 감소도 느린데, 여기서는 두 효과가 거의 상쇄됩니다.',
+    '<strong>Mostly proton density.</strong> Little T1 or T2* contrast is left between gray and white matter.':
+        '<strong>주로 proton density가 보입니다.</strong> Gray matter와 white matter 사이에 T1과 T2*에 의한 contrast가 거의 남지 않습니다.',
+    'CSF has the most protons but is only back to {0}%, so it does not stand out.':
+        'CSF는 proton이 가장 많지만 {0}%까지만 회복되어 두드러지지 않습니다.',
+    '<strong>White matter is brighter than CSF.</strong> CSF grows back slowly, so the next pulse finds less M to tip. Gray matter is brighter still, so this is not a T1-weighted image.':
+        '<strong>White matter가 CSF보다 밝습니다.</strong> CSF는 천천히 회복하므로 다음 pulse가 눕힐 M이 더 적습니다. Gray matter가 white matter보다 더 밝으므로 T1-weighted 영상은 아닙니다.',
+    '<strong>Almost no signal is left.</strong> At this TE every tissue has faded, so a real image would show mostly noise.':
+        '<strong>Signal이 거의 남지 않았습니다.</strong> 이 TE에서는 모든 조직의 signal이 거의 사라져 실제 영상이라면 대부분 noise로 보입니다.',
+    '<strong>Almost no signal.</strong> The signal of every tissue is close to zero, so the image is black.':
+        '<strong>Signal이 거의 없습니다.</strong> 모든 조직의 signal이 0에 가까워 영상이 검게 보입니다.'
 }, [
     'MR Parameters and <span class="highlight">Contrast</span>',
     'T1-Weighted',

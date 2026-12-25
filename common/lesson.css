@@ -185,3 +185,8 @@ summary { padding: 10px 14px; cursor: pointer; font-size: 0.88rem; font-weight: 
     .step-btn:not(.active) .step-name { display: none; }
     .step-btn.active { flex: 2.4; }
 }
+
+/* Eight steps on a narrow phone: leave the room to the name of the active step */
+@media (max-width: 400px) {
+    .step-btn:not(.active) { padding: 6px 3px; }
+}

@@ -891,25 +891,38 @@ class MRPhysics {
         show('why-decay', sequence === 'GRE' ? say`<b>Until the signal is read (TE)</b> it fades with T2*: white matter keeps ${pct(wm.decay)}, CSF ${pct(csf.decay)}.`
             : say`<b>Until the signal is read (TE)</b> it fades with T2: white matter keeps ${pct(wm.decay)}, CSF ${pct(csf.decay)}.`);
         show('why-result', this.getExplanation(f));
+
+        // The text only grows while a slider moves, so that the charts below stay in place
+        const column = document.querySelector('.why-column'), key = sequence + innerWidth;
+        if (this.whyKey !== key) { this.whyKey = key; column.style.minHeight = ''; }
+        column.style.minHeight = `${column.offsetHeight}px`;
     }
 
     /** One sentence on the result; f: factors per tissue */
     getExplanation(f) {
-        const { sequence } = this.params, { wm, csf } = f, size = q => q.pd * q.sin * Math.abs(q.mz) * q.decay;
-        if (sequence !== 'SE' && this.params.fa === 180) return say('<strong>No signal.</strong> A 180° pulse leaves nothing in the transverse plane.');
+        const { sequence, b0 } = this.params, { wm, gm, csf } = f, size = q => q.pd * q.sin * Math.abs(q.mz) * q.decay;
+        if (sequence !== 'SE' && this.params.fa === 180) return say('<strong>No signal.</strong> A flip angle of 180° only turns M over and leaves nothing in the transverse plane.');
+        if (csf.decay < 0.05) return say('<strong>Almost no signal is left.</strong> At this TE every tissue has faded, so a real image would show mostly noise.');   // CSF fades least
+        const top = Math.max(...this.tissues.map(t => size(f[t.id])));
+        if (top * b0 / 1.5 <= 0.001) return say('<strong>Almost no signal.</strong> The signal of every tissue is close to zero, so the image is black.');   // same limit as updatePhantom
         if (sequence === 'IR') {
-            const nulled = this.tissues.filter(t => Math.abs(f[t.id].mz) < 0.05), below = this.tissues.some(t => f[t.id].mz <= -0.05);
-            const magnitude = below ? ' ' + say('M below zero looks bright too, because the image shows only its size.') : '';
-            if (!nulled.length) return say('<strong>No tissue is nulled.</strong> A tissue turns black when TI falls where its curve touches zero.') + magnitude;
+            // Nulled: black in the image (scaled to the brightest tissue) because of M, not because of T2 decay
+            const nulled = this.tissues.filter(t => Math.abs(f[t.id].mz) < 0.1 && size(f[t.id]) < 0.1 * top);
+            const below = this.tissues.some(t => f[t.id].mz <= -0.05 && !nulled.includes(t));
+            const magnitude = below ? ' ' + say('M below zero gives signal too, because the image shows only its size.') : '';
+            if (!nulled.length) return say('<strong>No tissue is nulled.</strong> A tissue turns black when TI falls where its curve in "Signal vs TI" touches zero.') + magnitude;
             const use = nulled.length > 1 ? '' : nulled[0].id === 'csf' ? ' ' + say('FLAIR uses this to darken CSF in a T2-weighted image.') : nulled[0].id === 'fat' ? ' ' + say('STIR uses this to remove fat.') : '';
-            return say`<strong>Nulled: ${nulled.map(t => say(t.name)).join(', ')}.</strong> At this TI its M is just crossing zero, so the pulse finds nothing to tip.` + use + magnitude;
+            return say`<strong>Nulled: ${nulled.map(t => say(t.name)).join(', ')}.</strong> There M is close to zero at this TI, so the pulse finds almost nothing to tip.` + use + magnitude;
         }
         const a = size(wm), b = size(csf);
-        if (a > 1.15 * b) return say('<strong>T1 weighting: white matter is brighter than CSF.</strong> CSF grows back so slowly that the next pulse finds little M to tip.');
+        if (a > 1.15 * b) return say(a > size(gm)
+            ? '<strong>T1 weighting: white matter is brighter than CSF.</strong> The TR is too short for CSF, which grows back slowly, so the next pulse finds little M to tip.'
+            : '<strong>White matter is brighter than CSF.</strong> CSF grows back slowly, so the next pulse finds less M to tip. Gray matter is brighter still, so this is not a T1-weighted image.');
         if (b > 1.15 * a) return csf.decay / wm.decay > csf.pd / wm.pd
-            ? say(sequence === 'GRE' ? '<strong>T2* weighting: CSF is brighter than white matter.</strong> White matter has faded much more than CSF.' : '<strong>T2 weighting: CSF is brighter than white matter.</strong> White matter has faded much more than CSF.')
+            ? say(sequence === 'GRE' ? '<strong>T2* weighting: CSF is brighter than white matter.</strong> The TE is long enough for white matter to fade much more than CSF.' : '<strong>T2 weighting: CSF is brighter than white matter.</strong> The TE is long enough for white matter to fade much more than CSF.')
             : say('<strong>CSF is brighter than white matter.</strong> It has the most protons and fades least. This outweighs its slow recovery.');
-        if (Math.min(wm.mz, csf.mz) > 0.45 && wm.decay > 0.7) return say`<strong>Mostly proton density.</strong> Little T1 or T2 contrast is left, so the tissues look alike. CSF has the most protons but is only back to ${Math.round(csf.mz * 100)}%, so it does not stand out.`;
+        if (gm.mz > 0.9 && wm.decay > 0.7) return say(sequence === 'GRE' ? '<strong>Mostly proton density.</strong> Little T1 or T2* contrast is left between gray and white matter.' : '<strong>Mostly proton density.</strong> A long TR and a short TE leave little T1 or T2 contrast between gray and white matter.')
+            + ' ' + say`CSF has the most protons but is only back to ${Math.round(csf.mz * 100)}%, so it does not stand out.`;
         return say('<strong>CSF and white matter look alike.</strong> CSF grows back slowly but also fades slowly, and here the two roughly cancel.');
     }
 

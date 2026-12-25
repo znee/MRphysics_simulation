@@ -443,8 +443,8 @@ I18N.add({
         'pulse {0} / {1}',
     'A gradient echo needs no 180° pulse, so the next pulse can follow after a few milliseconds. This interval is TR. It leaves M hardly any time to grow back along B₀ (T1, step 1). After many pulses, recovery and tipping balance out.':
         'Gradient echo에는 180° pulse가 없어 몇 ms 만에 다음 pulse를 줄 수 있습니다. 이 간격이 TR입니다. TR이 이렇게 짧으면 B₀ 방향의 M이 T1에 따라 회복할 시간이 거의 없습니다(1단계). Pulse를 여러 번 반복하면 M이 회복되는 양과 pulse로 줄어드는 양이 균형을 이룹니다.',
-    '<b>Spoiled GRE</b> destroys leftover transverse magnetization before each pulse. Signal right after the pulse: sin α (1 − E₁)/(1 − E₁ cos α) with E₁ = e<sup>−TR/T1</sup>. It is T1-weighted when α is larger than the Ernst angle.':
-        '<b>Spoiled GRE</b>는 pulse를 줄 때마다 그 직전에 남아 있던 transverse magnetization을 없앱니다. Pulse 직후의 signal은 sin α (1 − E₁)/(1 − E₁ cos α)이고, 여기서 E₁ = e<sup>−TR/T1</sup>입니다. α가 Ernst angle보다 크면 T1-weighted가 됩니다.'
+    '<b>Spoiled GRE</b> destroys leftover transverse magnetization before each pulse. Signal right after the pulse: sin α (1 − E₁)/(1 − E₁ cos α) with E₁ = e<sup>−TR/T1</sup>. It is T1-weighted (Part 2) when α is larger than the Ernst angle.':
+        '<b>Spoiled GRE</b>는 pulse를 줄 때마다 그 직전에 남아 있던 transverse magnetization을 없앱니다. Pulse 직후의 signal은 sin α (1 − E₁)/(1 − E₁ cos α)이고, 여기서 E₁ = e<sup>−TR/T1</sup>입니다. α가 Ernst angle보다 크면 T1-weighted(Part 2)가 됩니다.'
 }, [
     'Rotating frame',
     'Off resonance',
