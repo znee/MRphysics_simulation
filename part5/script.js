@@ -280,59 +280,6 @@ const QSM = {
         }
         return result;
     },
-
-    // Apply cone-of-silence artifact simulation
-    // In real QSM, the dipole kernel D(k) = 0 when cos²θ = 1/3 (θ ≈ 54.7°)
-    // This creates the "magic angle" where inversion is ill-conditioned
-    // We simulate this by adding streaking noise near these k-space regions
-    applyConeOfSilenceArtifacts: function (kData, nx, ny, nz, artifactStrength = 0.1) {
-        const result = new ComplexArray(kData.size);
-        result.real.set(kData.real);
-        result.imag.set(kData.imag);
-
-        const centerX = nx / 2;
-        const centerY = ny / 2;
-        const centerZ = nz / 2;
-
-        // The magic angle where D(k) = 0: cos²θ = 1/3, θ ≈ 54.7°
-        // This corresponds to kz²/|k|² = 1/3
-        const targetAngle = Math.acos(Math.sqrt(1 / 3)); // ~54.7°
-
-        for (let iz = 0; iz < nz; iz++) {
-            for (let iy = 0; iy < ny; iy++) {
-                for (let ix = 0; ix < nx; ix++) {
-                    const kx = (ix - centerX) / nx;
-                    const ky = (iy - centerY) / ny;
-                    const kz = (iz - centerZ) / nz;
-
-                    const kMag2 = kx * kx + ky * ky + kz * kz;
-                    if (kMag2 === 0) continue;
-
-                    const kMag = Math.sqrt(kMag2);
-                    const cosTheta = Math.abs(kz) / kMag;
-                    const theta = Math.acos(cosTheta);
-
-                    // Distance from magic angle (in radians)
-                    const distFromMagic = Math.abs(theta - targetAngle);
-
-                    // Apply artifact in narrow band around magic angle
-                    // Using Gaussian-like weighting
-                    const bandwidth = 0.15; // radians
-                    const weight = Math.exp(-distFromMagic * distFromMagic / (2 * bandwidth * bandwidth));
-
-                    // Add noise proportional to proximity to magic angle
-                    if (weight > 0.1) {
-                        const noise = (Math.random() - 0.5) * artifactStrength * weight;
-                        const idx = iz * ny * nx + iy * nx + ix;
-                        result.real[idx] += noise * Math.abs(result.real[idx]);
-                        result.imag[idx] += noise * Math.abs(result.imag[idx]);
-                    }
-                }
-            }
-        }
-
-        return result;
-    },
 };
 
 // --- Main Script ---
@@ -428,8 +375,8 @@ function init() {
     update2DAxisLabels();  // Initialize axis labels based on default scan plane
     resetSimulation();
 
-    // Add default object (smaller size for 128 grid)
-    addObject('sphere', 12, 1.0);
+    // Default object at the centre, so that the first slice shows it
+    addObject('sphere', 12, 1.0, { x: 0, y: 0, z: 0 });
 
     // Animation Loop
     animate();
@@ -918,7 +865,8 @@ function resetSimulation() {
     runSimulation();
 }
 
-function addObject(shape, size, chi) {
+/** Add a source at the given position (mm from the centre), or at a random one */
+function addObject(shape, size, chi, position = null) {
     if (chi === 0) return;
 
     // Physical FOV is always gridSize x gridSize x gridSize (128x128x128 mm)
@@ -928,9 +876,8 @@ function addObject(shape, size, chi) {
     const range = Math.max(1, (gridSize / 2) - padding);
 
     // All coordinates use the same physical range (isotropic FOV)
-    const x = (Math.random() * 2 * range) - range;
-    const y = (Math.random() * 2 * range) - range;
-    const z = (Math.random() * 2 * range) - range;
+    const random = () => (Math.random() * 2 * range) - range;
+    const { x, y, z } = position || { x: random(), y: random(), z: random() };
 
     // For ellipsoid, store aspect ratios (no rotation - just scaling)
     const aspectX = shape === 'ellipsoid' ? 0.5 + Math.random() * 1.0 : 1;

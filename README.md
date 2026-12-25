@@ -2,42 +2,49 @@
 
 **[Live Demo](https://znee.github.io/MRphysics_simulation/)**
 
-Interactive web-based educational tools for understanding MRI physics fundamentals, from signal generation to image reconstruction.
+Interactive web-based educational tools for understanding MRI physics fundamentals, from signal generation to image reconstruction and spectroscopy. Written for medical students and radiology residents.
+
+## Course Overview
+
+| Part | Lesson | Question |
+|---|---|---|
+| 1 Signal | [NMR signal](https://znee.github.io/MRphysics_simulation/part1/) | Where does the MR signal come from? |
+| 2 Contrast | [Tissue contrast](https://znee.github.io/MRphysics_simulation/part2/) | Why is a tissue bright or dark? |
+| 3 Encoding | [3.1 Fourier transform](https://znee.github.io/MRphysics_simulation/part3/fourier.html) | How do waves become a spectrum and an image? |
+| | [3.2 Gradient encoding](https://znee.github.io/MRphysics_simulation/part3/) | How does the scanner know where a signal comes from? |
+| 4 k-Space | [4.1 k-space geometry](https://znee.github.io/MRphysics_simulation/part4/geometry.html) | What is measured, and in which order? |
+| | [4.2 Image quality & artifacts](https://znee.github.io/MRphysics_simulation/part4/) | What limits an image, and what goes wrong? |
+| 5 Susceptibility | [Field maps & QSM](https://znee.github.io/MRphysics_simulation/part5/) | How do iron, blood and calcium change the field? |
+| 6 Spectroscopy | [MR spectroscopy](https://znee.github.io/MRphysics_simulation/part6/) | What is the tissue made of? |
+
+Every page has the same course bar, so the parts can be followed in order or opened one by one. The guided lessons (Parts 1, 3.1, 4.1 and 6) share one layout: one question per step, an optional prediction before the answer, one or two main controls, a caption that explains the current state, and a scrubber to stop the animation at any moment.
 
 ---
 
-## Part 1: NMR Signal Formation
+## Part 1: NMR Signal
 
 **[Launch Part 1](https://znee.github.io/MRphysics_simulation/part1/)**
 
-Watch how spinning protons create the MR signal. Visualize magnetization dynamics, FID formation, and echo mechanisms through real-time animations.
+Five short steps from the magnet to image brightness, plus two advanced steps.
 
-### Features
-- **Module A - Spin Alignment**: Switch B₀ on and watch spins precess about B₀ (lab frame, slowed) while T1 relaxation builds net M along +z
-  - Two pictures: *Simplified* (every spin aligns) or *Boltzmann* (spins stay spread; only a slight excess points up)
-  - Real thermal polarization shown for the chosen B₀ (≈ 4.9 ppm at 1.5 T, ∝ B₀)
-- **Module B - FID Formation**: See RF excitation tip magnetization and progressive dephasing create the FID (played in slow motion)
-- **Module C - Echo Formation**: Compare Spin Echo (180° refocusing) vs Gradient Echo (gradient reversal) for the same tissue
-- **Module D - GRE Variants**: Multi-TR steady-state visualization of Spoiled GRE vs SSFP
-- **Module E - RF & Precession**: Laboratory vs rotating frame — M precesses at ω₀, B₁ spirals it down in the lab frame but simply tips it in the rotating frame; the coil voltage oscillates at ω₀ while the demodulated signal is the envelope; an RF frequency mismatch shows the resonance condition
-- **3D Visualization**: Individual spins + net magnetization vector + Mxy/Mz component arrows, B₀ pointing up
-  - Spins colored by precession speed (blue slow → red fast) — the "runners on a track" picture of dephasing and spin echoes
-  - View presets: 3D, Top (look down B₀ onto the xy plane), Side
-- **Real-time Charts**: Mxy decay, Mz recovery, and complex signal (Re, Im, magnitude) on a fixed time axis per run
-  - Dashed theory curves: M₀(1−e^(−t/T1)), sin α·e^(−t/T2), sin α·e^(−t/T2*), expected echo amplitudes, steady-state levels; T1/T2/T2* markers
-- **Signal Detection**: Panel glow proportional to |Mxy| — the envelope of the EMF induced at ω₀ (Faraday's law)
+### Steps
+1. **Magnet**: protons precess about B₀; T1 relaxation builds the net magnetization M (real surplus shown, ≈ 4.9 ppm at 1.5 T)
+2. **RF pulse**: the flip angle turns M into transverse signal, S ∝ sin α
+3. **Decay**: protons fan out; T2 and T2* decay side by side
+4. **Echo**: spin echo and gradient echo on the same tissue; what each one refocuses
+5. **Brightness**: TR and TE decide the brightness of CSF, grey matter, white matter and fat in a brain slice
+- **Advanced, Steady state**: spoiled GRE and bSSFP over many TRs, Ernst angle
+- **Advanced, Resonance**: laboratory and rotating frame, effect of an RF frequency mismatch
 
 ### Physics Model
-- **Bloch Equations**: Full magnetization evolution with T1/T2 relaxation
-- **T1 Alignment**: each spin's Mz relaxes toward its equilibrium value, so the ensemble follows Mz(t) = M₀(1 − e^(−t/T1)); azimuths are balanced, so there is no net Mxy (no signal) without RF
-- **T2\***: B₀ inhomogeneity modeled as a Lorentzian line (half-width Δf), giving exponential decay with 1/T2* = 1/T2 + 2π·Δf
-- **Spin Echo**: 180° pulse inverts phases → echo at T2 envelope (refocuses B₀ inhomogeneity); also inverts Mz
-- **Gradient Echo**: Gradient reversal → echo at T2* envelope (does NOT refocus B₀)
-- **Spoiled GRE**: S = sin(α)(1-E1)/(1-cos(α)E1) with Ernst angle optimization
-- **SSFP (bSSFP)**: on resonance, right after α: S = sin(α)(1−E1)/(1−(E1−E2)cos(α)−E1·E2), E1,2 = e^(−TR/T1,2); for TR ≪ T1, T2 this tends to sin(α)/(1+cos(α)+(1-cos(α))T1/T2) (T2/T1-weighted contrast)
-- **RF Excitation (Module E)**: rotation about B_eff = (ω₁, 0, ω₀ − ω_RF) in the rotating frame; α = γB₁τ (B₁ ≈ 5.9 µT for a 1 ms 90° pulse)
-- **Rotating Frame**: Modules B–D are shown in the frame rotating at ω₀ = γB₀; Modules A and E show the laboratory frame with precession slowed for display
-- **Playback**: each run is scaled to play in ~10 s (time axis shows real ms); relaxation and precession in Modules A/E are slowed for display
+- **Relaxation**: Mz(t) = M₀(1 − e^(−t/T1)); Mxy decays with T2 and, with field offsets, T2*
+- **T2\***: Lorentzian spread of field offsets, 1/T2* = 1/T2 + 1/T2′
+- **Spin echo**: the 180° pulse refocuses static offsets, so the echo follows T2
+- **Gradient echo**: only the gradient's own dephasing is refocused, so the echo follows T2*
+- **Spoiled GRE**: S = sin α (1−E1)/(1−E1 cos α), maximum at the Ernst angle
+- **bSSFP** on resonance: S = sin α (1−E1)/(1−(E1−E2)cos α−E1·E2), just after the pulse
+- **Resonance**: rotation about B_eff = (ω₁, 0, ω₀ − ω_RF) in the rotating frame
+- Precession is slowed for display; relaxation times are real
 
 ---
 
@@ -63,23 +70,34 @@ Demonstrates how MRI sequences produce different tissue contrasts based on T1, T
 
 ---
 
-## Part 3: Spatial Encoding
+## Part 3: Encoding
 
-**[Launch Part 3](https://znee.github.io/MRphysics_simulation/part3/)**
+### 3.1 Fourier Transform
 
-Understand how gradients encode spatial position into signal phase - the foundation of all MRI imaging.
+**[Launch Part 3.1](https://znee.github.io/MRphysics_simulation/part3/fourier.html)**
+
+1. **Waves add up**: mix three tones and compare the sum with its spectrum
+2. **Find a frequency**: wind the signal around a circle at a test frequency; the average is the spectrum
+3. **Short means broad**: linewidth = 1/(π·T2*)
+4. **Sampling**: sampling rate sets the bandwidth (aliasing), duration sets the frequency resolution
+5. **Images are waves**: rebuild a brain slice from stripe patterns, coarse to fine
+
+### 3.2 Gradient Encoding
+
+**[Launch Part 3.2](https://znee.github.io/MRphysics_simulation/part3/)**
+
+How the three gradients turn position into frequency and phase. The tabs follow the pulse sequence.
 
 > Reference: J Magn Reson Imaging 35:1038-1054 (2012) "Physics of MRI: A Primer"
 
 ### Features
-- **Module A - Gradient Encoding**: Visualize frequency (Gx) and phase (Gy) encoding
-- **Module B - K-Space & Signal**: See how k-space samples are formed (k in cycles/FOV, N×N Cartesian grid)
-- **Module C - Readout → K-Space → Image**: Watch every voxel's own signal during each readout, the coil summing them into one k-space sample at a time, k-space filling line by line — then the inverse Fourier transform rebuilding the image one spatial-frequency pattern at a time, centre-out (coarse → fine) or in scan order (the final image is the same; a scanner does it at once with an FFT)
-  - Receiver noise (σ per k-space sample, averages/NEX): noise enters at the coil, so after the inverse FT it spreads evenly over all voxels and the background is no longer black; SNR = mean(object)/SD(background) is compared with the expected N·√NEX/σ
-- **Module D - Frequency Encoding → Image**: Each position "sings its own pitch" (f = γ̄·Gx·x); the received signal is the chord; its Fourier transform is the 1D profile. FOV = BW/(γ̄Gx), Δx = FOV/N, and objects wider than the FOV alias (wrap)
+- **1. Slice selection**: Gz makes the Larmor frequency vary with z; the RF bandwidth selects a slab of thickness Δz = BW/(γ̄Gz); sinc pulse ↔ slice profile Fourier pair
+- **2. Frequency encoding**: Each position "sings its own pitch" (f = γ̄·Gx·x); the received signal is the chord; its Fourier transform is the 1D profile. FOV = BW/(γ̄Gx), Δx = FOV/N, and objects wider than the FOV alias (wrap)
   - Receiver noise per sample ∝ √BW: narrowing the bandwidth (longer readout) raises SNR (relative SNR ∝ Δx·√T_acq); optional "Lock FOV" rescales Gx as a scanner does
-- **Explanations**: Modules C–E each have a panel guide, "Try this" experiments, key points and a common misconception
-- **Module E - Slice Selection**: Gz makes the Larmor frequency vary with z; the RF bandwidth selects a slab of thickness Δz = BW/(γ̄Gz); sinc pulse ↔ slice profile Fourier pair
+- **3. Phase and frequency gradients**: the phase of every voxel under Gx and Gy
+- **4. Readout → k-space → image**: Watch every voxel's own signal during each readout, the coil summing them into one k-space sample at a time, k-space filling line by line — then the inverse Fourier transform rebuilding the image one spatial-frequency pattern at a time, centre-out (coarse → fine) or in scan order (the final image is the same; a scanner does it at once with an FFT)
+  - Receiver noise (σ per k-space sample, averages/NEX): noise enters at the coil, so after the inverse FT it spreads evenly over all voxels and the background is no longer black; SNR = mean(object)/SD(background) is compared with the expected N·√NEX/σ
+- **Explanations**: tabs 1, 2 and 4 each have a panel guide, "Try this" experiments, key points and a common misconception
 - **Moon-Phase Spheres**: Each spin's phase is displayed as a moon-like illumination pattern
   - Phase 0 = Full moon (all white) → Phase π = New moon (all dark)
   - The illuminated area changes smoothly like lunar phases
@@ -98,43 +116,42 @@ Understand how gradients encode spatial position into signal phase - the foundat
 
 ---
 
-## Part 4: K-Space & Reconstruction
+## Part 4: k-Space
 
-**[Launch Part 4](https://znee.github.io/MRphysics_simulation/part4/)**
+### 4.1 k-Space Geometry
 
-Visualizes the relationship between spatial frequency domain (k-space) and image domain.
+**[Launch Part 4.1](https://znee.github.io/MRphysics_simulation/part4/geometry.html)**
+
+1. **One point**: click in k-space and see the stripe pattern on the patient, the sum of all voxels, and the stored value
+2. **Trajectories**: line by line, EPI, radial and spiral, with the gradients that draw them
+3. **FOV & pixel size**: Δk = 1/FOV and pixel = FOV/matrix; shrink the FOV to see wrap-around
+4. **Centre & edge**: keep only the centre or the edge, or combine a T2-weighted centre with a T1-weighted edge
+
+### 4.2 Image Quality & Artifacts
+
+**[Launch Part 4.2](https://znee.github.io/MRphysics_simulation/part4/)**
+
+The page opens with a finished image. Watch k-space fill line by line, change the protocol, or choose an artifact.
 
 ### Features
-- **K-Space Visualization**: Watch k-space fill line-by-line with animated acquisition
-- **Resolution & SNR Tradeoff**: Adjust matrix size (32-512) to see the fundamental MRI tradeoff
-  - 256×256 baseline: SNR = 1.0
-  - Lower resolution → larger voxels → higher SNR
-  - Higher resolution → smaller voxels → lower SNR
-- **K-Space Inspection**: Hover over k-space to see corresponding spatial frequency patterns
-- **Artifact Simulation**:
-  - Noise injection with SNR visualization
-  - Motion artifacts (respiratory simulation)
-  - Spike noise (bad pixel artifacts)
-  - Undersampling (aliasing/ghosting; zero-filled with density compensation, so overlapping wraps add)
-- **Acceleration Techniques**:
-  - Partial Fourier (6/8, 5/8) with zero-fill or conjugate synthesis reconstruction
-  - Parallel Imaging demo (SENSE R=2, R=4) with g-factor SNR penalty (active when Undersampling skip is 2…R)
-- **Multiple Phantoms**: Circle, Square, Brain MRI (+ hidden easter egg)
+- **Artifact examples**, each with appearance, cause and remedy: wrap-around, motion ghosts, Gibbs ringing, chemical shift, susceptibility, EPI distortion, spike
+- **Scan protocol**: matrix, averages (NEX), TR, echo train length and bandwidth, with scan time, relative SNR and pixel size
+- **Fewer lines**: undersampling (R = 2-4) with or without parallel imaging, partial Fourier (6/8, 5/8) with symmetry filling or zero filling
+- **k-space inspection**: hover over k-space to see the stripe pattern of a point
+- **Objects**: head (brain, skull, scalp fat), brain, circle, square, and a hidden easter egg
 
 ### Physics Model
-- 2D FFT/IFFT for image ↔ k-space transformation
-- SNR ∝ voxel area × √(samples) → SNR ∝ 1/matrix at fixed FOV and bandwidth (doubling resolution halves SNR)
-- K-space coverage scales as (matrix/N)² for area-based truncation
-- Partial Fourier: Exploits conjugate symmetry S(-k) = S*(k) for real images
-- Parallel Imaging SNR: SNR_PI = SNR_full / (g · √R) where g is geometry factor
+- **Scan time** = TR × phase-encoding lines × averages ÷ echo train length (single-shot EPI: TR × averages)
+- **SNR** ∝ voxel area × √samples × √averages ÷ √bandwidth: doubling the matrix halves SNR
+- **Off-resonance** moves a proton by f/BW of the FOV along frequency encoding, or by f × echo spacing along phase encoding in EPI (0.6 ms per line, divided by R with parallel imaging)
+- **Fat** is 440 Hz below water (3.5 ppm at 3 T)
+- **Clip or air pocket**: dipole field in the plane through its centre; in gradient echo, dephasing across a 5 mm slice at TE 20 ms
+- **Partial Fourier** uses S(−k) = S*(k) for real images
 
-### Simplifications (Parallel Imaging)
-The parallel imaging demo idealizes the coil step: the skipped phase-encoding lines are recovered exactly (the information that coil sensitivities make available), and noise is raised so that SNR_PI = SNR_full / (g·√R), with g = 1 + 0.1·(R − 1) and R the undersampling factor. In real SENSE/GRAPPA:
-1. Undersampled k-space is reconstructed directly, producing aliased (wrapped) images
-2. Multiple coil sensitivity maps identify which pixels are superimposed
-3. Linear algebra unfolding separates the overlapped signals (GRAPPA instead synthesizes the missing lines from neighboring coil data)
-
-This simplified demo shows the **concept** that parallel imaging recovers the missing k-space data at the cost of SNR. It omits the coil sensitivity encoding itself, so it shows neither residual aliasing nor the spatially varying g-factor map of a real reconstruction.
+### Simplifications
+- The SNR shown follows the √samples rule. With symmetry-filled partial Fourier the simulated noise is about 5% higher than that rule predicts.
+- TR and echo train length change only the scan time here; their effect on contrast is shown in Part 2.
+- Parallel imaging is idealized: skipped lines are recovered exactly, and noise is raised so that SNR = SNR_full/(g·√R) with g = 1 + 0.1·(R − 1). A real SENSE or GRAPPA reconstruction uses coil sensitivities, leaves some residual aliasing, and has a g-factor that varies over the image.
 
 ---
 
@@ -174,22 +191,41 @@ See [QSM Consensus Organization Committee, MRM 2024](https://onlinelibrary.wiley
 
 ---
 
+## Part 6: MR Spectroscopy
+
+**[Launch Part 6](https://znee.github.io/MRphysics_simulation/part6/)**
+
+1. **Chemical shift**: electrons shield the nucleus; Hz grow with B₀, ppm stay the same
+2. **FID to spectrum**: record the signal of one voxel and watch the spectrum sharpen
+3. **Good or bad?**: water suppression, shimming, voxel size and averages
+4. **Echo time**: short, 144 ms and 288 ms; lactate turns upside down at 144 ms
+5. **Read a spectrum**: four cases to solve against normal white matter
+
+### Physics Model
+- ¹H PRESS at 3 T (field strength adjustable in step 1); each metabolite is an exponentially decaying signal with its own shift, T2 and proton number
+- **Lactate** doublet, J ≈ 7 Hz: in phase at TE 288 ms, inverted at 144 ms
+- **SNR** ∝ voxel volume × √averages
+- Concentrations are typical textbook values and the four cases are synthetic teaching examples, not patient data
+
+---
+
 ## How to Use
 
 ### Online
-Visit the [Live Demo](https://znee.github.io/MRphysics_simulation/) and select Part 1-5.
+Visit the [Live Demo](https://znee.github.io/MRphysics_simulation/) and start with Part 1.
 
 ### Local
 1. Clone this repository
 2. Open `index.html` in a modern browser, or
-3. Navigate directly to `part1/index.html`, `part2/index.html`, `part3/index.html`, `part4/index.html`, or `part5/index.html`
+3. Navigate directly to a lesson, for example `part1/index.html` or `part4/geometry.html`
 
 ## Technologies
 
-- Pure HTML/CSS/JavaScript (no frameworks)
-- [Chart.js](https://www.chartjs.org/) for interactive plotting
+- Pure HTML/CSS/JavaScript (no frameworks, no build step)
+- `common/`: shared FFT, plots, lesson layout, spin view, brain phantom and course navigation. To add a lesson, add it to `COURSE` in `common/course.js` and to `index.html`
+- [Chart.js](https://www.chartjs.org/) for interactive plotting (Part 2)
 - [Three.js](https://threejs.org/) for 3D visualization (Part 5)
-- [MathJax](https://www.mathjax.org/) for LaTeX rendering
+- [MathJax](https://www.mathjax.org/) for LaTeX rendering (Parts 3.2 and 5)
 - Canvas API for image processing
 - SVG for anatomical visualization
 

@@ -34,7 +34,6 @@ const COURSE = [
 
     const app = document.querySelector('.app, .app-container, .container') || document.body;
     app.prepend(bar);
-    document.querySelectorAll('.back-link').forEach(a => a.remove());
 
     // Lessons inside this Part (only when there is more than one)
     if (current.part.lessons.length > 1) {

@@ -4,23 +4,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Part 3: Spatial Encoding | MR Physics Simulation</title>
+    <title>Part 3.2: Gradient Encoding | MR Physics Simulation</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="../common/course.css">
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- MathJax -->
-    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
 </head>
 
 <body>
     <div class="app-container">
         <header class="main-header">
-            <a href="../index.html" class="back-link">&larr; Home</a>
             <div class="header-titles">
-                <h1><span class="highlight">Spatial</span> Encoding</h1>
-                <p class="subtitle">How gradients encode position into signal phase - the foundation of MRI</p>
+                <h1><span class="highlight">Gradient</span> Encoding</h1>
+                <p class="subtitle">How three gradients turn position into frequency and phase</p>
             </div>
         </header>
 
@@ -28,15 +28,14 @@
             <aside class="sidebar">
                 <!-- Module Selection -->
                 <div class="module-tabs">
-                    <button class="module-tab active" data-module="A">A: Gradient Encoding</button>
-                    <button class="module-tab" data-module="B">B: K-Space & Signal</button>
-                    <button class="module-tab wide" data-module="C">C: Readout &rarr; K-Space &rarr; Image</button>
-                    <button class="module-tab" data-module="D">D: Freq &rarr; Image</button>
-                    <button class="module-tab" data-module="E">E: Slice Selection</button>
+                    <button class="module-tab active" data-module="E"><b>1</b> Slice selection</button>
+                    <button class="module-tab" data-module="D"><b>2</b> Frequency encoding</button>
+                    <button class="module-tab" data-module="A"><b>3</b> Phase &amp; frequency gradients</button>
+                    <button class="module-tab" data-module="C"><b>4</b> Readout &rarr; k-space &rarr; image</button>
                 </div>
 
                 <!-- Module A: Gradient Encoding -->
-                <div class="control-group module-controls" id="controls-A">
+                <div class="control-group module-controls" id="controls-A" style="display: none;">
                     <h2>Gradient Controls</h2>
 
                     <div class="toggle-group">
@@ -106,95 +105,6 @@
                         <h4>Key Difference</h4>
                         <p><strong>G<sub>x</sub> (Frequency)</strong>: ON during readout → phase accumulates continuously → oscillating signal<br>
                         <strong>G<sub>y</sub> (Phase)</strong>: ON before readout, then OFF → fixed phase imprint → constant magnitude</p>
-                    </div>
-                </div>
-
-                <!-- Module B: K-Space & Signal -->
-                <div class="control-group module-controls" id="controls-B" style="display: none;">
-                    <h2>K-Space Encoding</h2>
-
-                    <div class="info-panel" style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3);">
-                        <h4 style="color: #ef4444;">k<sub>y</sub> = Phase Encoding Line</h4>
-                        <p>Each TR acquires ONE line. G<sub>y</sub> sets which line.<br>
-                        <em>Repeat for all k<sub>y</sub> values to fill k-space.</em></p>
-                    </div>
-
-                    <div class="control-row">
-                        <label for="ky-position">k<sub>y</sub> Line (Phase Encode Step)</label>
-                        <input type="range" id="ky-position" min="-8" max="7" value="0">
-                        <span id="ky-val">0</span>
-                    </div>
-
-                    <div class="info-panel" style="background: rgba(168, 85, 247, 0.1); border-color: rgba(168, 85, 247, 0.3);">
-                        <h4 style="color: #a855f7;">k<sub>x</sub> = Frequency (Readout)</h4>
-                        <p>During readout, k<sub>x</sub> sweeps from -max to +max.<br>
-                        <em>Slide to see signal at each k<sub>x</sub> point.</em></p>
-                    </div>
-
-                    <div class="control-row">
-                        <label for="kx-position">k<sub>x</sub> Point (During Readout)</label>
-                        <input type="range" id="kx-position" min="-8" max="7" value="0">
-                        <span id="kx-val">0</span>
-                    </div>
-
-                    <div class="control-row">
-                        <label for="grid-size-b">Grid Size</label>
-                        <select id="grid-size-b">
-                            <option value="8">8 × 8</option>
-                            <option value="16" selected>16 × 16</option>
-                            <option value="24">24 × 24</option>
-                            <option value="32">32 × 32</option>
-                        </select>
-                    </div>
-
-                    <div class="control-row">
-                        <label for="object-select">Object</label>
-                        <select id="object-select">
-                            <option value="uniform">Uniform Square</option>
-                            <option value="circle">Circle</option>
-                            <option value="two-dots">Two Dots</option>
-                            <option value="line-h">Horizontal Line</option>
-                            <option value="line-v">Vertical Line</option>
-                        </select>
-                    </div>
-
-                    <div class="toggle-group">
-                        <label class="toggle-label">
-                            <input type="checkbox" id="random-signal-toggle-b">
-                            <span class="toggle-text">Random signal per voxel</span>
-                        </label>
-                        <div class="gradient-strength" id="random-seed-container-b" style="display: none;">
-                            <button id="reshuffle-btn-b" class="small-btn">Reshuffle</button>
-                        </div>
-                    </div>
-
-                    <div class="equation-box">
-                        \(S(k_x, k_y) = \sum_{x,y} \rho(x,y) \cdot e^{-i 2\pi (k_x x + k_y y)}\)
-                    </div>
-
-                    <div class="signal-display">
-                        <h4>Signal = Sum of All Spins</h4>
-                        <div class="signal-values">
-                            <div class="signal-item">
-                                <span class="signal-label">Real:</span>
-                                <span class="signal-value" id="signal-real">0.00</span>
-                            </div>
-                            <div class="signal-item">
-                                <span class="signal-label">Imag:</span>
-                                <span class="signal-value" id="signal-imag">0.00</span>
-                            </div>
-                            <div class="signal-item">
-                                <span class="signal-label">Mag:</span>
-                                <span class="signal-value" id="signal-mag">0.00</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="info-panel secondary">
-                        <h4>Connection to Module A</h4>
-                        <p>k<sub>x</sub> = Frequency encoding (G<sub>x</sub> × time)<br>
-                        k<sub>y</sub> = Phase encoding (G<sub>y</sub> strength)<br>
-                        <em>k is counted in cycles per FOV: step m twists the phase m full turns across the object; k<sub>max</sub> = N/2 makes neighbouring voxels opposite (π).</em></p>
                     </div>
                 </div>
 
@@ -330,7 +240,7 @@
                 </div>
 
                 <!-- Module E: Slice Selection -->
-                <div class="control-group module-controls" id="controls-E" style="display: none;">
+                <div class="control-group module-controls" id="controls-E">
                     <h2>Slice Selection</h2>
 
                     <div class="control-row">
@@ -684,6 +594,7 @@
         </main>
     </div>
 
+    <script src="../common/course.js"></script>
     <script src="script.js"></script>
 </body>
 

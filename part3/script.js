@@ -17,18 +17,16 @@
  * Physics formula: illumination = (1 + cos(phase)) / 2
  * Terminator ellipse width = |cos(phase)| × radius
  *
+ * The tabs follow the pulse sequence: E slice selection, D frequency encoding,
+ * A phase & frequency gradients, C readout. k-space geometry is lesson 4.1.
+ *
  * Module A: Gradient Encoding
  *   - 2D array of moon-phase spheres showing spatial phase patterns
  *   - Toggle Gx (frequency) and Gy (phase) gradients
  *   - Readout signal graph shows signal vs kx (time during readout)
  *   - Lab Frame toggle animates the readout sweep
  *
- * Module B: K-Space & Cartesian Sampling
- *   - Shows how gradient areas determine k-space position
- *   - Demonstrates Cartesian trajectory through k-space
- *   - S(kx,ky) = Σ ρ(x,y) · e^(-i2π(kx·x + ky·y))
- *
- * K-SPACE UNITS (Modules A & B): k is in cycles per FOV (Δk = 1/FOV).
+ * K-SPACE UNITS: k is in cycles per FOV (Δk = 1/FOV).
  *   Phase-encode step m twists the phase by m full cycles across the FOV;
  *   k_max = N/2 makes neighbouring voxels differ by π (Nyquist).
  *
@@ -55,7 +53,7 @@ const GAMMA_BAR_HZ_PER_MT_M_MM = 42.58;
 class SpatialEncodingSimulator {
     constructor() {
         // Current module
-        this.currentModule = 'A';
+        this.currentModule = 'E';
 
         // Module A: Gradient controls
         this.gxEnabled = false;
@@ -68,14 +66,6 @@ class SpatialEncodingSimulator {
         this.animationTime = 0;
         this.animationId = null;
         this.isAnimating = false;
-
-        // Module B: K-space controls
-        this.kxPosition = 0;
-        this.kyPosition = 0;
-        this.objectType = 'uniform';
-        this.kspaceData = null;
-        this.kspaceSize = this.gridSize;  // k = -N/2 .. N/2-1 (cycles per FOV)
-        this.initKSpaceData();
 
         // Module C: Readout → k-space → image
         this.recon = {
@@ -147,30 +137,6 @@ class SpatialEncodingSimulator {
         }
     }
 
-    initKSpaceData() {
-        this.kspaceSize = this.gridSize;
-        this.kspaceData = [];
-        for (let ky = 0; ky < this.kspaceSize; ky++) {
-            this.kspaceData[ky] = [];
-            for (let kx = 0; kx < this.kspaceSize; kx++) {
-                this.kspaceData[ky][kx] = null;
-            }
-        }
-    }
-
-    computeFullKSpace() {
-        if (this.kspaceSize !== this.gridSize) this.initKSpaceData();
-        const half = this.kspaceSize / 2;
-        for (let iky = 0; iky < this.kspaceSize; iky++) {
-            for (let ikx = 0; ikx < this.kspaceSize; ikx++) {
-                const kx = ikx - half;
-                const ky = iky - half;
-                const signal = this.calculateSignalAtKSpace(kx, ky);
-                this.kspaceData[iky][ikx] = signal.magnitude;
-            }
-        }
-    }
-
     /**
      * Phase of voxel (ix, iy) at k-space position (kx, ky), k in cycles per FOV:
      * φ = 2π(kx·x + ky·y), with x, y the voxel-center positions in FOV units.
@@ -211,10 +177,6 @@ class SpatialEncodingSimulator {
         };
     }
 
-    calculateSignalAtKSpace(kx, ky) {
-        return this.signalAt(kx, ky);
-    }
-
     /**
      * Module A k-space position (cycles per FOV) implied by the gradient controls.
      * Static view: kx = Gx/10, ky = Gy/10 (strength 10 = one cycle across FOV).
@@ -230,33 +192,10 @@ class SpatialEncodingSimulator {
         return { kx, ky };
     }
 
-    /**
-     * Clamp Module B k sliders to the k-space of the current grid: -N/2 .. N/2-1
-     */
-    updateKSliderRanges() {
-        const half = this.gridSize / 2;
-        const sliders = [
-            ['kx-position', 'kx-val', 'kxPosition'],
-            ['ky-position', 'ky-val', 'kyPosition']
-        ];
-        sliders.forEach(([sliderId, labelId, key]) => {
-            const slider = document.getElementById(sliderId);
-            this[key] = Math.max(-half, Math.min(half - 1, this[key]));
-            if (slider) {
-                slider.min = -half;
-                slider.max = half - 1;
-                slider.value = this[key];
-            }
-            const label = document.getElementById(labelId);
-            if (label) label.textContent = this[key];
-        });
-    }
-
     init() {
         this.setupCanvases();
         this.setupEventListeners();
-        this.updateKSliderRanges();
-        this.render();
+        this.switchModule(this.currentModule);
     }
 
     setupCanvases() {
@@ -366,7 +305,6 @@ class SpatialEncodingSimulator {
         const gridSize = document.getElementById('grid-size');
         gridSize?.addEventListener('change', (e) => {
             this.gridSize = parseInt(e.target.value);
-            this.updateKSliderRanges();
             this.render();
         });
 
@@ -400,73 +338,6 @@ class SpatialEncodingSimulator {
         } else {
             console.error('lab-frame-toggle element not found!');
         }
-
-        // Module B: K-space controls
-        const kxPosition = document.getElementById('kx-position');
-        kxPosition?.addEventListener('input', (e) => {
-            this.kxPosition = parseInt(e.target.value);
-            document.getElementById('kx-val').textContent = this.kxPosition;
-            this.render();
-        });
-
-        const kyPosition = document.getElementById('ky-position');
-        kyPosition?.addEventListener('input', (e) => {
-            this.kyPosition = parseInt(e.target.value);
-            document.getElementById('ky-val').textContent = this.kyPosition;
-            this.render();
-        });
-
-        const objectSelect = document.getElementById('object-select');
-        objectSelect?.addEventListener('change', (e) => {
-            this.objectType = e.target.value;
-            this.computeFullKSpace();
-            this.render();
-        });
-
-        const gridSizeB = document.getElementById('grid-size-b');
-        gridSizeB?.addEventListener('change', (e) => {
-            this.gridSize = parseInt(e.target.value);
-            const gridSizeA = document.getElementById('grid-size');
-            if (gridSizeA) gridSizeA.value = e.target.value;
-            this.updateKSliderRanges();
-            this.computeFullKSpace();
-            this.render();
-        });
-
-        const randomSignalToggleB = document.getElementById('random-signal-toggle-b');
-        randomSignalToggleB?.addEventListener('change', (e) => {
-            this.randomSignalEnabled = e.target.checked;
-            document.getElementById('random-seed-container-b').style.display =
-                this.randomSignalEnabled ? 'flex' : 'none';
-            const randomToggleA = document.getElementById('random-signal-toggle');
-            if (randomToggleA) randomToggleA.checked = this.randomSignalEnabled;
-            document.getElementById('random-seed-container').style.display =
-                this.randomSignalEnabled ? 'flex' : 'none';
-            this.computeFullKSpace();
-            this.render();
-        });
-
-        const reshuffleBtnB = document.getElementById('reshuffle-btn-b');
-        reshuffleBtnB?.addEventListener('click', () => {
-            this.generateRandomSignals();
-            this.computeFullKSpace();
-            this.render();
-        });
-
-        // Sync grid size
-        gridSize?.addEventListener('change', (e) => {
-            const gridSizeB = document.getElementById('grid-size-b');
-            if (gridSizeB) gridSizeB.value = e.target.value;
-        });
-
-        randomSignalToggle?.addEventListener('change', (e) => {
-            const randomToggleB = document.getElementById('random-signal-toggle-b');
-            if (randomToggleB) {
-                randomToggleB.checked = this.randomSignalEnabled;
-                document.getElementById('random-seed-container-b').style.display =
-                    this.randomSignalEnabled ? 'flex' : 'none';
-            }
-        });
 
         // Module C: Readout → k-space → image controls
         const resetReconView = () => {
@@ -641,14 +512,10 @@ class SpatialEncodingSimulator {
             reconLayout.style.display = module === 'C' ? 'flex' : 'none';
             sharedGrid.style.display = module === 'C' ? 'none' : '';
             sharedGrid.parentElement.classList.toggle('recon-mode', module === 'C');
-            // D and E draw more per panel: taller canvases on phones (see style.css)
-            sharedGrid.classList.toggle('tall-panels', module === 'D' || module === 'E');
+            // Taller canvases on phones (see style.css)
+            sharedGrid.classList.toggle('tall-panels', module !== 'C');
         }
         this.resizeVisibleCanvases();
-
-        if (module === 'B') {
-            this.computeFullKSpace();
-        }
 
         this.updatePanelTitles();
         this.render();
@@ -668,7 +535,6 @@ class SpatialEncodingSimulator {
 
         const titles = {
             A: { spin: '2D Spin Array', legend: 'Cartesian' },
-            B: { spin: '2D Spin Array', legend: 'Cartesian' },
             C: this.recon.stage === 'acquire'
                 ? { spin: 'Voxel Signals → Σ (Coil)', spinBadge: 'Stage 1: Acquire', legend: 'Readout',
                     kspace: 'Summed Readout → K-Space', kspaceBadge: 'One sample per Σ', object: 'Phasor Sum = S(kx, ky)' }
@@ -690,17 +556,10 @@ class SpatialEncodingSimulator {
             return;
         }
 
-        if (this.currentModule === 'A') {
-            if (kspaceTitle) kspaceTitle.textContent = 'Phase Pattern (1D View)';
-            if (kspaceBadge) kspaceBadge.textContent = 'Gradient Effect';
-            if (objectTitle) objectTitle.textContent = 'Vector Sum';
-            if (spinBadge) spinBadge.textContent = 'Phase Spheres';
-        } else {
-            if (kspaceTitle) kspaceTitle.textContent = 'K-Space (Cartesian)';
-            if (kspaceBadge) kspaceBadge.textContent = '';
-            if (objectTitle) objectTitle.textContent = 'Signal Vector';
-            if (spinBadge) spinBadge.textContent = 'Phase Encoding';
-        }
+        if (kspaceTitle) kspaceTitle.textContent = 'Phase Pattern (1D View)';
+        if (kspaceBadge) kspaceBadge.textContent = 'Gradient Effect';
+        if (objectTitle) objectTitle.textContent = 'Vector Sum';
+        if (spinBadge) spinBadge.textContent = 'Phase Spheres';
     }
 
     updateExplanation() {
@@ -934,40 +793,7 @@ class SpatialEncodingSimulator {
     // ===================== OBJECT DENSITY =====================
 
     getVoxelSignal(ix, iy, n) {
-        const voxelIndex = iy * n + ix;
-        const randomFactor = this.randomSignalEnabled ? this.voxelSignals[voxelIndex] : 1.0;
-
-        if (this.currentModule === 'A') {
-            return randomFactor;
-        }
-
-        const x = (ix / (n - 1)) - 0.5;
-        const y = (iy / (n - 1)) - 0.5;
-
-        let baseRho = 0;
-        switch (this.objectType) {
-            case 'uniform':
-                baseRho = 1;
-                break;
-            case 'circle':
-                if (x * x + y * y < 0.3) baseRho = 1;
-                break;
-            case 'two-dots':
-                const d1 = Math.sqrt((x + 0.25) ** 2 + y ** 2);
-                const d2 = Math.sqrt((x - 0.25) ** 2 + y ** 2);
-                if (d1 < 0.2 || d2 < 0.2) baseRho = 1;
-                break;
-            case 'line-h':
-                if (Math.abs(y) < 0.2) baseRho = 1;
-                break;
-            case 'line-v':
-                if (Math.abs(x) < 0.2) baseRho = 1;
-                break;
-            default:
-                baseRho = 1;
-        }
-
-        return baseRho * randomFactor;
+        return this.randomSignalEnabled ? this.voxelSignals[iy * n + ix] : 1;
     }
 
     getObjectDensity() {
@@ -987,23 +813,10 @@ class SpatialEncodingSimulator {
     // ===================== PHASE CALCULATION =====================
 
     calculatePhase(ix, iy, n) {
-        if (this.currentModule === 'A') {
-            // Gy (phase encoding): applied BEFORE readout → fixed phase imprint (ky)
-            // Gx (frequency encoding): applied DURING readout → kx grows with time
-            const { kx, ky } = this.getModuleAK();
-            return this.kPhase(kx, ky, ix, iy, n);
-        }
-        // Module B: k-space position determines phase
-        return this.kPhase(this.kxPosition, this.kyPosition, ix, iy, n);
-    }
-
-    calculateSignal() {
-        // Net signal (sum of all spin vectors), Fourier convention S = Σ ρ·e^(-i·phase)
-        if (this.currentModule === 'A') {
-            const { kx, ky } = this.getModuleAK();
-            return this.signalAt(kx, ky);
-        }
-        return this.signalAt(this.kxPosition, this.kyPosition);
+        // Gy (phase encoding): applied BEFORE readout → fixed phase imprint (ky)
+        // Gx (frequency encoding): applied DURING readout → kx grows with time
+        const { kx, ky } = this.getModuleAK();
+        return this.kPhase(kx, ky, ix, iy, n);
     }
 
     // ===================== RENDERING =====================
@@ -1023,7 +836,7 @@ class SpatialEncodingSimulator {
         }
         this.renderSpinArray();
         this.renderPhaseLegend();
-        this.renderKSpaceOrSignal();
+        this.renderPhasePattern();
         this.renderVectorSum();
     }
 
@@ -1042,7 +855,7 @@ class SpatialEncodingSimulator {
         const n = this.gridSize;
         const density = this.getObjectDensity();
 
-        const margin = 60;
+        const margin = w < 500 ? 34 : 60;
         const gridWidth = Math.min(w - 2 * margin, h - 2 * margin);
         const cellSize = gridWidth / n;
         const offsetX = (w - gridWidth) / 2;
@@ -1093,19 +906,15 @@ class SpatialEncodingSimulator {
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f59e0b';
 
-        if (this.currentModule === 'A') {
-            let status = 'No gradient active';
-            if (this.gxEnabled && this.gyEnabled) {
-                status = `Gx=${this.gxStrength}, Gy=${this.gyStrength}`;
-            } else if (this.gxEnabled) {
-                status = `Gx=${this.gxStrength} (Frequency Encoding)`;
-            } else if (this.gyEnabled) {
-                status = `Gy=${this.gyStrength} (Phase Encoding)`;
-            }
-            ctx.fillText(status, 10, 18);
-        } else {
-            ctx.fillText(`k = (${this.kxPosition}, ${this.kyPosition})`, 10, 18);
+        let status = 'No gradient active';
+        if (this.gxEnabled && this.gyEnabled) {
+            status = `Gx=${this.gxStrength}, Gy=${this.gyStrength}`;
+        } else if (this.gxEnabled) {
+            status = `Gx=${this.gxStrength} (Frequency Encoding)`;
+        } else if (this.gyEnabled) {
+            status = `Gy=${this.gyStrength} (Phase Encoding)`;
         }
+        ctx.fillText(status, 10, 18);
 
         // Axis labels
         ctx.font = '11px Inter';
@@ -1173,13 +982,12 @@ class SpatialEncodingSimulator {
 
         // Determine current time position for Module A animation
         // animationTime is 0→1, representing kx sweep from -max to +max
-        const isModuleA = this.currentModule === 'A';
-        const animProgress = isModuleA ? this.animationTime : 0;
+        const animProgress = this.animationTime;
 
         // Gx width varies with strength (more area = more k-space coverage)
         // But TE (echo center) stays at a fixed position
         const tePosition = margin.left + plotW * 0.725;  // Fixed TE position
-        const gxWidthFactor = isModuleA && this.gxEnabled ?
+        const gxWidthFactor = this.gxEnabled ?
             (Math.abs(this.gxStrength) / 20 + 0.3) : 1.0;  // 0.3 to 1.3
         const readoutWidth = plotW * 0.35 * gxWidthFactor;
         // Gx expands from center (TE) - starts earlier, ends later
@@ -1192,10 +1000,8 @@ class SpatialEncodingSimulator {
             // Channel label - highlight if active in Module A
             ctx.font = '9px Inter';
             let labelColor = ch.color;
-            if (isModuleA) {
-                if (ch.waveform === 'phase' && !this.gyEnabled) labelColor = '#334155';
-                if (ch.waveform === 'read' && !this.gxEnabled) labelColor = '#334155';
-            }
+            if (ch.waveform === 'phase' && !this.gyEnabled) labelColor = '#334155';
+            if (ch.waveform === 'read' && !this.gxEnabled) labelColor = '#334155';
             ctx.fillStyle = labelColor;
             ctx.textAlign = 'right';
             ctx.fillText(ch.name, margin.left - 5, y + 3);
@@ -1230,50 +1036,29 @@ class SpatialEncodingSimulator {
 
                 case 'phase':
                     // Phase encoding gradient
-                    if (isModuleA) {
-                        // Module A: Show on/off state and strength
-                        if (this.gyEnabled) {
-                            const phaseAmp = amp * (this.gyStrength / 10);
-                            ctx.strokeStyle = ch.color;
-                            ctx.fillStyle = ch.color;
-                            ctx.lineWidth = 2;
-                            this.drawTrapezoid(ctx, xStart + plotW * 0.35, y, plotW * 0.12, phaseAmp, ch.color);
-                            // "ON" indicator
-                            ctx.font = 'bold 7px Inter';
-                            ctx.fillStyle = '#10b981';
-                            ctx.textAlign = 'center';
-                            ctx.fillText('ON', xStart + plotW * 0.41, y - amp - 3);
-                        } else {
-                            // Show dimmed placeholder
-                            ctx.globalAlpha = 0.2;
-                            ctx.strokeStyle = ch.color;
-                            ctx.lineWidth = 1;
-                            this.drawTrapezoid(ctx, xStart + plotW * 0.35, y, plotW * 0.12, amp * 0.5, ch.color);
-                            ctx.globalAlpha = 1.0;
-                            ctx.font = '7px Inter';
-                            ctx.fillStyle = '#64748b';
-                            ctx.textAlign = 'center';
-                            ctx.fillText('OFF', xStart + plotW * 0.41, y - amp * 0.5 - 3);
-                        }
-                    } else {
-                        // Module B: Show current ky position
-                        const phaseAmp = amp * (this.kyPosition / (this.gridSize / 2));
+                    // Module A: Show on/off state and strength
+                    if (this.gyEnabled) {
+                        const phaseAmp = amp * (this.gyStrength / 10);
                         ctx.strokeStyle = ch.color;
                         ctx.fillStyle = ch.color;
                         ctx.lineWidth = 2;
                         this.drawTrapezoid(ctx, xStart + plotW * 0.35, y, plotW * 0.12, phaseAmp, ch.color);
-                        // Show stepped lines
-                        ctx.globalAlpha = 0.15;
-                        for (let step = -4; step <= 4; step += 2) {
-                            const stepAmp = amp * (step / 4);
-                            this.drawTrapezoid(ctx, xStart + plotW * 0.35, y, plotW * 0.12, stepAmp, ch.color);
-                        }
-                        ctx.globalAlpha = 1.0;
-                        // ky label
+                        // "ON" indicator
                         ctx.font = 'bold 7px Inter';
-                        ctx.fillStyle = ch.color;
+                        ctx.fillStyle = '#10b981';
                         ctx.textAlign = 'center';
-                        ctx.fillText(`ky=${this.kyPosition}`, xStart + plotW * 0.41, y - Math.abs(phaseAmp) - 5);
+                        ctx.fillText('ON', xStart + plotW * 0.41, y - amp - 3);
+                    } else {
+                        // Show dimmed placeholder
+                        ctx.globalAlpha = 0.2;
+                        ctx.strokeStyle = ch.color;
+                        ctx.lineWidth = 1;
+                        this.drawTrapezoid(ctx, xStart + plotW * 0.35, y, plotW * 0.12, amp * 0.5, ch.color);
+                        ctx.globalAlpha = 1.0;
+                        ctx.font = '7px Inter';
+                        ctx.fillStyle = '#64748b';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('OFF', xStart + plotW * 0.41, y - amp * 0.5 - 3);
                     }
                     break;
 
@@ -1281,98 +1066,79 @@ class SpatialEncodingSimulator {
                     // Frequency encoding gradient
                     // k-space coverage = gradient AREA (amplitude × time)
                     // For educational clarity: amplitude fixed, duration varies with strength
-                    if (isModuleA) {
-                        // Module A: Show on/off state
-                        if (this.gxEnabled) {
-                            const readAmp = amp;  // Fixed amplitude
-                            const dephaserWidth = plotW * 0.08 * gxWidthFactor;
+                    // Module A: Show on/off state
+                    if (this.gxEnabled) {
+                        const readAmp = amp;  // Fixed amplitude
+                        const dephaserWidth = plotW * 0.08 * gxWidthFactor;
 
-                            ctx.strokeStyle = ch.color;
-                            ctx.fillStyle = ch.color;
-                            ctx.lineWidth = 2;
-                            // Dephaser (half area, opposite polarity)
-                            this.drawTrapezoid(ctx, xStart + plotW * 0.35, y, dephaserWidth, -readAmp * 0.5, ch.color);
-                            // Readout gradient - fixed timing (TE constant)
-                            this.drawTrapezoid(ctx, readoutStart, y, readoutWidth, readAmp, ch.color);
-                            // Animation time marker - shows current position during readout
-                            if (this.isAnimating && animProgress > 0) {
-                                const timeX = readoutStart + readoutWidth * animProgress;
-                                // Vertical line
-                                ctx.strokeStyle = '#22d3ee';
-                                ctx.lineWidth = 2;
-                                ctx.setLineDash([3, 2]);
-                                ctx.beginPath();
-                                ctx.moveTo(timeX, y - readAmp - 12);
-                                ctx.lineTo(timeX, y + 5);
-                                ctx.stroke();
-                                ctx.setLineDash([]);
-                                // Dot
-                                ctx.beginPath();
-                                ctx.arc(timeX, y - readAmp - 5, 5, 0, 2 * Math.PI);
-                                ctx.fillStyle = '#22d3ee';
-                                ctx.fill();
-                                ctx.strokeStyle = '#fff';
-                                ctx.lineWidth = 1.5;
-                                ctx.stroke();
-                                // kx label
-                                const currentKx = this.getAnimatedKx();
-                                ctx.font = 'bold 7px Inter';
-                                ctx.fillStyle = '#22d3ee';
-                                ctx.textAlign = 'center';
-                                ctx.fillText(`kx=${currentKx.toFixed(1)}`, timeX, y - readAmp - 16);
-                            }
-                            ctx.font = 'bold 7px Inter';
-                            ctx.fillStyle = '#10b981';
-                            ctx.textAlign = 'center';
-                            ctx.fillText('ON', readoutStart + readoutWidth / 2, y - amp - 3);
-                        } else {
-                            // Show dimmed placeholder
-                            ctx.globalAlpha = 0.2;
-                            ctx.strokeStyle = ch.color;
-                            ctx.lineWidth = 1;
-                            this.drawTrapezoid(ctx, xStart + plotW * 0.35, y, plotW * 0.08, -amp * 0.25, ch.color);
-                            this.drawTrapezoid(ctx, xStart + plotW * 0.55, y, plotW * 0.35, amp * 0.5, ch.color);
-                            ctx.globalAlpha = 1.0;
-
-                            // Still show animation marker even when Gx is off (to show readout timing)
-                            if (this.isAnimating && animProgress > 0) {
-                                const timeX = xStart + plotW * 0.55 + plotW * 0.35 * animProgress;
-                                ctx.strokeStyle = '#22d3ee';
-                                ctx.lineWidth = 2;
-                                ctx.setLineDash([3, 2]);
-                                ctx.beginPath();
-                                ctx.moveTo(timeX, y - amp * 0.5 - 8);
-                                ctx.lineTo(timeX, y + 5);
-                                ctx.stroke();
-                                ctx.setLineDash([]);
-                                ctx.beginPath();
-                                ctx.arc(timeX, y - amp * 0.5 - 3, 4, 0, 2 * Math.PI);
-                                ctx.fillStyle = '#22d3ee';
-                                ctx.fill();
-                            }
-
-                            ctx.font = '7px Inter';
-                            ctx.fillStyle = '#64748b';
-                            ctx.textAlign = 'center';
-                            ctx.fillText('OFF', xStart + plotW * 0.725, y - amp * 0.5 - 3);
-                        }
-                    } else {
-                        // Module B: Show kx position during readout
                         ctx.strokeStyle = ch.color;
                         ctx.fillStyle = ch.color;
                         ctx.lineWidth = 2;
-                        this.drawTrapezoid(ctx, xStart + plotW * 0.35, y, plotW * 0.08, -amp * 0.5, ch.color);
-                        this.drawTrapezoid(ctx, xStart + plotW * 0.55, y, plotW * 0.35, amp, ch.color);
-                        // kx marker
-                        const kxPos = (this.kxPosition + this.gridSize / 2) / this.gridSize;
-                        const markerX = xStart + plotW * 0.55 + plotW * 0.35 * kxPos;
-                        ctx.beginPath();
-                        ctx.arc(markerX, y - amp - 5, 4, 0, 2 * Math.PI);
-                        ctx.fill();
-                        // kx label
+                        // Dephaser (half area, opposite polarity)
+                        this.drawTrapezoid(ctx, xStart + plotW * 0.35, y, dephaserWidth, -readAmp * 0.5, ch.color);
+                        // Readout gradient - fixed timing (TE constant)
+                        this.drawTrapezoid(ctx, readoutStart, y, readoutWidth, readAmp, ch.color);
+                        // Animation time marker - shows current position during readout
+                        if (this.isAnimating && animProgress > 0) {
+                            const timeX = readoutStart + readoutWidth * animProgress;
+                            // Vertical line
+                            ctx.strokeStyle = '#22d3ee';
+                            ctx.lineWidth = 2;
+                            ctx.setLineDash([3, 2]);
+                            ctx.beginPath();
+                            ctx.moveTo(timeX, y - readAmp - 12);
+                            ctx.lineTo(timeX, y + 5);
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                            // Dot
+                            ctx.beginPath();
+                            ctx.arc(timeX, y - readAmp - 5, 5, 0, 2 * Math.PI);
+                            ctx.fillStyle = '#22d3ee';
+                            ctx.fill();
+                            ctx.strokeStyle = '#fff';
+                            ctx.lineWidth = 1.5;
+                            ctx.stroke();
+                            // kx label
+                            const currentKx = this.getAnimatedKx();
+                            ctx.font = 'bold 7px Inter';
+                            ctx.fillStyle = '#22d3ee';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(`kx=${currentKx.toFixed(1)}`, timeX, y - readAmp - 16);
+                        }
                         ctx.font = 'bold 7px Inter';
+                        ctx.fillStyle = '#10b981';
                         ctx.textAlign = 'center';
-                        ctx.fillText(`kx=${this.kxPosition}`, markerX, y - amp - 12);
+                        ctx.fillText('ON', readoutStart + readoutWidth / 2, y - amp - 3);
+                    } else {
+                        // Show dimmed placeholder
+                        ctx.globalAlpha = 0.2;
+                        ctx.strokeStyle = ch.color;
+                        ctx.lineWidth = 1;
+                        this.drawTrapezoid(ctx, xStart + plotW * 0.35, y, plotW * 0.08, -amp * 0.25, ch.color);
+                        this.drawTrapezoid(ctx, xStart + plotW * 0.55, y, plotW * 0.35, amp * 0.5, ch.color);
+                        ctx.globalAlpha = 1.0;
+
+                        // Still show animation marker even when Gx is off (to show readout timing)
+                        if (this.isAnimating && animProgress > 0) {
+                            const timeX = xStart + plotW * 0.55 + plotW * 0.35 * animProgress;
+                            ctx.strokeStyle = '#22d3ee';
+                            ctx.lineWidth = 2;
+                            ctx.setLineDash([3, 2]);
+                            ctx.beginPath();
+                            ctx.moveTo(timeX, y - amp * 0.5 - 8);
+                            ctx.lineTo(timeX, y + 5);
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                            ctx.beginPath();
+                            ctx.arc(timeX, y - amp * 0.5 - 3, 4, 0, 2 * Math.PI);
+                            ctx.fillStyle = '#22d3ee';
+                            ctx.fill();
+                        }
+
+                        ctx.font = '7px Inter';
+                        ctx.fillStyle = '#64748b';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('OFF', xStart + plotW * 0.725, y - amp * 0.5 - 3);
                     }
                     break;
 
@@ -1420,7 +1186,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 8px Inter';
         ctx.fillStyle = '#94a3b8';
         ctx.textAlign = 'left';
-        ctx.fillText(isModuleA ? 'Gradient Encoding' : 'K-Space Sampling', margin.left, margin.top - 8);
+        ctx.fillText('Gradient Encoding', margin.left, margin.top - 8);
     }
 
     // Helper: Draw RF pulse (sinc-like)
@@ -1475,7 +1241,7 @@ class SpatialEncodingSimulator {
         ctx.stroke();
     }
 
-    renderKSpaceOrSignal() {
+    renderPhasePattern() {
         if (!this.kspaceCtx) return;
         const ctx = this.kspaceCtx;
         const canvas = ctx.canvas;
@@ -1486,11 +1252,7 @@ class SpatialEncodingSimulator {
         ctx.fillStyle = '#0a0a0a';
         ctx.fillRect(0, 0, w, h);
 
-        if (this.currentModule === 'A') {
-            this.render1DPhasePattern(ctx, w, h);
-        } else {
-            this.renderKSpaceGrid(ctx, w, h);
-        }
+        this.render1DPhasePattern(ctx, w, h);
     }
 
     render1DPhasePattern(ctx, w, h) {
@@ -1698,133 +1460,6 @@ class SpatialEncodingSimulator {
         }
     }
 
-    renderKSpaceGrid(ctx, w, h) {
-        const margin = { top: 30, right: 20, bottom: 30, left: 30 };
-        const size = Math.min(w - margin.left - margin.right, h - margin.top - margin.bottom);
-        const offsetX = margin.left + (w - margin.left - margin.right - size) / 2;
-        const offsetY = margin.top + (h - margin.top - margin.bottom - size) / 2;
-
-        const cellSize = size / this.kspaceSize;
-
-        // Find max magnitude
-        let maxMag = 0;
-        for (let iky = 0; iky < this.kspaceSize; iky++) {
-            for (let ikx = 0; ikx < this.kspaceSize; ikx++) {
-                if (this.kspaceData[iky][ikx] !== null) {
-                    maxMag = Math.max(maxMag, this.kspaceData[iky][ikx]);
-                }
-            }
-        }
-        if (maxMag === 0) maxMag = 1;
-
-        // Draw k-space as image
-        for (let iky = 0; iky < this.kspaceSize; iky++) {
-            for (let ikx = 0; ikx < this.kspaceSize; ikx++) {
-                const mag = this.kspaceData[iky][ikx];
-                const x = offsetX + ikx * cellSize;
-                const y = offsetY + (this.kspaceSize - 1 - iky) * cellSize;
-
-                if (mag !== null) {
-                    const logMag = Math.log10(mag * 100 + 1) / Math.log10(maxMag * 100 + 1);
-                    const brightness = Math.floor(logMag * 255);
-                    ctx.fillStyle = `rgb(${brightness}, ${brightness}, ${brightness})`;
-                } else {
-                    ctx.fillStyle = '#1a1a2e';
-                }
-                ctx.fillRect(x, y, cellSize, cellSize);
-            }
-        }
-
-        // Draw grid
-        ctx.strokeStyle = 'rgba(71, 85, 105, 0.3)';
-        ctx.lineWidth = 0.5;
-        for (let i = 0; i <= this.kspaceSize; i++) {
-            ctx.beginPath();
-            ctx.moveTo(offsetX + i * cellSize, offsetY);
-            ctx.lineTo(offsetX + i * cellSize, offsetY + size);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(offsetX, offsetY + i * cellSize);
-            ctx.lineTo(offsetX + size, offsetY + i * cellSize);
-            ctx.stroke();
-        }
-
-        // Draw axes at center
-        // DC (k = 0) sits at index N/2 of the -N/2 .. N/2-1 grid
-        const half = this.kspaceSize / 2;
-        const centerX = offsetX + half * cellSize + cellSize / 2;
-        const centerY = offsetY + (this.kspaceSize - 1 - half) * cellSize + cellSize / 2;
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(offsetX, centerY);
-        ctx.lineTo(offsetX + size, centerY);
-        ctx.moveTo(centerX, offsetY);
-        ctx.lineTo(centerX, offsetY + size);
-        ctx.stroke();
-
-        // Highlight current ky LINE (Cartesian sampling line)
-        const currentIky = this.kyPosition + half;
-        const lineY = offsetY + (this.kspaceSize - 1 - currentIky) * cellSize;
-
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
-        ctx.fillRect(offsetX, lineY, size, cellSize);
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(offsetX, lineY, size, cellSize);
-
-        // Readout direction arrow
-        ctx.strokeStyle = '#a855f7';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(offsetX + 10, lineY + cellSize / 2);
-        ctx.lineTo(offsetX + size - 10, lineY + cellSize / 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(offsetX + size - 10, lineY + cellSize / 2);
-        ctx.lineTo(offsetX + size - 18, lineY + cellSize / 2 - 5);
-        ctx.lineTo(offsetX + size - 18, lineY + cellSize / 2 + 5);
-        ctx.closePath();
-        ctx.fillStyle = '#a855f7';
-        ctx.fill();
-
-        // Highlight current kx position
-        const currentIkx = this.kxPosition + half;
-        const highlightX = offsetX + currentIkx * cellSize;
-
-        ctx.beginPath();
-        ctx.arc(highlightX + cellSize / 2, lineY + cellSize / 2, cellSize / 2 + 2, 0, 2 * Math.PI);
-        ctx.strokeStyle = '#22d3ee';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-
-        // Labels
-        ctx.fillStyle = '#a855f7';
-        ctx.font = 'bold 10px Inter';
-        ctx.textAlign = 'center';
-        ctx.fillText('kx (Readout)', offsetX + size / 2, h - 5);
-        ctx.save();
-        ctx.translate(12, offsetY + size / 2);
-        ctx.rotate(-Math.PI / 2);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillText('ky (Phase Encode)', 0, 0);
-        ctx.restore();
-
-        // Title
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = 'bold 11px Inter';
-        ctx.textAlign = 'right';
-        ctx.fillText('Cartesian K-Space', w - 10, 15);
-
-        // Info
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#ef4444';
-        ctx.font = '10px Inter';
-        ctx.fillText(`ky=${this.kyPosition}`, 10, 15);
-        ctx.fillStyle = '#a855f7';
-        ctx.fillText(`kx=${this.kxPosition}`, 10, 28);
-    }
-
     renderVectorSum() {
         if (!this.objectCtx) return;
         const ctx = this.objectCtx;
@@ -1836,144 +1471,7 @@ class SpatialEncodingSimulator {
         ctx.fillStyle = '#0a0a0a';
         ctx.fillRect(0, 0, w, h);
 
-        if (this.currentModule === 'A') {
-            this.renderResultantVector(ctx, w, h);
-        } else {
-            // Module B: Show k-space sample as vector in complex plane
-            this.renderKSpaceVector(ctx, w, h);
-            // Update signal display
-            const signal = this.calculateSignalAtKSpace(this.kxPosition, this.kyPosition);
-            const realEl = document.getElementById('signal-real');
-            const imagEl = document.getElementById('signal-imag');
-            const magEl = document.getElementById('signal-mag');
-            if (realEl) realEl.textContent = signal.real.toFixed(2);
-            if (imagEl) imagEl.textContent = signal.imag.toFixed(2);
-            if (magEl) magEl.textContent = signal.magnitude.toFixed(2);
-        }
-    }
-
-    renderKSpaceVector(ctx, w, h) {
-        // Module B: Show the k-space sample as a phasor/vector in complex plane
-        // This matches Figure 16 in "Physics of MRI: A Primer"
-        const signal = this.calculateSignalAtKSpace(this.kxPosition, this.kyPosition);
-
-        // Calculate max signal for scaling (at k=0)
-        const signalAtZero = this.calculateSignalAtKSpace(0, 0);
-        const maxSignal = Math.max(signalAtZero.magnitude, 1);
-
-        // Layout
-        const cx = w / 2;
-        const cy = h / 2 + 10;
-        const radius = Math.min(w, h) * 0.38;
-
-        // Title
-        ctx.font = 'bold 10px Inter';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#a855f7';
-        ctx.fillText(`K-Space Sample (${this.kxPosition}, ${this.kyPosition})`, cx, 14);
-
-        // Draw complex plane axes
-        ctx.strokeStyle = '#475569';
-        ctx.lineWidth = 1;
-        // Real axis
-        ctx.beginPath();
-        ctx.moveTo(cx - radius - 10, cy);
-        ctx.lineTo(cx + radius + 10, cy);
-        ctx.stroke();
-        // Imag axis
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - radius - 10);
-        ctx.lineTo(cx, cy + radius + 10);
-        ctx.stroke();
-
-        // Axis labels
-        ctx.font = '9px Inter';
-        ctx.fillStyle = '#64748b';
-        ctx.textAlign = 'left';
-        ctx.fillText('Re', cx + radius + 2, cy - 3);
-        ctx.textAlign = 'center';
-        ctx.fillText('Im', cx + 8, cy - radius - 2);
-
-        // Draw reference circle (unit circle scaled)
-        ctx.strokeStyle = '#334155';
-        ctx.setLineDash([3, 3]);
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius * 0.8, 0, 2 * Math.PI);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Scale factor for the vector
-        const scale = (radius * 0.8) / maxSignal;
-
-        // Draw the signal vector
-        const vx = signal.real * scale;
-        const vy = -signal.imag * scale;  // Flip for screen coordinates (y up)
-
-        // Vector line
-        ctx.strokeStyle = '#22d3ee';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + vx, cy + vy);
-        ctx.stroke();
-
-        // Arrowhead
-        if (signal.magnitude > 0.1) {
-            const angle = Math.atan2(vy, vx);
-            ctx.fillStyle = '#22d3ee';
-            ctx.beginPath();
-            ctx.moveTo(cx + vx, cy + vy);
-            ctx.lineTo(cx + vx - 10 * Math.cos(angle - 0.4), cy + vy - 10 * Math.sin(angle - 0.4));
-            ctx.lineTo(cx + vx - 10 * Math.cos(angle + 0.4), cy + vy - 10 * Math.sin(angle + 0.4));
-            ctx.closePath();
-            ctx.fill();
-        }
-
-        // Draw endpoint marker
-        ctx.beginPath();
-        ctx.arc(cx + vx, cy + vy, 5, 0, 2 * Math.PI);
-        ctx.fillStyle = '#f59e0b';
-        ctx.fill();
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Show magnitude as arc
-        if (signal.magnitude > 0.5) {
-            ctx.strokeStyle = 'rgba(34, 211, 238, 0.3)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            const magRadius = signal.magnitude * scale;
-            ctx.arc(cx, cy, magRadius, 0, 2 * Math.PI);
-            ctx.stroke();
-        }
-
-        // Phase angle indicator
-        if (signal.magnitude > 0.5) {
-            ctx.strokeStyle = 'rgba(245, 158, 11, 0.5)';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(cx + 15, cy);
-            ctx.arc(cx, cy, 15, 0, -signal.phase, signal.phase > 0);
-            ctx.stroke();
-        }
-
-        // Info text
-        ctx.font = '9px Inter';
-        ctx.fillStyle = '#94a3b8';
-        ctx.textAlign = 'center';
-        ctx.fillText('Signal = Σ spins × e^(-i·phase)', cx, h - 8);
-
-        // Show k-space position context
-        ctx.font = '8px Inter';
-        ctx.fillStyle = '#64748b';
-        ctx.textAlign = 'left';
-        if (this.kxPosition === 0 && this.kyPosition === 0) {
-            ctx.fillStyle = '#10b981';
-            ctx.fillText('Center (DC): Max signal', 5, h - 22);
-        } else {
-            ctx.fillText(`kx=${this.kxPosition}, ky=${this.kyPosition}`, 5, h - 22);
-        }
+        this.renderResultantVector(ctx, w, h);
     }
 
     renderResultantVector(ctx, w, h) {
@@ -2137,44 +1635,6 @@ class SpatialEncodingSimulator {
             ctx.textAlign = 'right';
             ctx.fillText(`kx=${currentKx.toFixed(1)}`, w - 5, 14);
         }
-    }
-
-    renderObjectDensity(ctx, w, h) {
-        const n = this.gridSize;
-        const density = this.getObjectDensity();
-
-        const margin = 15;
-        const size = Math.min(w, h) - 2 * margin;
-        const cellSize = size / n;
-        const offsetX = (w - size) / 2;
-        const offsetY = (h - size) / 2;
-
-        for (let iy = 0; iy < n; iy++) {
-            for (let ix = 0; ix < n; ix++) {
-                const rho = density[iy][ix];
-                const gray = Math.floor(rho * 255);
-                ctx.fillStyle = `rgb(${gray}, ${gray}, ${gray})`;
-                ctx.fillRect(offsetX + ix * cellSize, offsetY + iy * cellSize, cellSize, cellSize);
-            }
-        }
-
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 0.5;
-        for (let i = 0; i <= n; i++) {
-            ctx.beginPath();
-            ctx.moveTo(offsetX + i * cellSize, offsetY);
-            ctx.lineTo(offsetX + i * cellSize, offsetY + size);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(offsetX, offsetY + i * cellSize);
-            ctx.lineTo(offsetX + size, offsetY + i * cellSize);
-            ctx.stroke();
-        }
-
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '10px Inter';
-        ctx.textAlign = 'center';
-        ctx.fillText('Object: ' + this.objectType, w / 2, h - 5);
     }
 
     // ===================== SHARED HELPERS (MODULES C, D & E) =====================
@@ -2368,7 +1828,7 @@ class SpatialEncodingSimulator {
             : `σ = ${r.noiseSigma.toFixed(2)}${r.nex > 1 ? ` / √${r.nex}` : ''} → expected image SNR ≈ ${this.getReconExpectedSNR().toFixed(0)} (ρ = 1)`;
     }
 
-    // One coil sample: S(kx, ky) = Σ ρ·e^(-iφ) (same convention as Module B)
+    // One coil sample: S(kx, ky) = Σ ρ·e^(-iφ) (same convention as signalAt)
     reconSignal(kx, ky) {
         const r = this.recon;
         const n = r.n;

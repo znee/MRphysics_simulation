@@ -52,24 +52,9 @@ body {
     gap: 1.5rem;
 }
 
-.back-link {
-    color: var(--text-secondary);
-    text-decoration: none;
-    font-size: 0.85rem;
-    font-weight: 500;
-    padding: 0.5rem 1rem;
-    border-radius: 8px;
-    background: rgba(148, 163, 184, 0.1);
-    border: 1px solid var(--border-color);
-    transition: all 0.2s ease;
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-
-.back-link:hover {
-    color: var(--accent-color);
-    border-color: var(--accent-color);
-    background: rgba(56, 189, 248, 0.15);
+/* This page has no container padding: indent the shared course bar like the header */
+.app-container > .course-bar {
+    margin: 8px 2rem;
 }
 
 .header-titles {

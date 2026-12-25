@@ -139,7 +139,10 @@ class Lesson extends Controls {
         cancelAnimationFrame(this.frame);
         this.index = i;
         this.step = this.steps[i];
-        if (updateHash) history.replaceState(null, '', `#${i + 1}`);
+        if (updateHash) {
+            history.replaceState(null, '', `#${i + 1}`);
+            window.scrollTo(0, 0);       // on a phone the Next button sits at the bottom
+        }
         [...this.nav.children].forEach((b, j) => {
             b.classList.toggle('active', j === i);
             if (j === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');

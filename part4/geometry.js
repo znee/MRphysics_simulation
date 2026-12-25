@@ -358,7 +358,7 @@ const steps = [
             if (!kspace.t2) return 'Loading the image…';
             const { fov, matrix } = S;
             Plot.image(l.canvas.img, memo('fov', `${fov}/${matrix}`, () => acquire(fov, matrix)), matrix, { max: 1 });
-            if (fov < 188) return '<strong>Wrap-around.</strong> The gap between samples is too large for this head, so its top and bottom fold over each other.';
+            if (fov < 180) return '<strong>Wrap-around.</strong> The gap between samples is too large for this head, so its top and bottom fold over each other.';
             if (fov / matrix > 3) return `<strong>Coarse pixels.</strong> Only the centre of k-space is sampled, so pixels are ${(fov / matrix).toFixed(1)} mm wide.`;
             return `<strong>The head fits, pixels are ${(fov / matrix).toFixed(1)} mm.</strong> Shrink the FOV to see it wrap, or the matrix to see it blur.`;
         }

@@ -45,20 +45,6 @@ body {
     padding-bottom: 12px;
 }
 
-.back-link {
-    color: var(--text-secondary);
-    text-decoration: none;
-    padding: 8px 16px;
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 6px;
-    transition: all 0.2s;
-}
-
-.back-link:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--text-primary);
-}
-
 .header-titles h1 {
     font-size: 1.5rem;
     font-weight: 700;
