@@ -280,7 +280,7 @@ I18N.add({
     'Gx creates x-dependent phase':
         'Gx: x에 따라 다른 phase',
     'Gy creates y-dependent phase (rows)':
-        'Gy: y에 따라 다른 phase (행마다)',
+        'Gy: y에 따라 다른 phase',
     '(scaled ×{0})':
         '(×{0} 확대)',
     'Toggle "Animate Readout" to sweep kx →':
@@ -371,7 +371,7 @@ I18N.add({
         '합만 기록',
     '→ one measured k-space sample':
         '→ 측정된 k-space sample 1개',
-    '→ one k-space sample':
+    '→ one sample':
         '→ sample 1개',
     'press Play':
         '재생 누르기',
@@ -463,14 +463,12 @@ I18N.add({
         '정확히 일치 ✓',
     'max |error| = {0}':
         '최대 |오차| = {0}',
-    'mean(object) / SD(bkg)':
+    'object / SD(bkg)':
         '평균(물체) / SD(배경)',
     'mean(object) / SD(background)':
         '평균(물체) / SD(배경)',
     'expected ≈ {0} (N·√NEX/σ)':
         '예상 ≈ {0} (N·√NEX/σ)',
-    'expected ≈ {0} (ρ̄ = {1})':
-        '예상 ≈ {0} (ρ̄ = {1})',
     'expected ≈ {0} (ρ̄·N·√NEX/σ, ρ̄ = {1})':
         '예상 ≈ {0} (ρ̄·N·√NEX/σ, ρ̄ = {1})',
     'RMS err = {0}':
@@ -606,7 +604,11 @@ I18N.add({
     '▶ ANIMATING ({0}%)':
         '▶ 재생 중 ({0}%)',
     'S({0}, {1}) = {2}% of DC':
-        'S({0}, {1}) = DC의 {2}%'
+        'S({0}, {1}) = DC의 {2}%',
+    'real part, −0.3 … 1.2 (0 = dark grey)':
+        'real part, −0.3 … 1.2 (0 = 짙은 회색)',
+    'Pattern ({0}, {1})':
+        '줄무늬 ({0}, {1})'
 }, [
     '<span class="highlight">Gradient</span> Encoding',
     '<b>1</b> Slice selection',
@@ -659,5 +661,8 @@ I18N.add({
     '0 (echo)',
     'FFT → spectrum = profile',
     'Aliasing (wrap)',
-    '← READOUT SIGNAL →'
+    '← READOUT SIGNAL →',
+    'k = ({0}, {1}), |k| = {2}',
+    'N·√NEX/σ ≈ {0}',
+    'ρ̄·N·√NEX/σ ≈ {0}'
 ]);

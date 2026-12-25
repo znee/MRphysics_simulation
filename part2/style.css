@@ -914,7 +914,7 @@ canvas {
 #frame-label {
     font-weight: 600;
     color: #f1f5f9;
-    min-width: 140px;
+    min-width: 175px;
     text-align: center;
     font-size: 0.85rem;
     padding: 0.3rem 0.6rem;
@@ -944,8 +944,6 @@ canvas {
     flex-shrink: 0;
     background: rgba(15, 23, 42, 0.8);
     border-radius: 10px;
-    padding: 0.5rem;
-    border: 1px solid rgba(148, 163, 184, 0.1);
 }
 
 .r2-annotations {
@@ -1251,4 +1249,19 @@ canvas {
 }
 @media (min-width: 769px) and (max-width: 1240px) {
     #equation-overlay { max-width: 100%; }
+}
+
+/* The timeline scrolls sideways inside its panel instead of shrinking until it cannot be read */
+@media (max-width: 1024px) {
+    .mechanics-right-column { min-width: 0; }
+    .timeline-panel { overflow-x: auto; }
+    #rf-gradient-timeline { min-width: 720px; height: 196px; max-height: none; }
+}
+@media (max-width: 480px) {
+    #phase-wheel { max-width: 300px; height: 300px; max-height: 300px; }
+    #r2Chart { height: 220px; max-height: 220px; }
+}
+
+@media (min-width: 1025px) {
+    #rf-gradient-timeline text { font-size: 18px; }     /* drawn at about half size */
 }

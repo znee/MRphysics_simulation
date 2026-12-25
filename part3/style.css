@@ -827,3 +827,9 @@ body {
 @media (min-width: 481px) and (max-width: 1200px) {
     .viz-grid { min-height: 720px; }
 }
+
+/* On a phone the four-part module scrolls with the page, like the others */
+@media (max-width: 760px) {
+    html, body, .app-container { height: auto; }
+    .visualization-area.recon-mode { flex: none; overflow: visible; }
+}

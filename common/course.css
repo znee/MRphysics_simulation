@@ -27,6 +27,7 @@
     .course-bar a, .course-bar .lang-switch { padding: 6px 8px; }
     .course-bar .lang-switch { margin-left: auto; }
     .course-parts { gap: 0; }
+    .course-parts a { flex: 1 1 auto; text-align: center; }
     .course-bar .course-next { display: none; }
     .main-header { flex-wrap: wrap; }
     .lesson-tabs { margin-left: 0; width: 100%; }

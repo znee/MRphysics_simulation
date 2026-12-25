@@ -686,7 +686,7 @@ class MRPhysics {
                         s = Math.abs(s);
                     }
 
-                    data.push({ x: x, y: s });
+                    data.push({ x: x, y: Math.abs(s) < 1e-9 ? 0 : s });      // sin 180° is not exactly 0
                 }
                 // Create semi-transparent version of color for fill
                 const hexToRgba = (hex, alpha) => {
@@ -757,7 +757,7 @@ class MRPhysics {
         // Update TR Chart
         // IR: the inversion repeats every TR, so the excitation (at TI) and echo (at TI + TE) must fit
         // inside it. TR < TI + TE is impossible (and gives e^(-(TR-TI)/T1) > 1), so it is not plotted.
-        const maxTR = Math.max(5000, this.params.tr * 1.1);
+        const maxTR = Math.max(5000, Math.round(this.params.tr * 1.1));
         const minTR = isIR ? this.params.ti + this.params.te : 0;
         this.charts.tr.data.datasets = generateData('tr', minTR, maxTR, (maxTR - minTR) / 100);
         addIndicator(this.charts.tr, this.params.tr);
@@ -780,7 +780,7 @@ class MRPhysics {
                 // S_GRE_steady = M0 * sin(a)*(1-E1)/(1-E1*cos(a)) * exp(-TE/T2)
                 // We use T2 instead of T2*
                 const s = this.getSignalGRE(this.getFieldT1(refTissue), refTissue.t2, refTissue.pd, this.params.tr, x, this.params.fa, 0); // R2' = 0
-                data.push({ x: x, y: s });
+                data.push({ x: x, y: Math.abs(s) < 1e-9 ? 0 : s });      // sin 180° is not exactly 0
             }
             this.charts.te.data.datasets.push({
                 label: say`${say(refTissue.name)} (Pure T2, dashed)`,
@@ -799,7 +799,7 @@ class MRPhysics {
         // Same timing rule: TI ≤ TR − TE, so the axis never runs past the longest valid TI
         if (isIR) {
             const maxTI = Math.min(Math.max(10, this.params.tr - this.params.te),
-                                   Math.max(2000, this.params.ti * 1.1));
+                                   Math.max(2000, Math.round(this.params.ti * 1.1)));
             this.charts.ti.data.datasets = generateData('ti', 0, maxTI, maxTI / 100);
             addIndicator(this.charts.ti, this.params.ti);
             // Update scale to match data

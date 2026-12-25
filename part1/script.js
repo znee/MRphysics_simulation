@@ -222,7 +222,7 @@ const steps = [
                 y: { min: -1.1, max: 1.1, label: 'Voltage (rel.)', ticks: [-1, 0, 1] },
                 bands: [{ x0: 0, x1: TURNS * PULSE, label: 'RF pulse on (receiver off)', color: C.orange }],
                 series: [{ name: 'Coil voltage', color: C.yellow, ...curve(x => volt(x / TURNS), 0, Math.max(1e-6, u * TURNS), 500), end: u > 0, width: 2.5 }],
-                hlines: u >= PULSE ? [{ y: Math.sin(a), label: `sin α = ${Math.sin(a).toFixed(2)}` }] : []
+                hlines: u >= PULSE ? [{ y: Math.sin(a), label: say`sin α = ${Math.sin(a).toFixed(2)}` }] : []
             });
             if (u === 0) return '<strong>M is still.</strong> A steady magnet induces no voltage, so there is no signal.';
             if (inPulse) return say`<strong>RF on.</strong> B₁ turns at the same speed as M and tips it a little further each turn: now ${Math.round(S.fa * phase(u, 0, PULSE))}°.`;

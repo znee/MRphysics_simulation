@@ -393,7 +393,7 @@ add('ctl-protocol', [
     { type: 'range', key: 'nex', label: 'Averages (NEX, NSA)', min: 1, max: 8, step: 1, fmt: v => `${v}` },
     { type: 'range', key: 'tr', label: 'TR', min: 100, max: 6000, step: 100, fmt: v => `${v} ms` },
     { type: 'select', key: 'etl', label: 'Echo train (TSE/FSE factor)', options: [[1, '1 (one line per excitation)'], [4, '4'], [8, '8'], [16, '16'], [32, '32']] },
-    { type: 'range', key: 'bw', label: 'Receiver bandwidth', min: 10, max: 200, step: 2, fmt: (v, s) => `${Math.round(v * 1000 / s.matrix)} Hz/pixel` }
+    { type: 'range', key: 'bw', label: 'Receiver bandwidth', min: 10, max: 200, step: 2, fmt: (v, s) => say`${Math.round(v * 1000 / s.matrix)} Hz/pixel` }
 ]);
 add('ctl-speed', [
     { type: 'range', key: 'skip', label: 'Acceleration R (measure every Rth line)', min: 1, max: 4, step: 1, fmt: v => v === 1 ? 'off' : `R = ${v}` },

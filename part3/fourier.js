@@ -154,7 +154,7 @@ const steps = [
             this.curveCache = this.curveCache || curve(x => 2 * compare(x).mag, 0, 12, 360);
             const full = this.curveCache, cut = Math.max(1, Math.ceil(u * 360) + 1);
             Plot.draw(l.canvas.time, {
-                x: { min: 0, max: 1, label: 'Time (s)' }, y: { min: -2.5, max: 2.5, label: 'Signal' },
+                x: { min: 0, max: 1, label: 'Time (s)' }, y: { min: -3.1, max: 3.1, label: 'Signal' },
                 series: [
                     { name: 'Signal', color: C.ink, width: 2.5, ...curve(mix, 0, 1, 500) },
                     { name: say`Test tone ${f.toFixed(1)} Hz`, color: C.yellow, width: 1.5, ...curve(t => Math.cos(2 * Math.PI * f * t), 0, 1, 500) }
@@ -322,7 +322,7 @@ const steps = [
 
 function drawWinding(canvas, f, avg) {
     const { ctx, w, h } = Plot.prepare(canvas);
-    const r = Math.min(w, h) * 0.45, cx = w / 2, cy = h / 2, scale = r / 2.2;
+    const r = Math.min(w, h) * 0.45, cx = w / 2, cy = h / 2, scale = r / 3;
     ctx.strokeStyle = C.axis; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r); ctx.stroke();
     ctx.strokeStyle = C.ink; ctx.globalAlpha = 0.75; ctx.lineWidth = 1.5; ctx.beginPath();

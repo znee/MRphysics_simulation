@@ -598,3 +598,4 @@ select {
 #obj-shape { margin-bottom: 12px; }
 .maps-control-bar label { white-space: nowrap; flex-shrink: 0; }
 html[lang="ko"] .control-group em { font-style: normal; }     /* slanted Hangul is hard to read */
+#slice-val { display: inline-block; min-width: 2.4em; text-align: right; }     /* the slider must not move while it is dragged */

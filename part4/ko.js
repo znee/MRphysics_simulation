@@ -184,15 +184,6 @@ I18N.add({
     'Scan time',
     'Pixel (240 mm FOV)',
     "Jinhee Jang, MD, PhD<br>Department of Radiology, Seoul St. Mary's Hospital",
-    '391 Hz/pixel',
-    '2083 Hz/pixel',
-    '55 Hz/pixel',
-    '3125 Hz/pixel',
-    '195 Hz/pixel',
-    '347 Hz/pixel',
-    '35 Hz/pixel',
-    '694 Hz/pixel',
-    '368 Hz/pixel',
     'Wrap-around',
     'Motion ghosts',
     'Gibbs ringing',
@@ -211,5 +202,6 @@ I18N.add({
     'Partial Fourier',
     'Fat saturation',
     'k-space magnitude',
-    'k-space phase'
+    'k-space phase',
+    '{0} Hz/pixel'
 ]);

@@ -180,9 +180,11 @@ class Lesson extends Controls {
 
     /** Draw the current step at the current progress and refresh the read-outs */
     redraw() {
+        const box = document.querySelector('.caption'), before = box.offsetHeight;
         const out = this.step.draw(this.u, this);
         const [text, time] = Array.isArray(out) ? out : [out, ''];
         this.caption(say(text || ''), say(time));
+        if (box.offsetHeight !== before) this.step.draw(this.u, this);     // the panels changed size with the caption
         this.scrub.value = Math.round(this.u * 1000);
         this.refresh();
     }

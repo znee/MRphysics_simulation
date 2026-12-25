@@ -1280,7 +1280,7 @@ class SpatialEncodingSimulator {
 
         // Draw sphere array representing middle row (like Figure 15)
         const sphereRadius = Math.min(plotW / (n * 2.5), 20);
-        const sphereY = margin.top + plotH * 0.3;
+        const sphereY = margin.top + Math.min(plotH * 0.3, plotH * 0.44 - 16 - sphereRadius);     // leave a line of text between spheres and graph
         const sphereSpacing = plotW / n;
 
         // Get middle row index
@@ -2309,7 +2309,7 @@ class SpatialEncodingSimulator {
             ctx.fillStyle = '#e2e8f0';
             ctx.fillText(`${S.re.toFixed(2)} ${S.im < 0 ? '−' : '+'} ${Math.abs(S.im).toFixed(2)}i`, nodeX, nodeY + 57);
             ctx.fillStyle = '#94a3b8';
-            ctx.fillText(noiseSD > 0 && w >= 640 ? say('→ one measured k-space sample') : say('→ one k-space sample'), nodeX, nodeY + 72);
+            ctx.fillText(noiseSD > 0 && w >= 640 ? say('→ one measured k-space sample') : say('→ one sample'), nodeX, nodeY + 72);
         } else {
             ctx.fillText(say('press Play'), nodeX, nodeY + 44);
         }
@@ -2680,7 +2680,7 @@ class SpatialEncodingSimulator {
         ctx.strokeRect(gridLeft, gridTop, size, size);
         ctx.font = '8px Inter';
         ctx.fillStyle = '#64748b';
-        ctx.fillText(noisy ? say('display: real part, window −0.3 … 1.2 (0 = dark grey)') : say('display: real part, 0 = black'),
+        ctx.fillText(noisy ? (narrow ? say('real part, −0.3 … 1.2 (0 = dark grey)') : say('display: real part, window −0.3 … 1.2 (0 = dark grey)')) : say('display: real part, 0 = black'),
                      gridLeft, gridTop + size + 12);
 
         // Object / background statistics of the current image (real part)
@@ -2726,7 +2726,7 @@ class SpatialEncodingSimulator {
         y += 32;
         if (r.compIndex > 0 && r.compIndex < n * n) {
             const c = r.order[r.compIndex - 1];
-            ctx.fillText(say`latest k = (${c.kx}, ${c.ky}), |k| = ${Math.sqrt(c.k2).toFixed(1)}`, sideX, y);
+            ctx.fillText(narrow ? say`k = (${c.kx}, ${c.ky}), |k| = ${Math.sqrt(c.k2).toFixed(1)}` : say`latest k = (${c.kx}, ${c.ky}), |k| = ${Math.sqrt(c.k2).toFixed(1)}`, sideX, y);
             y += 14;
             const lowK = Math.sqrt(c.k2) < 0.3 * n;
             ctx.fillStyle = lowK ? '#f59e0b' : '#10b981';
@@ -2755,12 +2755,12 @@ class SpatialEncodingSimulator {
             ctx.fillText(`SNR = ${snr.toFixed(1)}`, sideX, y);
             ctx.font = '9px Inter';
             ctx.fillStyle = '#94a3b8';
-            ctx.fillText(narrow ? say('mean(object) / SD(bkg)') : say('mean(object) / SD(background)'), sideX, y + 13);
+            ctx.fillText(narrow ? say('object / SD(bkg)') : say('mean(object) / SD(background)'), sideX, y + 13);
             // Expected signal = mean ρ over the object voxels (e.g. 0.75 for the two dots with ρ = 1 and 0.5)
             const meanRho = r.total / Math.max(1, objVals.length);
             const expected = this.getReconExpectedSNR(meanRho).toFixed(0);
-            ctx.fillText(Math.abs(meanRho - 1) < 1e-9 ? say`expected ≈ ${expected} (N·√NEX/σ)`
-                : (narrow ? say`expected ≈ ${expected} (ρ̄ = ${meanRho.toFixed(2)})`
+            ctx.fillText(Math.abs(meanRho - 1) < 1e-9 ? (narrow ? say`N·√NEX/σ ≈ ${expected}` : say`expected ≈ ${expected} (N·√NEX/σ)`)
+                : (narrow ? say`ρ̄·N·√NEX/σ ≈ ${expected}`
                           : say`expected ≈ ${expected} (ρ̄·N·√NEX/σ, ρ̄ = ${meanRho.toFixed(2)})`), sideX, y + 26);
             const rms = Math.sqrt(sq / (n * n)).toFixed(3);
             ctx.fillText(narrow ? say`RMS err = ${rms}` : say`RMS error vs noiseless = ${rms}`, sideX, y + 39);
@@ -2803,7 +2803,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 11px Inter';
         ctx.fillStyle = '#f59e0b';
         ctx.textAlign = 'center';
-        ctx.fillText(current ? say`Pattern for k = (${current.kx}, ${current.ky})` : say('Pattern'), patX + patSize / 2, 18);
+        ctx.fillText(current ? (narrow ? say`Pattern (${current.kx}, ${current.ky})` : say`Pattern for k = (${current.kx}, ${current.ky})`) : say('Pattern'), patX + patSize / 2, 18);
         this.drawArrow(ctx, ksX + ksSize + 14, ksY + ksSize / 2, patX - 14, ksY + ksSize / 2, '#22d3ee', 1.5, 6);
         if (!current) {
             ctx.font = '10px Inter';
@@ -3042,7 +3042,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 9px Inter';
         ctx.fillStyle = '#f59e0b';
         ctx.textAlign = 'left';
-        const bandLabelY = Math.min(plotBottom - 6, Math.max(plotTop + 10, bandTop - 4));
+        const bandLabelY = Math.min(plotBottom - 6, bandTop - 4 < plotTop + 25 ? bandBottom + 10 : bandTop - 4);     // below the band when f(z) is written above it
         ctx.fillText(say`RF band: Δf_c ± BW/2 (BW = ${(p.bwHz / 1000).toFixed(1)} kHz)`, margin.left + 6, bandLabelY);
 
         // Resonance line f(z) = γ̄·Gz·z and the slab edges below, clipped to the plot
@@ -3910,7 +3910,8 @@ class SpatialEncodingSimulator {
             ctx.setLineDash([]);
             ctx.fillStyle = '#f59e0b';
             ctx.textAlign = i === 0 ? 'right' : 'left';        // outward, so they stay apart when the FOV is small
-            ctx.fillText(i === 0 ? '−BW/2 ↔ −FOV/2' : '+BW/2 ↔ +FOV/2', xToPx(x) + (i === 0 ? 3 : -3), recTop - 2);
+            const edge = i === 0 ? '−BW/2 ↔ −FOV/2' : '+BW/2 ↔ +FOV/2', tw = ctx.measureText(edge).width;
+            ctx.fillText(edge, i === 0 ? Math.max(tw + 2, xToPx(x) + 3) : Math.min(w - tw - 2, xToPx(x) - 3), recTop - 2);
         });
         ctx.textAlign = 'center';
         ctx.fillStyle = '#64748b';

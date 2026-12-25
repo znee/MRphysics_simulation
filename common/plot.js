@@ -140,16 +140,21 @@ const Plot = (() => {
 
         ctx.save();
         ctx.beginPath(); ctx.rect(m.l - 1, m.t - 3, pw + 2, ph + 6); ctx.clip();
+        const labels = [];
         (spec.hlines || []).forEach(l => {
             ctx.strokeStyle = l.color || C.muted; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
             ctx.beginPath(); ctx.moveTo(m.l, Y(l.y)); ctx.lineTo(m.l + pw, Y(l.y)); ctx.stroke(); ctx.setLineDash([]);
             if (l.label) {
                 const below = Y(l.y) - m.t < fs + 6;
-                ctx.fillStyle = C.ink; ctx.textAlign = 'right'; ctx.textBaseline = below ? 'top' : 'bottom';
-                ctx.fillText(say(l.label), m.l + pw - 4, Y(l.y) + (below ? 5 : -4));
+                labels.push([say(l.label), m.l + pw - 4, Y(l.y) + (below ? 5 : -4), below ? 'top' : 'bottom']);
             }
         });
         spec.series.forEach(s => drawSeries(ctx, s, X, Y));
+        labels.forEach(([text, x, y, base]) => {        // on top of the curves, with a dark rim
+            ctx.textAlign = 'right'; ctx.textBaseline = base; ctx.lineJoin = 'round';
+            ctx.strokeStyle = C.surface; ctx.lineWidth = 5; ctx.strokeText(text, x, y);
+            ctx.fillStyle = C.ink; ctx.fillText(text, x, y);
+        });
         ctx.restore();
 
         (spec.vlines || []).forEach(l => {

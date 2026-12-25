@@ -108,7 +108,7 @@ I18N.add({
     '<strong>T1 relaxation.</strong> Slightly more protons lean toward B₀, so M grows along it.':
         '<strong>T1 relaxation.</strong> B₀ 쪽으로 기운 proton이 조금 더 많아지면서 M이 B₀ 방향으로 커집니다.',
     '<strong>Equilibrium.</strong> The surplus is only {0} per million, yet 1 mL of water holds about 7 × 10²² protons. M is now big enough to use.':
-        '<strong>Equilibrium.</strong> B₀ 쪽을 향한 proton은 100만 개당 {0}개 더 많을 뿐이지만, 물 1 mL에는 proton이 약 7 × 10²²개 들어 있습니다. 이제 M은 쓸 수 있을 만큼 커졌습니다.',
+        '<strong>Equilibrium.</strong> B₀ 쪽을 향한 proton은 100만 개당 {0}개 더 많을 뿐이지만, 물 1 mL에 proton이 약 7 × 10²²개나 있어 M이 쓸 수 있을 만큼 커집니다.',
     'How do we get a signal out of M?':
         'M에서 signal을 어떻게 얻을까요?',
     'M lies along B₀ and is not moving, so the coil beside it senses nothing. A radio pulse at the right frequency tips M over.':
@@ -373,5 +373,6 @@ I18N.add({
     'Ernst {0}°',
     'Resonance',
     'laboratory frame',
-    'rotating frame'
+    'rotating frame',
+    'sin α = {0}'
 ]);
