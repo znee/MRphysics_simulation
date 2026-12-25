@@ -53,7 +53,7 @@ function drawOnePoint(l) {
 
     // Phasor sum, row by row
     const { ctx, w, h } = Plot.prepare(l.canvas.sum);
-    const r = Math.min(w, h) * 0.4, cx = w / 2, cy = h / 2 - 8;
+    const r = Math.max(10, Math.min(w * 0.4, h * 0.4, (h - 48) / 2)), cx = w / 2, cy = h / 2 - 2;        // room for one line above and below
     ctx.strokeStyle = C.axis; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r); ctx.stroke();
     const mag = Math.hypot(re, im) / total;

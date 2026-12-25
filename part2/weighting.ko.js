@@ -15,10 +15,10 @@ I18N.add({
         '밝다',
     'What decides how bright a tissue is?':
         '조직의 밝기는 무엇으로 정해질까요?',
-    'A 90° pulse uses up the M along B₀, and it grows back with T1. TR is the time it gets before the next pulse. TE is the time the signal fades with T2 before it is read. Tissues differ in both.':
-        '90° pulse를 주면 B₀ 방향의 M이 없어졌다가 T1에 따라 다시 회복됩니다. TR은 다음 pulse까지 회복할 수 있는 시간입니다. TE는 signal을 읽기 전까지 T2에 따라 줄어드는 시간입니다. 조직마다 T1과 T2가 다릅니다.',
+    'A 90° pulse uses up the M along B₀, and it grows back with T1. TR is the time it gets before the next pulse. TE is the time from the pulse until the signal is read; meanwhile the signal fades with T2. Tissues differ in T1 and T2.':
+        '90° pulse를 주면 B₀ 방향의 M이 없어졌다가 T1에 따라 다시 회복됩니다. TR은 다음 pulse까지 M이 회복하는 시간입니다. TE는 pulse를 준 뒤 signal을 읽을 때까지의 시간이며, 그동안 signal은 T2에 따라 줄어듭니다. 조직마다 T1과 T2가 다릅니다.',
     'CSF recovers slowly (long T1) and fades slowly (long T2). How does it look with a long TR and a long TE?':
-        'CSF는 회복도 느리고(긴 T1) decay도 느립니다(긴 T2). TR과 TE가 모두 길면 어떻게 보일까요?',
+        'CSF는 T1이 길어 천천히 회복하고, T2가 길어 signal도 천천히 줄어듭니다. TR과 TE가 모두 길면 어떻게 보일까요?',
     'Dark':
         '어둡다',
     'The same as white matter':
@@ -29,8 +29,8 @@ I18N.add({
         '<b>TR이 짧으면</b> 느린 조직이 미처 회복하지 못해 T1 차이가 드러납니다. 이때 CSF는 어둡습니다. <b>TE가 길면</b> decay가 빠른 조직의 signal이 먼저 사라져 T2 차이가 드러납니다. 이때 CSF는 밝습니다.',
     '<b>Long TR with short TE</b> removes most of both, leaving proton density.':
         '<b>TR이 길고 TE가 짧으면</b> 두 차이가 대부분 없어지고 proton density가 남습니다.',
-    'The brain is computed from S = PD · (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup> with T1/T2 of 600/80 ms for white matter and 4500/2200 ms for CSF (1.5 T).':
-        '뇌 영상은 S = PD · (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup> 식으로 계산했습니다. T1/T2는 white matter 600/80 ms, CSF 4500/2200 ms입니다(1.5 T).',
+    'The brain is computed from S = PD · (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup> with PD, T1 and T2 of 0.7, 600 ms and 80 ms for white matter and 1.0, 4500 ms and 2200 ms for CSF (1.5 T). Because of its lower PD, the recovery curve of white matter levels off at 0.7.':
+        '뇌 영상은 S = PD · (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup> 식으로 계산했습니다. PD, T1, T2는 white matter 0.7, 600 ms, 80 ms이고 CSF 1.0, 4500 ms, 2200 ms입니다(1.5 T). White matter는 PD가 낮아 회복 곡선이 0.7에서 평평해집니다.',
     'Spin-echo image':
         'Spin echo 영상',
     '1. Between pulses: T1 recovery':
@@ -45,8 +45,8 @@ I18N.add({
         '90° pulse 후 시간 (ms)',
     '<strong>CSF is brighter than white matter.</strong> CSF has recovered to {0} within TR and hardly fades until TE, while white matter fades fast.':
         '<strong>CSF가 white matter보다 밝습니다.</strong> CSF는 TR 동안 {0}까지 회복했고 TE까지 거의 줄지 않습니다. White matter는 빠르게 줄어듭니다.',
-    '<strong>White matter is brighter than CSF.</strong> Within TR white matter has recovered to {0}, but CSF only to {1}.':
-        '<strong>White matter가 CSF보다 밝습니다.</strong> TR 동안 white matter는 {0}까지 회복했지만 CSF는 {1}까지만 회복했습니다.',
+    '<strong>White matter is brighter than CSF.</strong> Within TR white matter has recovered to {0} of its own maximum, but CSF only to {1}.':
+        '<strong>White matter가 CSF보다 밝습니다.</strong> TR 동안 white matter는 자기 최댓값의 {0}까지 회복했지만 CSF는 {1}까지만 회복했습니다.',
     '<strong>Little contrast between CSF and white matter</strong> at this TR and TE: the T1 and T2 effects roughly cancel.':
         '이 TR과 TE에서는 <strong>CSF와 white matter의 contrast가 거의 없습니다.</strong> T1 효과와 T2 효과가 서로 거의 상쇄됩니다.',
     'What if the next pulse comes before M has recovered?':
@@ -88,7 +88,15 @@ I18N.add({
     '<strong>Approach.</strong> Each pulse uses up part of M and T1 restores only a little before the next one.':
         '<strong>Steady state로 가는 중.</strong> Pulse마다 M의 일부를 쓰는데, 다음 pulse 전까지 T1 recovery로 채워지는 양은 적습니다.',
     '<strong>Steady state.</strong> What each pulse removes, relaxation now restores: signal {0}.':
-        '<strong>Steady state.</strong> 이제 pulse가 없앤 만큼 relaxation이 다시 채웁니다. Signal은 {0}입니다.'
+        '<strong>Steady state.</strong> 이제 pulse가 없앤 만큼 relaxation이 다시 채웁니다. Signal은 {0}입니다.',
+    '<strong>Mostly proton density.</strong> A long TR and a short TE leave little T1 or T2 contrast, so the tissues look alike. CSF has the most protons but has recovered only to {0}, so it does not stand out.':
+        '<strong>주로 proton density가 보입니다.</strong> TR이 길고 TE가 짧으면 T1과 T2에 의한 contrast가 작아 조직의 밝기가 서로 비슷합니다. CSF는 proton이 가장 많지만 {0}까지만 회복되어 두드러지지 않습니다.',
+    '<b>About the picture.</b> The image is always scaled so that the brightest tissue is white. Compare the tissues within one image; the numbers and curves show the true signal.':
+        '<b>그림에 대하여.</b> 영상은 항상 가장 밝은 조직이 흰색이 되도록 표시합니다. 영상에서는 조직끼리 밝기를 비교하고, 실제 signal의 크기는 숫자와 곡선에서 확인하세요.',
+    'scaled to the brightest tissue':
+        '가장 밝은 조직에 맞춰 표시',
+    'M enlarged ×{0}':
+        'M을 {0}배 확대'
 }, [
     'Image <span class="highlight">Weighting</span>',
     'Flip angle α',

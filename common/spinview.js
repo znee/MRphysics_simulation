@@ -57,7 +57,7 @@ class SpinView {
         if (scene.tall) { this.r = Math.min(h * 0.3, w * 0.32); this.cy = h * 0.66; }
         this.fs = Math.max(11, Math.min(14, this.r * 0.11));
 
-        this.drawFrame(scene, w, h);
+        this.drawFrame(scene);
         if (wide) this.drawCoil(scene.coil);
 
         const O = this.project([0, 0, 0]);
@@ -80,20 +80,28 @@ class SpinView {
             ctx.stroke(); ctx.globalAlpha = 1;
         }
         if (scene.B1) this.vector(scene.B1, C.orange, 3, scene.B1label || 'B₁ (RF)');
-        if (scene.field) this.vector(scene.field, C.violet, 3, scene.fieldLabel || 'B_eff');
         if (scene.sum) this.text(scene.sum, this.cx, this.cy + this.r + this.fs * 1.1, C.ink, 'center');
         if (scene.M) {
             const len = Math.hypot(...scene.M);
             if (len > 0.03) this.vector(scene.M, scene.Mcolor || '#ffffff', 6, scene.Mlabel ?? 'M');
             else { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(O.x, O.y, 5, 0, 2 * Math.PI); ctx.fill(); if (scene.Mlabel !== '') this.text(scene.Mlabel ?? 'M ≈ 0', O.x + 12, O.y + 14, C.ink); }
         }
+        if (scene.field) this.vector(scene.field, C.violet, 3, 'B_eff', scene.M);
     }
 
-    vector(v, color, width, label) {
+    /** Arrow with its name beyond the tip, or beside it when the tip of `other` is close */
+    vector(v, color, width, label, other) {
         const O = this.project([0, 0, 0]), p = this.project(v);
         if (width > 5) Plot.arrow(this.ctx, O.x, O.y, p.x, p.y, Plot.C.surface, width + 3);     // dark rim
         Plot.arrow(this.ctx, O.x, O.y, p.x, p.y, color, width);
         if (!label) return;
+        const m = other && this.project(other);
+        if (m && Math.hypot(m.x - p.x, m.y - p.y) < 40) {
+            const len = Math.hypot(m.x - O.x, m.y - O.y) || 1, nx = -(m.y - O.y) / len, ny = (m.x - O.x) / len;
+            const side = (p.x - m.x) * nx + (p.y - m.y) * ny < 0 ? -1 : 1;
+            this.text(label, p.x + side * nx * 14, p.y + side * ny * 14, Plot.C.ink, side * nx < 0 ? 'right' : 'left');
+            return;
+        }
         const a = Math.atan2(p.y - O.y, p.x - O.x), k = 14;
         this.text(label, p.x + Math.cos(a) * k, p.y + Math.sin(a) * k, Plot.C.ink, Math.cos(a) < -0.3 ? 'right' : Math.cos(a) > 0.3 ? 'left' : 'center');
     }
@@ -119,7 +127,7 @@ class SpinView {
         ctx.stroke();
     }
 
-    drawFrame(scene, w, h) {
+    drawFrame(scene) {
         const { ctx } = this, C = Plot.C;
         ctx.fillStyle = 'rgba(51, 140, 237, 0.05)';
         ctx.beginPath(); ctx.arc(this.cx, this.cy, this.r, 0, 2 * Math.PI); ctx.fill();
@@ -157,7 +165,8 @@ class SpinView {
             const p = this.project(v);
             ctx.strokeStyle = C.muted; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(O.x, O.y); ctx.lineTo(p.x, p.y); ctx.stroke();
-            this.text(name, p.x, p.y + this.fs, C.muted, 'center', 500);      // below the rim: M often ends there
+            const len = Math.hypot(p.x - O.x, p.y - O.y) || 1;      // beside the end of the axis: M often lies along it
+            this.text(name, p.x - (p.y - O.y) / len * 18, p.y + (p.x - O.x) / len * 18, C.muted, 'center', 500);
         });
     }
 

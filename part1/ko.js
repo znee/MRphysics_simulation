@@ -13,15 +13,13 @@ I18N.add({
         '평균',
     'faster':
         '빠름',
-    'pulse {0} of {1}':
-        'pulse {0} / {1}',
     'all equal':
         '모두 같음',
     'Gradient: reverses':
         'Gradient: 뒤집힘',
     'up to ±{0} Hz':
         '최대 ±{0} Hz',
-    'Uneven field: stays':
+    'Field inhomogeneity: stays':
         '자기장 불균일: 그대로',
     'Position along the gradient →':
         'Gradient 방향의 위치 →',
@@ -79,8 +77,8 @@ I18N.add({
         '자석에 들어간 후 시간 (ms)',
     '<strong>No field.</strong> The protons point every way, so they cancel: M = 0.':
         '<strong>자기장이 없는 상태.</strong> Proton이 제각각의 방향을 향해 서로 상쇄되므로 M = 0입니다.',
-    '<strong>Field on.</strong> Every proton starts to precess around B₀. The sum is still almost zero.':
-        '<strong>자기장을 켠 직후.</strong> 모든 proton이 B₀ 둘레로 precession을 시작합니다. 합은 아직 거의 0입니다.',
+    '<strong>Field on.</strong> Every proton starts to precess around B₀. M starts from zero and begins to grow.':
+        '<strong>자기장을 켠 직후.</strong> 모든 proton이 B₀ 둘레로 precession을 시작합니다. M은 0에서 출발해 커지기 시작합니다.',
     '<strong>T1 relaxation.</strong> Slightly more protons lean toward B₀, so M grows along it. The stronger the field, the larger M becomes.':
         '<strong>T1 relaxation.</strong> B₀ 쪽으로 기운 proton이 조금 더 많아지면서 M이 B₀ 방향으로 커집니다. 자기장이 강할수록 M이 더 커집니다.',
     '<strong>T1 relaxation.</strong> Slightly more protons lean toward B₀, so M grows along it.':
@@ -88,7 +86,7 @@ I18N.add({
     '<strong>Equilibrium at 1.5 T.</strong> The surplus is only {0} per million, yet 1 mL of water holds about 7 × 10²² protons. M is now big enough to use.':
         '<strong>1.5 T에서의 equilibrium.</strong> B₀ 쪽을 향한 proton은 100만 개당 {0}개 더 많을 뿐이지만, 물 1 mL에 proton이 약 7 × 10²²개나 있어 M이 쓸 수 있을 만큼 커집니다.',
     '<strong>Equilibrium at {0} T.</strong> The surplus is {1} per million: {2}× the M of 1.5 T. M grows in proportion to the field, and so does the signal you can get from it.':
-        '<strong>{0} T에서의 equilibrium.</strong> B₀ 쪽을 향한 proton이 100만 개당 {1}개 더 많습니다. M은 1.5 T의 {2}배입니다. M은 자기장 세기에 비례하고, 여기서 얻을 수 있는 signal도 그만큼 달라집니다.',
+        '<strong>{0} T에서의 equilibrium.</strong> B₀ 쪽을 향한 proton이 100만 개당 {1}개 더 많습니다. M은 1.5 T의 {2}배입니다. M도, 얻을 수 있는 signal도 자기장 세기에 비례합니다.',
     'How do we get a signal out of M?':
         'M에서 signal을 어떻게 얻을까요?',
     'M lies along B₀ and is not moving, so the coil beside it senses nothing. A radio pulse at the right frequency tips M over.':
@@ -171,10 +169,10 @@ I18N.add({
         'M의 transverse 성분 (한 축 방향)',
     'M along y or y′':
         'y 또는 y′ 성분',
-    'From the room: what the coil picks up':
-        '검사실: coil이 받는 진동',
-    'From the turntable: what is left':
-        '회전판: 남는 부분',
+    'From the room: turning with M':
+        '검사실에서 본 M: 계속 회전',
+    'From the turntable':
+        '회전판에서 본 M',
     '<strong>Before the pulse</strong> M lies along B₀ in both views. The disc with x′ and y′ is the turntable: it turns in the room and stands still for you.':
         '<strong>Pulse를 주기 전</strong>에는 두 시점 모두에서 M이 B₀ 방향을 향합니다. x′, y′가 그려진 원판이 회전판입니다. 검사실에서는 돌고, 올라타서 보면 멈춰 있습니다.',
     '<strong>Pulse on.</strong> From the room M spirals down. From the turntable B₁ stands still and M simply tips around it.':
@@ -201,9 +199,9 @@ I18N.add({
         '무리와 무리 사이가 벌어지고, 각 무리 안에서도 proton끼리 phase가 어긋납니다. 둘 다 합을 작게 만듭니다. B₀ 방향으로 돌아가는 T1 recovery는 이보다 훨씬 느립니다.',
     'Tip M by 90°':
         'M을 90° 기울이기',
-    'Field unevenness (spread, T2′)':
+    'Field inhomogeneity (spread, T2′)':
         '자기장 불균일 (벌어짐, T2′)',
-    'Field unevenness':
+    'Field inhomogeneity':
         '자기장 불균일',
     'Tissue T2 (arrow length)':
         '조직의 T2 (화살표 길이)',
@@ -217,8 +215,8 @@ I18N.add({
         '<b>CSF의 T2는 왜 길까요?</b> 자유로운 물에서는 분자가 아주 빨리 움직여 이런 변화가 평균되어 거의 상쇄됩니다. 큰 분자 주변의 물은 느리게 움직여 덜 상쇄되므로 T2가 짧습니다.',
     '<b>The arrow does not tilt back up.</b> The part along B₀ grows back separately (T1), and much more slowly: with a T1 of 900 ms only about 10% has recovered after 100 ms.':
         '<b>화살표가 다시 일어서는 것은 아닙니다.</b> B₀ 방향의 성분은 따로 회복되며(T1) 훨씬 느립니다. T1이 900 ms이면 100 ms가 지나도 약 10%만 회복됩니다.',
-    '<b>Why do the arrows spread?</b> The magnet, air, iron or calcium make the field slightly uneven. Each group runs at a steady but different speed. This is <b>T2′</b>, and an echo can undo it (next step).':
-        '<b>화살표는 왜 서로 벌어질까요?</b> 자석, 공기, 철, 칼슘 때문에 자기장이 조금씩 고르지 않습니다. 각 무리의 속도는 일정하지만 무리마다 서로 다릅니다. 이것이 <b>T2′</b>이며, echo로 되돌릴 수 있습니다(다음 단계).',
+    '<b>Why do the arrows spread?</b> The magnet, air, iron or calcium make the field slightly uneven (field inhomogeneity). Each group runs at a steady but different speed. This is <b>T2′</b>, and an echo can undo it (next step).':
+        '<b>화살표는 왜 서로 벌어질까요?</b> 자석, 공기, 철, 칼슘 때문에 자기장이 위치마다 조금씩 다릅니다. 이것을 자기장 불균일(field inhomogeneity)이라고 합니다. 각 무리의 속도는 일정하지만 무리마다 서로 다릅니다. 이것이 <b>T2′</b>이며, echo로 되돌릴 수 있습니다(다음 단계).',
     'Together they give T2*: 1/T2* = 1/T2 + 1/T2′. The decaying signal is the <b>free induction decay (FID)</b>.':
         '둘을 합친 것이 T2*입니다: 1/T2* = 1/T2 + 1/T2′. 이렇게 줄어드는 signal을 <b>free induction decay (FID)</b>라고 합니다.',
     '<b>About the picture.</b> Only the tiny surplus from step 1 is drawn; all other protons still cancel. The thin curve is the received signal as an oscillation, drawn at a far lower frequency than the real one. The spread is a Lorentzian line with half-width Δf, so 1/T2′ = 2πΔf.':
@@ -249,20 +247,20 @@ I18N.add({
         '<strong>Pulse 직후</strong>에는 모든 무리가 같은 방향을 향하고 화살표의 길이도 최대입니다. Signal이 최대입니다.',
     '<strong>Perfect field.</strong> The arrows do not spread. They only get shorter, because the protons inside each arrow lose step (T2).':
         '<strong>균일한 자기장.</strong> 화살표가 벌어지지 않습니다. 각 화살표 안에서 proton끼리 phase가 어긋나(T2) 짧아지기만 합니다.',
-    '<strong>Two effects at once.</strong> Left: faster groups pull ahead, slower ones fall behind (T2′). Right: inside each arrow the protons lose step at random, so it gets shorter (T2).':
-        '<strong>두 가지가 동시에 일어납니다.</strong> 왼쪽: 빠른 무리는 앞서가고 느린 무리는 뒤처집니다(T2′). 오른쪽: 화살표 안에서 proton끼리 무작위로 phase가 어긋나 화살표가 짧아집니다(T2).',
+    '<strong>Two effects at once.</strong> The arrows spread (T2′), and inside each arrow the protons lose step at random, so it gets shorter (T2).':
+        '<strong>두 가지가 동시에 일어납니다.</strong> 화살표끼리 벌어지고(T2′), 각 화살표 안에서도 proton끼리 phase가 어긋나 화살표가 짧아집니다(T2).',
     '<strong>Out of step.</strong> T2 has left {0} of each arrow. Because the arrows also point different ways, their sum is down to {1} (T2*).':
         '<strong>Phase가 어긋난 상태.</strong> T2 때문에 화살표의 길이는 처음의 {0}만 남았습니다. 방향까지 서로 달라서 합은 {1}까지 줄었습니다(T2*).',
     'Can we get the lost signal back?':
         '사라진 signal을 되찾을 수 있을까요?',
-    'Fixed field differences dephase the groups in an orderly way: a fast group stays fast. A 180° pulse at half the echo time uses this to bring them back together.':
-        '고정된 자기장 차이는 무리를 규칙적으로 dephasing시킵니다. 빠른 무리는 계속 빠릅니다. TE의 절반에 주는 180° pulse는 이 점을 이용해 무리를 다시 모읍니다.',
+    'Field inhomogeneity dephases the groups in an orderly way: a fast group stays fast. A 180° pulse at half the echo time uses this to bring them back together.':
+        '자기장 불균일로 생기는 dephasing에는 규칙이 있습니다. 빠른 무리는 계속 빠르고 느린 무리는 계속 느립니다. TE의 절반에 180° pulse를 주면 이 점을 이용해 무리를 다시 모을 수 있습니다.',
     'Some groups run ahead, others lag. How do you bring them back in step?':
         '어떤 무리는 앞서가고 어떤 무리는 뒤처집니다. 어떻게 하면 phase를 다시 맞출 수 있을까요?',
     'Wait until they meet again':
         '다시 만날 때까지 기다린다',
-    'Flip the fan over with a 180° pulse, so the leaders are now behind':
-        '180° pulse로 부채를 뒤집어 앞서가던 무리를 뒤로 보낸다',
+    'Flip all the arrows over with a 180° pulse, so the leaders are now behind':
+        '벌어진 화살표 전체를 180° pulse로 뒤집어 앞서가던 무리를 뒤로 보낸다',
     'Send a stronger 90° pulse':
         '더 강한 90° pulse를 준다',
     'The flip puts the fast groups behind. They keep their speed, so they catch up exactly at TE.':
@@ -271,20 +269,20 @@ I18N.add({
         'Spin echo 만들기',
     'Signal at TE: <strong>{0}</strong> with the 180° pulse, {1} without it':
         'TE에서의 signal: 180° pulse가 있으면 <strong>{0}</strong>, 없으면 {1}',
-    '<b>The 180° pulse</b> turns the fan over around y′ at TE/2, like a page. It does not bring the arrows together by itself; it only reverses their order. Whatever a group gained in the first half it loses in the second, so the echo height depends on T2 only: e<sup>−TE/T2</sup>.':
-        '<b>180° pulse</b>는 TE/2에 벌어진 부채를 y′축 둘레로 책장 넘기듯 뒤집습니다. Pulse 자체가 화살표를 모으는 것은 아니고 순서만 바꿉니다. 각 무리가 전반에 얻은 phase를 후반에 그대로 잃으므로 echo의 높이는 T2로만 정해집니다: e<sup>−TE/T2</sup>.',
+    '<b>The 180° pulse</b> turns the whole fan of arrows over around y′ at TE/2, like a page. It does not bring the arrows together by itself; it only reverses their order. Whatever a group gained in the first half it loses in the second, so the echo height depends on T2 only: e<sup>−TE/T2</sup>.':
+        '<b>180° pulse</b>는 벌어진 화살표 전체를 TE/2에 y′축 둘레로 책장 넘기듯 뒤집습니다. Pulse 자체가 화살표를 모으는 것은 아니고 순서만 바꿉니다. 앞의 절반 동안 생긴 phase 차이가 뒤의 절반 동안 그대로 상쇄되므로 echo의 높이는 T2로만 정해집니다: e<sup>−TE/T2</sup>.',
     '<b>What does not come back.</b> Inside each arrow the protons lose step at random (T2), and random steps cannot be reversed. At TE the arrows are together again, but each one is shorter.':
         '<b>돌아오지 않는 것.</b> 화살표 안에서 proton끼리 phase가 어긋나는 과정(T2)은 무작위여서 되돌릴 수 없습니다. TE에 화살표는 다시 모이지만 하나하나는 짧아져 있습니다.',
-    '<b>In the clinic.</b> Spin-echo images are robust near metal, air and bone, because fixed field differences are refocused.':
-        '<b>임상 영상.</b> Spin echo는 고정된 자기장 차이를 refocusing하므로 금속, 공기, 뼈 주변에서도 영상이 비교적 안정적입니다.',
+    '<b>In the clinic.</b> Spin-echo images are robust near metal, air and bone, because the effect of field inhomogeneity is refocused.':
+        '<b>임상 영상.</b> Spin echo는 자기장 불균일의 효과를 refocusing하므로 금속, 공기, 뼈 주변에서도 영상이 비교적 안정적입니다.',
     'Spin-echo image':
         'Spin echo 영상',
-    'The readout gradient is left out here, so only the field differences are visible.':
-        '여기에는 readout gradient를 넣지 않았습니다. 그래서 자기장 차이의 효과만 보입니다.',
+    'The readout gradient is left out here, so only the effect of field inhomogeneity is visible.':
+        '여기에는 readout gradient를 넣지 않았습니다. 그래서 자기장 불균일의 효과만 보입니다.',
     'All groups from above':
         '위에서 본 전체 무리',
     'Who is ahead, who is behind?':
-        '누가 앞서고 누가 뒤처질까?',
+        '앞선 무리와 뒤처진 무리',
     'Signal of the spin echo':
         'Spin echo의 signal',
     'behind ← 0° → ahead':
@@ -299,12 +297,12 @@ I18N.add({
         '<strong>균일한 자기장.</strong> 무리 사이의 phase가 어긋나지 않으므로 refocusing할 것이 없습니다. T2 때문에 화살표가 짧아지기만 합니다.',
     '<strong>Fanning out.</strong> Fast groups run ahead, slow ones fall behind. The signal drops with T2*.':
         '<strong>벌어지는 중.</strong> 빠른 무리는 앞서가고 느린 무리는 뒤처집니다. Signal은 T2*에 따라 줄어듭니다.',
-    '<strong>180° pulse at TE/2.</strong> The fan turns over like a page. The sum stays the same; only the order is reversed: those who were ahead are now behind.':
-        '<strong>TE/2의 180° pulse.</strong> 부채가 책장을 넘기듯 뒤집힙니다. 합은 그대로이고 순서만 바뀝니다. 앞서가던 무리가 이제 뒤에 있습니다.',
+    '<strong>180° pulse at TE/2.</strong> The whole fan of arrows turns over like a page. The sum stays the same, but the order is reversed: the leaders are now behind.':
+        '<strong>TE/2의 180° pulse.</strong> 벌어진 화살표 전체가 책장이 넘어가듯 한꺼번에 뒤집힙니다. 합은 그대로이고 순서만 바뀝니다. 앞서가던 무리가 이제 뒤에 있습니다.',
     '<strong>Coming back.</strong> Every group keeps its speed (colour), so the fast ones catch up with the slow ones.':
         '<strong>다시 모이는 중.</strong> 무리마다 속도(색)는 그대로이므로 빠른 무리가 느린 무리를 따라잡습니다.',
-    '<strong>Echo.</strong> All arrows are together again, but each has only {0} of its length. The pulse undoes the spread (T2′), not the loss inside each arrow (T2).':
-        '<strong>Echo.</strong> 화살표가 모두 다시 모였지만 길이는 처음의 {0}입니다. 180° pulse는 벌어진 것(T2′)만 되돌리고, 화살표 안에서 잃은 것(T2)은 되돌리지 못합니다.',
+    '<strong>Echo.</strong> At TE all arrows come together again, but each has only {0} of its length. The pulse undoes the spread (T2′), not the loss inside each arrow (T2).':
+        '<strong>Echo.</strong> TE에서 화살표가 모두 다시 모이지만 길이는 처음의 {0}입니다. Pulse는 벌어진 것(T2′)만 되돌리고, 화살표 안에서 잃은 것(T2)은 되돌리지 못합니다.',
     '<strong>After TE</strong> the groups dephase again. The scanner reads the signal in a window centred on TE.':
         '<strong>TE가 지나면</strong> 무리가 다시 dephasing됩니다. 스캐너는 TE를 중심으로 한 구간에서 signal을 읽습니다.',
     'Can we make an echo without a 180° pulse?':
@@ -317,16 +315,16 @@ I18N.add({
         'T2까지 포함해 전부',
     'Only the dephasing that the gradient itself made':
         '그 gradient가 만든 dephasing만',
-    'Only the fixed field differences':
-        '고정된 자기장 차이만',
-    'The gradient cancels only its own effect. Fixed field differences (T2′) and T2 act all the time, so the echo follows T2*.':
-        'Gradient는 자기가 만든 효과만 없앱니다. 고정된 자기장 차이(T2′)와 T2는 처음부터 끝까지 작용하므로 echo는 T2*를 따릅니다.',
+    'Only the dephasing from field inhomogeneity':
+        '자기장 불균일로 생긴 dephasing만',
+    'The gradient cancels only its own effect. Field inhomogeneity (T2′) and T2 act all the time, so the echo follows T2*.':
+        'Gradient는 자기가 만든 효과만 없앱니다. 자기장 불균일(T2′)과 T2는 처음부터 끝까지 작용하므로 echo는 T2*를 따릅니다.',
     'Make a gradient echo':
         'Gradient echo 만들기',
     'At TE: gradient echo <strong>{0}</strong>, spin echo {1}':
         'TE에서 gradient echo <strong>{0}</strong>, spin echo {1}',
-    '<b>Gradient echo.</b> There is no 180° pulse. A gradient dephases the protons on purpose and is then reversed. It undoes its own effect, but not the fixed field differences, so the echo height follows T2*: e<sup>−TE/T2*</sup>.':
-        '<b>Gradient echo.</b> 180° pulse가 없습니다. Gradient로 proton을 일부러 dephasing시킨 다음 gradient의 방향을 뒤집습니다. 이렇게 하면 gradient가 만든 효과는 없어지지만 고정된 자기장 차이의 효과는 남습니다. 그래서 echo의 높이는 T2*를 따릅니다: e<sup>−TE/T2*</sup>.',
+    '<b>Gradient echo.</b> There is no 180° pulse. A gradient dephases the protons on purpose and is then reversed. It undoes its own effect, but not that of field inhomogeneity, so the echo height follows T2*: e<sup>−TE/T2*</sup>.':
+        '<b>Gradient echo.</b> 180° pulse가 없습니다. Gradient로 proton을 일부러 dephasing시킨 다음 gradient의 방향을 뒤집습니다. 이렇게 하면 gradient가 만든 효과는 없어지지만 자기장 불균일의 효과는 남습니다. 그래서 echo의 높이는 T2*를 따릅니다: e<sup>−TE/T2*</sup>.',
     '<b>Compare the two.</b> The 180° pulse reverses the order and every group keeps its speed. The gradient reversal leaves the order and changes the speeds.':
         '<b>둘을 비교하면.</b> 180° pulse는 순서를 뒤집고 각 무리의 속도는 그대로 둡니다. Gradient 반전은 순서를 그대로 두고 속도를 바꿉니다.',
     '<b>In the clinic.</b> Blood products, calcium and tissue next to air make the field uneven. They are dark on gradient echo, T2* and SWI images, but much less so on spin echo.':
@@ -335,17 +333,17 @@ I18N.add({
         '<b>Echo는 언제 생길까요?</b> 두 방향 gradient의 면적(세기 × 시간)이 서로 상쇄될 때입니다. 여기서는 세기가 같으므로 뒤집은 시각의 두 배가 되는 때입니다. 실제 스캐너는 앞부분을 더 짧고 강하게 주는 경우가 많습니다.',
     '<b>Why use it?</b> Without a 180° pulse TE and TR can be very short, and small flip angles are enough. Gradient echoes are the basis of fast imaging.':
         '<b>왜 쓸까요?</b> 180° pulse가 없어 TE와 TR을 아주 짧게 할 수 있고 flip angle도 작아도 됩니다. 그래서 gradient echo는 빠른 영상 기법의 바탕이 됩니다.',
-    'All places from above':
-        '위에서 본 모든 위치',
-    'The same places in a row':
-        '같은 위치를 한 줄로',
+    'Arrows of all places, from above':
+        '위에서 본 모든 위치의 화살표',
+    'The same arrows in order of position':
+        '같은 화살표를 위치 순서로',
     'colour = speed right now':
         '색 = 지금의 속도',
     'Signal of the gradient echo':
         'Gradient echo의 signal',
     'Continue: Part 2, Contrast →':
         '이어서: Part 2, Contrast →',
-    'gradient reversed':
+    'gradient reverses':
         'gradient 반전',
     'Spin echo (step 5)':
         'Spin echo (5단계)',
@@ -353,14 +351,14 @@ I18N.add({
         '<strong>90° pulse 직후</strong>에는 모든 위치의 phase가 맞습니다. Signal이 최대입니다.',
     '<strong>Gradient on.</strong> Protons on the right precess faster, those on the left slower. The arrows wind up along the row and their sum vanishes.':
         '<strong>Gradient를 켠 상태.</strong> 오른쪽 proton은 빠르게, 왼쪽 proton은 느리게 precession합니다. 위치를 따라 화살표가 차례로 꼬이면서 합이 0에 가까워집니다.',
-    '<strong>The gradient is reversed.</strong> Nobody is moved, but the fast side becomes the slow side. The uneven part of the field stays as it is.':
-        '<strong>Gradient를 뒤집는 순간.</strong> 화살표의 방향은 그대로이지만 빠르던 쪽이 느려집니다. 고르지 않은 자기장은 바뀌지 않습니다.',
-    '<strong>Coming back.</strong> Those who ran ahead are now slower and are caught up. The winding along the row undoes itself.':
+    '<strong>The gradient is reversed.</strong> The reversal itself turns no arrow, but the fast side becomes the slow side. The field inhomogeneity stays as it is.':
+        '<strong>Gradient를 뒤집는 순간.</strong> 화살표의 방향은 그대로이지만 빠르던 쪽이 느려집니다. 자기장 불균일은 바뀌지 않습니다.',
+    '<strong>Coming back.</strong> Those who ran ahead are now slower, and the others catch up. The winding along the row undoes itself.':
         '<strong>다시 모이는 중.</strong> 앞서가던 쪽이 이제 느려져 따라잡힙니다. 위치를 따라 꼬였던 화살표가 풀립니다.',
     '<strong>Echo.</strong> In a perfect field the gradient echo is as high as the spin echo: only T2 is lost.':
         '<strong>Echo.</strong> 자기장이 균일하면 gradient echo도 spin echo만큼 높습니다. T2로 잃은 만큼만 낮습니다.',
-    '<strong>Echo.</strong> The winding is gone, but the uneven field was never undone: the arrows still point different ways. {0} (T2*) instead of {1} with a spin echo.':
-        '<strong>Echo.</strong> 꼬인 것은 풀렸지만 고르지 않은 자기장의 효과는 그대로 남아 화살표의 방향이 아직 서로 다릅니다. Signal은 {0}(T2*)입니다. Spin echo라면 {1}입니다.',
+    '<strong>Echo.</strong> The winding is gone, but field inhomogeneity was not undone: the arrows still point different ways. {0} (T2*) instead of {1} with a spin echo.':
+        '<strong>Echo.</strong> 꼬인 것은 풀렸지만 자기장 불균일의 효과는 그대로 남아 화살표의 방향이 아직 서로 다릅니다. Signal은 {0}(T2*)입니다. Spin echo라면 {1}입니다.',
     '<strong>After TE</strong> the gradient stays on and winds the arrows up the other way. The scanner reads the signal around TE.':
         '<strong>TE가 지나도</strong> gradient가 켜져 있어 화살표가 반대 방향으로 꼬입니다. 스캐너는 TE 전후의 signal을 읽습니다.',
     'Why must the RF match the Larmor frequency?':

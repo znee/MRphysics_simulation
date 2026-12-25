@@ -41,7 +41,7 @@ class Controls {
                 b.className = 'chip'; b.textContent = say(item.label);
                 b.addEventListener('click', () => {
                     Object.assign(S, item.set);
-                    this.changed('preset');
+                    this.changed(c.id || 'preset');
                 });
                 row.lastElementChild.appendChild(b);
                 this.widgets.push(() => {

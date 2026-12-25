@@ -34,7 +34,7 @@ Six short steps from the magnet to the first echoes, plus one advanced step.
 3. **Rotating frame**: the same pulse seen from the room and from a turntable that turns with the RF
 4. **Decay**: groups of protons spread (T2′) while each arrow gets shorter (T2), with a look inside one arrow
 5. **Spin echo**: the 180° pulse reverses the order of the groups; the echo follows T2
-6. **Gradient echo**: a gradient is reversed instead; the uneven field stays, so the echo follows T2*
+6. **Gradient echo**: a gradient is reversed instead; the effect of field inhomogeneity stays, so the echo follows T2*
 - **Advanced, Off resonance**: effect of a frequency mismatch between protons and RF
 
 Colours keep one meaning throughout: white = M, the sum and the signal; blue, grey, orange = slower, average, faster precession; aqua = T2; yellow = T2*.

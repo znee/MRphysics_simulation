@@ -200,7 +200,7 @@ function drawRow(canvas, places, { edge, range, e2 }) {
         ctx.strokeStyle = C.axis; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(left, mid); ctx.lineTo(w - left, mid); ctx.stroke();
     };
     strip(0, 'Gradient: reverses', say`up to ±${hz(edge)} Hz`, p => p.ramp, edge);
-    strip(lane + 24, 'Uneven field: stays', say`up to ±${hz(2.7 * S.df)} Hz`, p => p.f, uneven);
+    strip(lane + 24, 'Field inhomogeneity: stays', say`up to ±${hz(2.7 * S.df)} Hz`, p => p.f, uneven);
     const y = h - 20 - r;
     places.forEach((p, i) => {
         ctx.strokeStyle = C.axis; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X(i), y, r, 0, 2 * Math.PI); ctx.stroke();
@@ -271,7 +271,7 @@ const steps = [
             });
             const time = on ? ms(t) : '';
             if (!on) return ['<strong>No field.</strong> The protons point every way, so they cancel: M = 0.', time];
-            if (u < 0.08) return ['<strong>Field on.</strong> Every proton starts to precess around B₀. The sum is still almost zero.', time];
+            if (u < 0.08) return ['<strong>Field on.</strong> Every proton starts to precess around B₀. M starts from zero and begins to grow.', time];
             if (u < 0.7) return ['<strong>T1 relaxation.</strong> Slightly more protons lean toward B₀, so M grows along it. The stronger the field, the larger M becomes.', time];
             if (S.B0 === 1.5) return [say`<strong>Equilibrium at 1.5 T.</strong> The surplus is only ${M0.toFixed(0)} per million, yet 1 mL of water holds about 7 × 10²² protons. M is now big enough to use.`, time];
             return [say`<strong>Equilibrium at ${S.B0} T.</strong> The surplus is ${M0.toFixed(M0 < 10 ? 1 : 0)} per million: ${+(S.B0 / 1.5).toFixed(1)}× the M of 1.5 T. M grows in proportion to the field, and so does the signal you can get from it.`, time];
@@ -319,7 +319,7 @@ const steps = [
                 x: { min: 0, max: TURNS, label: 'Time (turns of M, slowed)', short: 'Turn' },
                 y: { min: -1.1, max: 1.1, label: 'Voltage (rel.)', ticks: [-1, 0, 1] },
                 bands: [{ x0: 0, x1: TURNS * PULSE, label: 'RF pulse on (receiver off)', color: C.orange }],
-                series: [{ name: 'Coil voltage', color: C.yellow, ...curve(x => volt(x / TURNS), 0, Math.max(1e-6, u * TURNS), 500), end: u > 0, width: 2.5 }],
+                series: [{ name: 'Coil voltage', color: '#ffffff', ...curve(x => volt(x / TURNS), 0, Math.max(1e-6, u * TURNS), 500), end: u > 0, width: 2.5 }],
                 hlines: u >= PULSE ? [{ y: Math.sin(a), label: say`sin α = ${Math.sin(a).toFixed(2)}` }] : []
             });
             if (u === 0) return '<strong>M is still.</strong> A steady magnet induces no voltage, so there is no signal.';
@@ -367,8 +367,8 @@ const steps = [
                 x: { min: 0, max: END, label: 'Time (ms)', ticks: [0, 1, 2, 3] }, y: { min: -1.1, max: 1.1, label: 'M along y or y′', ticks: [-1, 0, 1] },
                 bands: [{ x0: 0, x1: PULSE_MS, label: 'RF pulse on', color: C.orange }],
                 series: [
-                    { name: 'From the room: what the coil picks up', color: C.muted, width: 1.5, ...curve(x => room(x)[1], 0, upto, 600) },
-                    { name: 'From the turntable: what is left', color: '#ffffff', width: 3, end: u > 0, ...curve(x => rotatingFrame(x, S.ride)[1], 0, upto, 400) }
+                    { name: 'From the room: turning with M', color: C.muted, width: 1.5, ...curve(x => room(x)[1], 0, upto, 600) },
+                    { name: 'From the turntable', color: '#ffffff', width: 3, end: u > 0, ...curve(x => rotatingFrame(x, S.ride)[1], 0, upto, 400) }
                 ]
             });
             const time = `${t.toFixed(2)} ms`;
@@ -390,7 +390,7 @@ const steps = [
         },
         run: 'Tip M by 90°', duration: 11000,
         controls: [
-            { type: 'range', key: 'df', label: 'Field unevenness (spread, T2′)', min: 0, max: 20, step: 1, fmt: v => `±${v} Hz` },
+            { type: 'range', key: 'df', label: 'Field inhomogeneity (spread, T2′)', min: 0, max: 20, step: 1, fmt: v => `±${v} Hz` },
             { type: 'range', key: 'T2', label: 'Tissue T2 (arrow length)', min: 30, max: 300, step: 10, fmt: v => `${v} ms` },
             { type: 'readout', html: s => say`T2 = <strong>${s.T2} ms</strong>, the signal fades with T2* = <strong>${ms(t2star())}</strong>` }
         ],
@@ -398,7 +398,7 @@ const steps = [
             <p><b>Why does each arrow get shorter?</b> An arrow is itself a sum over many protons. Every proton is a tiny magnet and slightly changes the field of its neighbours. As the molecules tumble, this extra field changes at random, so each proton runs a little faster or slower at random. The protons inside one arrow lose step and their sum shrinks. This is <b>T2</b> (spin-spin relaxation), and it cannot be undone.</p>
             <p><b>Why is T2 long in CSF?</b> In free water the molecules tumble so fast that these disturbances average out. Water near large molecules tumbles slowly, so less averages out and T2 is short.</p>
             <p><b>The arrow does not tilt back up.</b> The part along B₀ grows back separately (T1), and much more slowly: with a T1 of 900 ms only about 10% has recovered after 100 ms.</p>
-            <p><b>Why do the arrows spread?</b> The magnet, air, iron or calcium make the field slightly uneven. Each group runs at a steady but different speed. This is <b>T2′</b>, and an echo can undo it (next step).</p>
+            <p><b>Why do the arrows spread?</b> The magnet, air, iron or calcium make the field slightly uneven (field inhomogeneity). Each group runs at a steady but different speed. This is <b>T2′</b>, and an echo can undo it (next step).</p>
             <p>Together they give T2*: 1/T2* = 1/T2 + 1/T2′. The decaying signal is the <b>free induction decay (FID)</b>.</p>
             <p><b>About the picture.</b> Only the tiny surplus from step 1 is drawn; all other protons still cancel. The thin curve is the received signal as an oscillation, drawn at a far lower frequency than the real one. The spread is a Lorentzian line with half-width Δf, so 1/T2′ = 2πΔf.</p>`,
         views: [{ id: 'spin', title: 'All groups: the arrows spread', sub: 'rotating frame, from above' }, { id: 'inside', title: 'Inside arrow A: it gets shorter', sub: 'protons of one group' }],
@@ -437,32 +437,32 @@ const steps = [
             });
             if (u === 0) return ['<strong>Right after the pulse</strong> all groups point the same way and every arrow has its full length: full signal.', '0 ms'];
             if (S.df === 0) return ['<strong>Perfect field.</strong> The arrows do not spread. They only get shorter, because the protons inside each arrow lose step (T2).', ms(t)];
-            if (u < 0.35) return ['<strong>Two effects at once.</strong> Left: faster groups pull ahead, slower ones fall behind (T2′). Right: inside each arrow the protons lose step at random, so it gets shorter (T2).', ms(t)];
+            if (u < 0.35) return ['<strong>Two effects at once.</strong> The arrows spread (T2′), and inside each arrow the protons lose step at random, so it gets shorter (T2).', ms(t)];
             return [say`<strong>Out of step.</strong> T2 has left ${pct(e2)} of each arrow. Because the arrows also point different ways, their sum is down to ${pct(sig)} (T2*).`, ms(t)];
         }
     },
     {
         id: 'se', nav: 'Spin echo',
         question: 'Can we get the lost signal back?',
-        lead: 'Fixed field differences dephase the groups in an orderly way: a fast group stays fast. A 180° pulse at half the echo time uses this to bring them back together.',
+        lead: 'Field inhomogeneity dephases the groups in an orderly way: a fast group stays fast. A 180° pulse at half the echo time uses this to bring them back together.',
         predict: {
             q: 'Some groups run ahead, others lag. How do you bring them back in step?',
-            options: ['Wait until they meet again', 'Flip the fan over with a 180° pulse, so the leaders are now behind', 'Send a stronger 90° pulse'],
+            options: ['Wait until they meet again', 'Flip all the arrows over with a 180° pulse, so the leaders are now behind', 'Send a stronger 90° pulse'],
             answer: 1,
             feedback: 'The flip puts the fast groups behind. They keep their speed, so they catch up exactly at TE.'
         },
         run: 'Make a spin echo', duration: 11000,
         controls: [
             { type: 'range', key: 'TE', label: 'Echo time TE', min: 10, max: 120, step: 2, fmt: v => `${v} ms` },
-            { type: 'range', key: 'df', label: 'Field unevenness', min: 0, max: 20, step: 1, fmt: v => `±${v} Hz` },
+            { type: 'range', key: 'df', label: 'Field inhomogeneity', min: 0, max: 20, step: 1, fmt: v => `±${v} Hz` },
             { type: 'readout', html: s => say`Signal at TE: <strong>${pct(Math.exp(-s.TE / s.T2))}</strong> with the 180° pulse, ${pct(Math.exp(-s.TE / t2star()))} without it` }
         ],
         advanced: [{ type: 'range', key: 'T2', label: 'Tissue T2', min: 30, max: 300, step: 10, fmt: v => `${v} ms` }],
         explain: `
-            <p><b>The 180° pulse</b> turns the fan over around y′ at TE/2, like a page. It does not bring the arrows together by itself; it only reverses their order. Whatever a group gained in the first half it loses in the second, so the echo height depends on T2 only: e<sup>−TE/T2</sup>.</p>
+            <p><b>The 180° pulse</b> turns the whole fan of arrows over around y′ at TE/2, like a page. It does not bring the arrows together by itself; it only reverses their order. Whatever a group gained in the first half it loses in the second, so the echo height depends on T2 only: e<sup>−TE/T2</sup>.</p>
             <p><b>What does not come back.</b> Inside each arrow the protons lose step at random (T2), and random steps cannot be reversed. At TE the arrows are together again, but each one is shorter.</p>
-            <p><b>In the clinic.</b> Spin-echo images are robust near metal, air and bone, because fixed field differences are refocused.</p>
-            <p>The readout gradient is left out here, so only the field differences are visible.</p>`,
+            <p><b>In the clinic.</b> Spin-echo images are robust near metal, air and bone, because the effect of field inhomogeneity is refocused.</p>
+            <p>The readout gradient is left out here, so only the effect of field inhomogeneity is visible.</p>`,
         views: [{ id: 'spin', title: 'All groups from above', sub: 'rotating frame' }, { id: 'race', title: 'Who is ahead, who is behind?' }],
         plots: [{ id: 'echo', title: 'Signal of the spin echo' }],
         setup: l => makeViews(l, { spin: 'top' }),
@@ -477,7 +477,7 @@ const steps = [
                 spins: groups.map((f, i) => {
                     const p = before(f) * DEG, x = Math.sin(p), y = Math.cos(p);
                     const v = rotZ([x * Math.cos(Math.PI * flip) * e2, y * e2, 0], -after(f) * DEG);
-                    return { v: [v[0], v[1], x * Math.sin(Math.PI * flip) * e2], color: offsetColor(f, range), arrow: true, alpha: bold(i) ? 1 : 0.6, width: bold(i) ? 3 : 2 };
+                    return { v: [v[0], v[1], -x * Math.sin(Math.PI * flip) * e2], color: offsetColor(f, range), arrow: true, alpha: bold(i) ? 1 : 0.6, width: bold(i) ? 3 : 2 };
                 }),
                 M: [0, sig, 0], Mlabel: '', sum: say`Sum = ${pct(sig)}`, axes: 'rot', B1: flip > 0 && flip < 1 ? [0, -0.8, 0] : null
             });
@@ -488,11 +488,12 @@ const steps = [
             Plot.draw(l.canvas.race, {
                 x: { min: 0, max: end, label: 'Time after the 90° pulse (ms)', short: 'Time (ms)' },
                 y: { min: -max, max, label: 'behind ← 0° → ahead' }, bands: [pulse],
-                series: groups.map((f, i) => {
-                    const xs = [0, Math.min(t, a)], ys = [0, before(f)];
-                    if (t > a) { xs.push(Math.min(t, b)); ys.push(before(f) * (1 - 2 * flip)); }
-                    if (t > b) { xs.push(t); ys.push(after(f) - before(f)); }
-                    return { xs, ys, color: offsetColor(f, range), width: bold(i) ? 3.5 : 1.5, alpha: bold(i) ? 1 : 0.6, end: bold(i) && u > 0 };
+                series: groups.flatMap((f, i) => {                  // nothing is drawn inside the pulse: the order is simply mirrored after it
+                    const look = { color: offsetColor(f, range), width: bold(i) ? 3.5 : 1.5, alpha: bold(i) ? 1 : 0.6 }, dot = bold(i) && u > 0;
+                    return [
+                        { ...look, xs: [0, Math.min(t, a)], ys: [0, before(f)], end: dot && t < b },
+                        ...(t >= b ? [{ ...look, xs: [b, t], ys: [-before(f), after(f) - before(f)], end: dot }] : [])
+                    ];
                 }),
                 points: S.df ? [
                     ...(t >= a ? [{ x: a, y: lead, color: offsetColor(groups[FAST], range), label: say`${Math.round(lead)}° ahead`, side: -1 }] : []),
@@ -517,9 +518,9 @@ const steps = [
             if (u === 0) return ['<strong>Right after the 90° pulse</strong> all groups are in step: full signal.', time];
             if (S.df === 0) return ['<strong>Perfect field.</strong> The groups never fall out of step, so there is nothing to refocus. Only T2 shortens the arrows.', time];
             if (u < FLIP_A) return ['<strong>Fanning out.</strong> Fast groups run ahead, slow ones fall behind. The signal drops with T2*.', time];
-            if (u < FLIP_B) return ['<strong>180° pulse at TE/2.</strong> The fan turns over like a page. The sum stays the same; only the order is reversed: those who were ahead are now behind.', time];
+            if (u < FLIP_B) return ['<strong>180° pulse at TE/2.</strong> The whole fan of arrows turns over like a page. The sum stays the same, but the order is reversed: the leaders are now behind.', time];
             if (t < TE * 0.97) return ['<strong>Coming back.</strong> Every group keeps its speed (colour), so the fast ones catch up with the slow ones.', time];
-            if (t < TE * 1.1) return [say`<strong>Echo.</strong> All arrows are together again, but each has only ${pct(Math.exp(-TE / S.T2))} of its length. The pulse undoes the spread (T2′), not the loss inside each arrow (T2).`, time];
+            if (t < TE * 1.1) return [say`<strong>Echo.</strong> At TE all arrows come together again, but each has only ${pct(Math.exp(-TE / S.T2))} of its length. The pulse undoes the spread (T2′), not the loss inside each arrow (T2).`, time];
             return ['<strong>After TE</strong> the groups dephase again. The scanner reads the signal in a window centred on TE.', time];
         }
     },
@@ -529,31 +530,31 @@ const steps = [
         lead: 'A gradient is an extra field that the scanner switches on. It rises evenly from one side of the patient to the other, so speed depends on position. Reverse it, and the fast places become the slow ones.',
         predict: {
             q: 'Reversing the gradient brings an echo. What does it undo?',
-            options: ['Everything, T2 included', 'Only the dephasing that the gradient itself made', 'Only the fixed field differences'],
+            options: ['Everything, T2 included', 'Only the dephasing that the gradient itself made', 'Only the dephasing from field inhomogeneity'],
             answer: 1,
-            feedback: 'The gradient cancels only its own effect. Fixed field differences (T2′) and T2 act all the time, so the echo follows T2*.'
+            feedback: 'The gradient cancels only its own effect. Field inhomogeneity (T2′) and T2 act all the time, so the echo follows T2*.'
         },
         run: 'Make a gradient echo', duration: 11000,
         controls: [
             { type: 'range', key: 'TE', label: 'Echo time TE', min: 10, max: 120, step: 2, fmt: v => `${v} ms` },
-            { type: 'range', key: 'df', label: 'Field unevenness', min: 0, max: 20, step: 1, fmt: v => `±${v} Hz` },
+            { type: 'range', key: 'df', label: 'Field inhomogeneity', min: 0, max: 5, step: 1, fmt: v => `±${v} Hz` },
             { type: 'readout', html: s => say`At TE: gradient echo <strong>${pct(Math.exp(-s.TE / t2star()))}</strong>, spin echo ${pct(Math.exp(-s.TE / s.T2))}` }
         ],
         advanced: [{ type: 'range', key: 'T2', label: 'Tissue T2', min: 30, max: 300, step: 10, fmt: v => `${v} ms` }],
         explain: `
-            <p><b>Gradient echo.</b> There is no 180° pulse. A gradient dephases the protons on purpose and is then reversed. It undoes its own effect, but not the fixed field differences, so the echo height follows T2*: e<sup>−TE/T2*</sup>.</p>
+            <p><b>Gradient echo.</b> There is no 180° pulse. A gradient dephases the protons on purpose and is then reversed. It undoes its own effect, but not that of field inhomogeneity, so the echo height follows T2*: e<sup>−TE/T2*</sup>.</p>
             <p><b>Compare the two.</b> The 180° pulse reverses the order and every group keeps its speed. The gradient reversal leaves the order and changes the speeds.</p>
             <p><b>In the clinic.</b> Blood products, calcium and tissue next to air make the field uneven. They are dark on gradient echo, T2* and SWI images, but much less so on spin echo.</p>
             <p><b>When does the echo come?</b> When the areas (strength × time) of the two gradient directions cancel. Both are equally strong here, so that is at twice the time of the reversal. Scanners often use a shorter, stronger first part.</p>
             <p><b>Why use it?</b> Without a 180° pulse TE and TR can be very short, and small flip angles are enough. Gradient echoes are the basis of fast imaging.</p>`,
-        views: [{ id: 'spin', title: 'All places from above', sub: 'rotating frame' }, { id: 'row', title: 'The same places in a row', sub: 'colour = speed right now' }],
+        views: [{ id: 'spin', title: 'Arrows of all places, from above', sub: 'rotating frame' }, { id: 'row', title: 'The same arrows in order of position', sub: 'colour = speed right now' }],
         plots: [{ id: 'echo', title: 'Signal of the gradient echo' }],
         link: { label: 'Continue: Part 2, Contrast →', href: '../part2/weighting.html' },
-        setup: l => makeViews(l, { spin: 'top' }),
+        setup(l) { S.df = Math.min(S.df, 5); makeViews(l, { spin: 'top' }); },       // nine arrows stand for the formula only up to ±5 Hz
         draw(u, l) {
             const { TE } = S, { t } = echoTime(u), m = gradMoment(t, TE), edge = gradientEdge(TE), range = Math.max(edge, 2.7 * S.df);
             const e2 = Math.exp(-t / S.T2), sig = gradientEchoSignal(t, TE), end = 1.5 * TE;
-            const ORDER = [5, 1, 6, 3, 8, 4, 0, 7, 2], uneven = offsets(N_POS);          // field unevenness, unrelated to the position
+            const ORDER = [5, 3, 7, 0, 2, 6, 4, 8, 1], uneven = offsets(N_POS);          // field offsets, unrelated to the position
             const places = ORDER.map((k, i) => {
                 const x = i - (N_POS - 1) / 2, f = uneven[k];
                 return { f, ramp: gradient(t, TE) * edge * x * 2 / (N_POS - 1), phase: 2 * Math.PI * (f * t / 1000 + x / N_POS * m) };
@@ -570,7 +571,7 @@ const steps = [
             Plot.draw(l.canvas.echo, {
                 x: { min: 0, max: end, label: 'Time after the 90° pulse (ms)', short: 'Time (ms)' },
                 y: { min: 0, max: 1.05, label: 'Signal', ticks: [0, 0.5, 1] },
-                bands: [{ x0: a, x1: TE - a, color: C.muted, label: 'gradient reversed' }],
+                bands: [{ x0: a, x1: TE - a, color: C.muted, label: 'gradient reverses' }],
                 series: [
                     { name: 'Spin echo (step 5)', color: '#ffffff', width: 1.5, alpha: 0.45, ...curve(x => spinEchoSignal(x, TE), 0, end, 400) },
                     { name: 'T2* decay', color: C.yellow, dash: [3, 4], ...curve(x => Math.exp(-x / t2star()), 0, end) },
@@ -585,9 +586,9 @@ const steps = [
             const time = ms(t);
             if (u === 0) return ['<strong>Right after the 90° pulse</strong> all places are in step: full signal.', time];
             if (u < FLIP_A) return ['<strong>Gradient on.</strong> Protons on the right precess faster, those on the left slower. The arrows wind up along the row and their sum vanishes.', time];
-            if (u < FLIP_B) return ['<strong>The gradient is reversed.</strong> Nobody is moved, but the fast side becomes the slow side. The uneven part of the field stays as it is.', time];
-            if (t < TE * 0.97) return ['<strong>Coming back.</strong> Those who ran ahead are now slower and are caught up. The winding along the row undoes itself.', time];
-            if (t < TE * 1.1) return [S.df === 0 ? '<strong>Echo.</strong> In a perfect field the gradient echo is as high as the spin echo: only T2 is lost.' : say`<strong>Echo.</strong> The winding is gone, but the uneven field was never undone: the arrows still point different ways. ${pct(Math.exp(-TE / t2star()))} (T2*) instead of ${pct(Math.exp(-TE / S.T2))} with a spin echo.`, time];
+            if (u < FLIP_B) return ['<strong>The gradient is reversed.</strong> The reversal itself turns no arrow, but the fast side becomes the slow side. The field inhomogeneity stays as it is.', time];
+            if (t < TE * 0.97) return ['<strong>Coming back.</strong> Those who ran ahead are now slower, and the others catch up. The winding along the row undoes itself.', time];
+            if (t < TE * 1.1) return [S.df === 0 ? '<strong>Echo.</strong> In a perfect field the gradient echo is as high as the spin echo: only T2 is lost.' : say`<strong>Echo.</strong> The winding is gone, but field inhomogeneity was not undone: the arrows still point different ways. ${pct(Math.exp(-TE / t2star()))} (T2*) instead of ${pct(Math.exp(-TE / S.T2))} with a spin echo.`, time];
             return ['<strong>After TE</strong> the gradient stays on and winds the arrows up the other way. The scanner reads the signal around TE.', time];
         }
     },

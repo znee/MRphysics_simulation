@@ -136,13 +136,16 @@ function signal(kx, ky, n) {
     return { re, im };
 }
 
-/** All n² samples in the order of the scan (ky from −n/2 up, kx along each line), with receiver noise */
+/** All n² samples in the order of the scan (ky from −n/2 up, kx along each line) */
+const cleanKspace = () => memo('clean', `${S.object}/${S.n}`, () => Array.from({ length: S.n * S.n }, (_, i) => {
+    const n = S.n, kx = i % n - n / 2, ky = Math.floor(i / n) - n / 2;
+    return { kx, ky, ...signal(kx, ky, n) };
+}));
+/** Receiver noise of these samples for a noise level of 1: two numbers per sample */
+const unitNoise = () => memo('noise', `${S.n}/${S.seed}`, () => gaussians(S.seed, 2 * S.n * S.n));
 const kspace = () => memo('kspace', [S.object, S.n, S.sigma, S.nex, S.seed].join(), () => {
-    const n = S.n, sd = noiseSD(), z = gaussians(S.seed, 2 * n * n);
-    return Array.from({ length: n * n }, (_, i) => {
-        const kx = i % n - n / 2, ky = Math.floor(i / n) - n / 2, s = signal(kx, ky, n);
-        return { kx, ky, re: s.re + sd * z[2 * i], im: s.im + sd * z[2 * i + 1] };
-    });
+    const sd = noiseSD(), z = unitNoise();
+    return cleanKspace().map((s, i) => ({ ...s, re: s.re + sd * z[2 * i], im: s.im + sd * z[2 * i + 1] }));
 });
 /** Noise per channel of each sample, after averaging */
 const noiseSD = () => S.sigma / Math.sqrt(S.nex);
@@ -155,16 +158,23 @@ const addOrder = () => memo('order', `${S.n}/${S.order}`, () => {
     return list.sort((i, j) => r(i) - r(j) || a(i) - a(j));
 });
 
-/** Sum of the first `count` stripe patterns (real part of the image) */
-let partial = { key: '', count: 0, image: null };
+/** Sum of the first `count` stripe patterns (real part of the image). Object and noise are summed apart, so that
+ *  the noise slider only scales one of them; going back in time subtracts the last patterns again. */
+let partial = { key: '' };
 function sumPatterns(count) {
-    const n = S.n, key = [S.object, n, S.sigma, S.nex, S.seed, S.order].join(), samples = kspace(), order = addOrder();
-    if (partial.key !== key || partial.count > count) partial = { key, count: 0, image: new Float64Array(n * n) };
-    for (; partial.count < count; partial.count++) {
-        const s = samples[order[partial.count]];
-        for (let i = 0; i < n * n; i++) { const p = voxelPhase(s.kx, s.ky, i, n); partial.image[i] += (s.re * Math.cos(p) - s.im * Math.sin(p)) / (n * n); }
+    const n = S.n, all = n * n, key = [S.object, n, S.seed, S.order].join(), samples = cleanKspace(), z = unitNoise(), order = addOrder();
+    if (partial.key !== key) partial = { key, count: 0, object: new Float64Array(all), noise: new Float64Array(all) };
+    while (partial.count !== count) {
+        const add = partial.count < count ? 1 : -1, j = order[add > 0 ? partial.count : partial.count - 1], s = samples[j];
+        for (let i = 0; i < all; i++) {
+            const p = voxelPhase(s.kx, s.ky, i, n), c = add * Math.cos(p) / all, d = add * Math.sin(p) / all;
+            partial.object[i] += s.re * c - s.im * d;
+            partial.noise[i] += z[2 * j] * c - z[2 * j + 1] * d;
+        }
+        partial.count += add;
     }
-    return partial.image;
+    const sd = noiseSD();
+    return partial.object.map((v, i) => v + sd * partial.noise[i]);
 }
 
 // ===================== Helpers =====================
@@ -191,17 +201,17 @@ const mm = v => `${v.toFixed(v < 1 ? 2 : v < 10 ? 1 : 0)} mm`;
 const xColor = x => Plot.speed(clamp(0.5 + x));
 
 /** Changing a setting before the first run shows the finished state */
-const showResult = (key, l) => { if (l.runState === 'idle') { l.u = 1; l.setRunState('done'); } };
+const showResult = (key, l) => { if (key !== 'speed' && key !== 'order' && l.runState === 'idle') { l.u = 1; l.setRunState('done'); } };
 
 /** Trapezoid between a and b with height v */
 const lobe = (t, a, b, v, ramp = 0.18) => v * clamp(Math.min(t - a, b - t) / ramp);
 
 /** Pulse sequence: one row per lane, a cursor at the present time */
-function drawSequence(canvas, { T, label, ticks, lanes, now, bands }) {
+function drawSequence(canvas, { T, label, ticks, lanes, now }) {
     const gap = 2.5, base = i => gap * (lanes.length - 1 - i);
     Plot.draw(canvas, {
         x: { min: 0, max: T, label, ticks }, y: { min: -1.2, max: base(0) + 1.2, hideTicks: true, ticks: lanes.map((_, i) => base(i)) },
-        leftPad: 58, legend: false, hover: false, bands,
+        leftPad: 58, legend: false, hover: false,
         series: lanes.flatMap(({ color, f, ghosts = [], fill = true, points = 400 }, i) => [
             ...ghosts.map(g => ({ color, width: 1, alpha: 0.28, ...curve(t => base(i) + g(t), 0, T, points) })),
             { color, width: 2, fill, base: base(i), ...curve(t => base(i) + f(t), 0, T, points) }
@@ -222,9 +232,6 @@ function square(canvas, pad = { l: 36, r: 14, t: 8, b: 26 }) {
 }
 const text = (ctx, s, x, y, color = C.muted, align = 'center') => { ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(say(s), x, y); };
 
-/** Clockwise from upright, by the phase p */
-const spinArrow = (ctx, x, y, p, length, color, width) => Plot.arrow(ctx, x, y, x + Math.sin(p) * length, y - Math.cos(p) * length, color, width);
-
 /** Phase as a moon: full = in step, new moon = half a turn away */
 function moon(ctx, x, y, r, phase, alpha = 1) {
     const c = Math.cos(phase), right = Math.sin(phase) >= 0;
@@ -236,16 +243,19 @@ function moon(ctx, x, y, r, phase, alpha = 1) {
     ctx.fill(); ctx.globalAlpha = 1;
 }
 
-/** Arrows added head to tail inside a circle that all of them would reach when in step */
-function drawSum(canvas, parts, full, note) {
+/** Arrows added head to tail inside a circle that all of them would reach when in step.
+ *  A weak sum can be enlarged by `zoom`; then the circle would lie outside the picture and is left out. */
+function drawSum(canvas, parts, full, note, zoom = 1) {
     const { ctx, w, h } = Plot.prepare(canvas), R = Math.min(w * 0.42, (h - 40) / 2 - 6), cx = w / 2, cy = R + 14;
     if (R < 10) return;
-    ctx.strokeStyle = C.axis; ctx.lineWidth = 1; ctx.setLineDash([5, 4]);
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
-    ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(cx, cy - R - 5); ctx.lineTo(cx, cy - R + 5); ctx.stroke();       // "in step"
+    if (zoom === 1) {
+        ctx.strokeStyle = C.axis; ctx.lineWidth = 1; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(cx, cy - R - 5); ctx.lineTo(cx, cy - R + 5); ctx.stroke();       // "in step"
+    }
     let x = cx, y = cy, re = 0, im = 0;
     parts.forEach(p => {
-        const nx = x - p.im / full * R, ny = y - p.re / full * R;       // real part up; e^(−iφ) turns clockwise
+        const nx = x - zoom * p.im / full * R, ny = y - zoom * p.re / full * R;       // real part up; e^(−iφ) turns clockwise
         Plot.arrow(ctx, x, y, nx, ny, p.color, parts.length > 8 ? 1.5 : 3);
         x = nx; y = ny; re += p.re; im += p.im;
     });
@@ -255,8 +265,8 @@ function drawSum(canvas, parts, full, note) {
 }
 
 /** Grey-scale map of k-space (log scale), ky up. show(i) = brightness factor of sample i */
-function drawKSpace(canvas, show, mark) {
-    const n = S.n, a = square(canvas), { ctx } = a, cell = a.size / n, samples = kspace(), top = Math.max(1, total(n));
+function drawKSpace(canvas, samples, show, mark) {
+    const n = S.n, a = square(canvas), { ctx } = a, cell = a.size / n, top = Math.max(1, total(n));
     samples.forEach((s, i) => {
         const f = show(i), g = f ? Math.round(255 * Math.log10(1 + 100 * Math.min(1, Math.hypot(s.re, s.im) / top)) / Math.log10(101) * f) : 0;
         ctx.fillStyle = f ? `rgb(${g},${g},${g})` : '#18233a';
@@ -308,20 +318,21 @@ const steps = [
             { type: 'range', key: 'fc', label: 'Frequency of the RF pulse', min: -15, max: 15, step: 0.5, fmt: v => v === 0 ? 'f₀' : `f₀ ${v > 0 ? '+' : '−'} ${Math.abs(v)} kHz` },
             { type: 'readout', html: () => { const g = sliceGeometry(); return say`Slice: <strong>${mm(g.dz)}</strong> thick, centre at <strong>${signed(g.zc)} mm</strong><br>Bandwidth of the pulse: <strong>${g.bw.toFixed(1)} kHz</strong>`; } }
         ],
-        advanced: [{ type: 'range', key: 'tbw', label: 'Lobes of the pulse (time × bandwidth)', min: 2, max: 10, step: 1 }],
+        advanced: [{ type: 'range', key: 'tbw', label: 'Time × bandwidth (more = more lobes)', min: 2, max: 10, step: 1 }],
         explain: `
             <p><b>Thickness.</b> Δz = BW / (γ̄·Gz). A thinner slice needs a stronger gradient or a longer pulse, because a longer pulse has a narrower bandwidth (BW).</p>
             <p><b>Position.</b> z = Δf / (γ̄·Gz). To move the slice, the scanner changes the frequency of the pulse. The patient and the table stay where they are.</p>
-            <p><b>Shape.</b> The slice profile is roughly the Fourier transform of the RF pulse. A sinc pulse gives an almost rectangular slice. More lobes give sharper edges, but the pulse needs more power or more time.</p>
+            <p><b>Shape.</b> The slice profile is roughly the Fourier transform of the RF pulse. An endless sinc pulse would give a perfectly rectangular slice. A real pulse is cut short, so the edges are rounded. More lobes give sharper edges, but the pulse needs more power or more time.</p>
             <p><b>The second gradient lobe.</b> While the pulse is on, Gz also spreads the phase across the thickness of the slice. The short reversed lobe undoes this. Without it the slice would cancel its own signal.</p>
-            <p><b>Try this.</b> Double Gz, then halve the pulse length: the slice is back to where it was. Set the lobes to 2 and look at the edges of the profile.</p>
+            <p><b>Try this.</b> Double Gz, then halve the pulse length: the slice is back to where it was. Under More controls set time × bandwidth to 2 and look at the edges of the profile.</p>
             <p>The frequencies are shown as differences from f₀ (63.9 MHz at 1.5 T). The picture shows how far the protons tip, not the phase. Based on: J Magn Reson Imaging 35:1038-1054 (2012).</p>`,
         views: [{ id: 'freq', title: 'Frequency along the patient' }],
         plots: [{ id: 'seq', title: 'Pulse sequence' }, { id: 'profile', title: 'Slice profile', sub: 'Fourier transform of the pulse' }],
         change: showResult,
         draw(u, l) {
-            const g = sliceGeometry(), on = phase(u, 0.05, 0.25), t0 = 0.6, tEnd = t0 + S.T, tAll = tEnd + S.T / 2 + 0.6;
-            const t = u < 0.25 ? t0 * phase(u, 0, 0.25) : u < 0.8 ? lerp(t0, tEnd, phase(u, 0.25, 0.8)) : lerp(tEnd, tAll, phase(u, 0.8, 1));
+            const g = sliceGeometry(), t0 = 0.6, tEnd = t0 + S.T, tAll = Math.min(10, tEnd + S.T / 2 + 0.6);
+            const t = u < 0.05 ? (t0 - 0.2) * phase(u, 0, 0.05) : u < 0.25 ? lerp(t0 - 0.2, t0, phase(u, 0.05, 0.25)) : u < 0.8 ? lerp(t0, tEnd, phase(u, 0.25, 0.8)) : lerp(tEnd, tAll, phase(u, 0.8, 1));
+            const on = phase(t, t0 - 0.2, t0 - 0.02);                // slope of the line, together with the ramp of Gz
             const pulse = memo('area', S.tbw, () => { let sum = 0; return Array.from({ length: 201 }, (_, i) => sum += i ? rfEnvelope((i - 0.5) / 200 - 0.5) : 0).map((v, _, all) => v / all[200]); });
             const tipped = clamp(pulse[Math.round(200 * phase(t, t0, tEnd))]), edges = [g.zc - g.dz / 2, g.zc + g.dz / 2];
             const visible = edges[1] > -Z && edges[0] < Z;
@@ -329,11 +340,11 @@ const steps = [
                 x: { min: -Z, max: Z, label: 'Position along the patient z (mm)' }, y: { min: -26, max: 26, label: 'Frequency − f₀ (kHz)', ticks: [-20, -10, 0, 10, 20] },
                 leftPad: 58, legend: false, hover: false, bottomPad: 74,
                 hbands: [{ y0: S.fc - g.bw / 2, y1: S.fc + g.bw / 2, color: C.orange, label: say`RF pulse: ${g.bw.toFixed(1)} kHz wide` }],
-                bands: on >= 1 && visible ? [{ x0: Math.max(-Z, edges[0]), x1: Math.min(Z, edges[1]), color: C.green, label: say`slice ${mm(g.dz)}` }] : [],
-                series: [{ name: 'Precession frequency', color: '#ffffff', width: 3, ...curve(z => on * g.slope * z / 1000, -Z, Z, 200) }],
-                after(ctx, { X, m, pw, ph, h }) { drawPatient(ctx, X, m.l, pw, m.t + ph + 38, h - 4, z => (on < 1 ? 0 : sliceProfile(g.slope * z / 1000 - S.fc)) * tipped); }
+                bands: on >= 1 && visible ? [{ x0: Math.max(-Z, edges[0]), x1: Math.min(Z, edges[1]), color: C.green, label: say`slice ${mm(g.dz)}` }] : [{ x0: 0, x1: 0, label: ' ' }],       // keeps the row of the label free
+                series: [{ name: 'Precession frequency', color: '#ffffff', width: on ? 3 : 1.5, ...curve(z => on * g.slope * z / 1000, -Z, Z, 200) }],
+                after(ctx, { X, m, ph, h }) { drawPatient(ctx, X, m.l, g.zc, m.t + ph + 38, h - 4, z => (on < 1 ? 0 : sliceProfile(g.slope * z / 1000 - S.fc)) * tipped); }
             });
-            const strength = 0.25 + 0.75 * S.gz / 40, back = S.T / 2 + 0.2;
+            const strength = S.gz / 40, back = S.T / 2 + 0.2;
             drawSequence(l.canvas.seq, {
                 T: 10, label: 'Time (ms)', now: u > 0 ? t : undefined,
                 lanes: [
@@ -350,11 +361,12 @@ const steps = [
                 ]
             });
             const time = u === 0 ? '' : `${t.toFixed(1)} ms`;
-            if (u === 0) return ['<strong>No gradient yet.</strong> The line is flat: all protons precess at the same frequency. A pulse now would tip the whole patient.', time];
+            if (on === 0) return ['<strong>No gradient yet.</strong> The line is flat: all protons precess at the same frequency. A pulse at f₀ would now tip the whole patient.', time];
             if (on < 1) return ['<strong>Gradient on.</strong> The field now rises evenly along the patient, and so does the precession frequency.', time];
             if (!visible) return ['<strong>The slice lies outside this view.</strong> No position shown here has the frequency of the pulse.', time];
             if (t < tEnd) return ['<strong>RF pulse.</strong> Only where the line crosses the orange band do the frequencies match. There the protons tip, everywhere else they stay upright.', time];
-            return [say`<strong>One slice of ${mm(g.dz)} is excited.</strong> Its thickness is the bandwidth divided by the slope of the line. Only this slice can now give a signal.`, time];
+            if (u < 1) return ['<strong>Gz is reversed for a moment.</strong> This brings the protons of the slice back in step. The line above still shows the slope during the pulse.', time];
+            return [say`<strong>One slice of ${mm(g.dz)} is excited.</strong> Its thickness is the bandwidth divided by the slope of the line during the pulse. Only this slice can now give a signal.`, time];
         }
     },
     {
@@ -374,8 +386,8 @@ const steps = [
             { type: 'readout', html: () => { const g = readoutGeometry(); return say`Field of view: <strong>${mm(g.fov)}</strong> · pixel: <strong>${mm(g.dx)}</strong><br>Readout: <strong>${g.time.toFixed(1)} ms</strong>`; } }
         ],
         advanced: [
-            { type: 'range', key: 'bw', label: 'Receiver bandwidth', min: 8, max: 100, step: 1, fmt: v => `${v} kHz` },
-            { type: 'check', key: 'lockFov', label: 'Keep the field of view (the scanner adjusts Gx)' },
+            { type: 'range', key: 'bw', label: 'Receiver bandwidth', min: 8, max: 100, step: 1, fmt: v => `${Math.round(v)} kHz` },
+            { type: 'check', key: 'lockFov', label: 'Keep the field of view (Gx and bandwidth change together)' },
             { type: 'select', key: 'n1', label: 'Number of samples', options: [[16, '16'], [32, '32'], [64, '64'], [128, '128']] },
             { type: 'select', key: 'noise1', label: 'Receiver noise', options: [['off', 'off'], ['low', 'low'], ['high', 'high']] },
             NEW_NOISE,
@@ -384,25 +396,25 @@ const steps = [
         explain: `
             <p><b>Frequency is position.</b> f = γ̄·Gx·x. The Fourier transform turns the list of frequencies back into a list of positions.</p>
             <p><b>Why the echo is in the middle.</b> A short reversed gradient first spreads the arrows. The readout gradient then brings them back together and spreads them again. This is the gradient echo of Part 1.</p>
-            <p><b>Field of view.</b> FOV = BW / (γ̄·Gx). Tissue outside it has frequencies beyond the receiver bandwidth and wraps to the other side. Choose <b>Wider than the FOV</b> to see this, then lower Gx.</p>
+            <p><b>Field of view.</b> FOV = BW / (γ̄·Gx). Tissue outside it has frequencies beyond the receiver bandwidth and wraps to the other side. Choose <b>Wider than the FOV</b> to see this, then lower Gx. This receiver has no filter. A real scanner samples faster along the readout and filters out what lies outside, so there the image is only cut off. In practice wrap-around appears along the phase-encoding direction (4.1).</p>
             <p><b>Pixel size.</b> Δx = FOV / N. More samples mean a longer readout and finer detail.</p>
             <p><b>A common misconception:</b> more bandwidth gives more resolution. It does not. At the same FOV and matrix it shortens the readout, so there is less time to average the noise (SNR falls with √BW). In return, chemical shift and distortion get smaller.</p>
             <p><b>Try this.</b> Turn the noise on, tick <b>Keep the field of view</b> and lower the bandwidth: the noise floor drops.</p>
-            <p>The receiver has two channels, which look at the white arrow from two sides: the real part shows how far it points up, the imaginary part how far it points sideways. Relaxation is left out here.</p>`,
+            <p>As in Part 1, the arrows are drawn in the rotating frame. The receiver has two channels, which look at the white arrow from two sides: the real part shows how far it points up, the imaginary part how far it points sideways. Relaxation is left out here.</p>`,
         views: [{ id: 'object', title: 'The object while the gradient is on', cls: 'wide' }, { id: 'sum', title: 'What the coil receives', sub: 'all tubes added up' }],
         plots: [{ id: 'signal', title: 'Received signal' }, { id: 'spec', title: 'Its Fourier transform', sub: '= the object along x' }],
         change(key, l) {
             if (key === 'lockFov') S.fov = readoutGeometry().fov;
-            if (key === 'bw' && S.lockFov) S.gx = clamp(1000 * S.bw / (GAMMA * S.fov), 1, 20);
-            if (key === 'gx' && S.lockFov) S.fov = readoutGeometry().fov;
+            if (key === 'bw' && S.lockFov) { S.gx = clamp(1000 * S.bw / (GAMMA * S.fov), 1, 20); S.bw = GAMMA * S.gx * S.fov / 1000; }
+            if (key === 'gx' && S.lockFov) { S.bw = clamp(GAMMA * S.gx * S.fov / 1000, 8, 100); S.gx = 1000 * S.bw / (GAMMA * S.fov); }
             showResult(key, l);
         },
         draw(u, l) {
-            const g = readoutGeometry(), tubes = TUBES[S.tubes], t = (u - 0.5) * g.time, k = g.slope * t / 1000;       // ms, cycles/mm
+            const g = readoutGeometry(), tubes = TUBES[S.tubes], w = 2 * u - 1, t = (0.35 * w + 0.65 * w ** 3) * g.time / 2, k = g.slope * t / 1000;       // ms (slower around the echo), cycles/mm
             const full = tubes.reduce((sum, [a, b, rho]) => sum + rho * (b - a), 0), color = ([a, b]) => xColor((a + b) / 2 / (2 * X_VIEW) * 1.6);
             drawTubes(l.canvas.object, tubes, k, g);
             drawSum(l.canvas.sum, tubes.map(tube => ({ ...tubeSignal(tube, k), color: color(tube) })), full, v => say`Signal = ${Math.round(100 * v)}%`);
-            const samples = readoutSamples(), count = u >= 1 ? S.n1 : Math.floor(u * S.n1 + 1e-9), half = g.time / 2, at = x => tubesSignal(g.slope * x / 1000);
+            const samples = readoutSamples(), count = u >= 1 ? S.n1 : Math.floor((t / g.time + 0.5) * S.n1 + 1e-9), half = g.time / 2, at = x => tubesSignal(g.slope * x / 1000);
             const seen = samples.slice(0, count), detail = Math.min(1200, 12 * S.n1);
             Plot.draw(l.canvas.signal, {
                 x: { min: -half, max: half, label: 'Time (ms), 0 = echo', short: 'Time (ms)' }, y: { min: -1.05, max: 1.05, label: 'Signal', ticks: [-1, 0, 1] },
@@ -414,26 +426,26 @@ const steps = [
             });
             const profile = readoutProfile(samples, count), xs = [], ys = [];
             profile.forEach(p => { if (Math.abs(p.x) < X_VIEW + g.dx) { xs.push(p.x - g.dx / 2, p.x + g.dx / 2); ys.push(p.value, p.value); } });
-            const edge = [-X_VIEW], high = [0];
+            const edge = [-X_VIEW], high = [0], top = Math.max(1.2, Math.max(...ys) * 1.05);
             tubes.forEach(([a, b, rho]) => { edge.push(a, a, b, b); high.push(0, rho, rho, 0); });
             edge.push(X_VIEW); high.push(0);
             Plot.draw(l.canvas.spec, {
                 x: { min: -X_VIEW, max: X_VIEW, label: say`Position x (mm), ${g.slope.toFixed(0)} Hz per mm`, short: 'x (mm)', ticks: [-150, -100, -50, 0, 50, 100, 150] },
-                y: { min: 0, max: Math.max(1.2, Math.max(...ys) * 1.05), label: 'Amount', ticks: [0, 0.5, 1] },
+                y: { min: 0, max: top, label: 'Amount', ticks: top > 3 ? [0, 1] : [0, 0.5, 1] },
                 series: [
                     { name: 'Calculated from the samples', color: C.yellow, width: 2, fill: true, xs, ys },
                     { name: 'True object', color: C.ink, width: 1.5, dash: [5, 4], xs: edge, ys: high }
                 ],
-                vlines: g.fov / 2 < X_VIEW ? [{ x: -g.fov / 2, color: C.muted, label: 'FOV' }, { x: g.fov / 2, color: C.muted, label: 'FOV' }] : []
+                vlines: g.fov / 2 < X_VIEW ? [{ x: -g.fov / 2, color: C.muted, label: g.fov < 45 ? '' : 'FOV' }, { x: g.fov / 2, color: C.muted, label: 'FOV' }] : []
             });
             const time = u === 0 ? '' : `${signed(t, 2)} ms`, wraps = tubes.some(([a, b]) => a < -g.fov / 2 || b > g.fov / 2);
-            if (u === 0) return ['<strong>Ready to read.</strong> A short reversed gradient has already spread the arrows, so they nearly cancel.', time];
+            if (u === 0) return ['<strong>Ready to read.</strong> A short reversed gradient has already spread the arrows. The readout gradient will now bring them back together.', time];
             const now = at(t), strong = Math.hypot(now.re, now.im) > 0.7 * full;
-            if (u < 0.5 && !strong) return ['<strong>The gradient is on.</strong> Arrows on the right turn clockwise faster than average, arrows on the left fall behind. They are coming back together.', time];
+            if (u < 0.5 && !strong) return ['<strong>The gradient is on.</strong> The faster arrows on the right turn clockwise, the slower ones on the left turn the other way. They are coming back together.', time];
             if (strong) return ['<strong>Echo.</strong> For a moment all arrows point the same way and the signal is largest.', time];
-            if (u < 1) return ['<strong>Spreading again.</strong> Every new sample sharpens the picture on the lower right.', time];
-            if (wraps) return ['<strong>Wrap-around.</strong> Tissue outside the field of view has frequencies that the receiver cannot tell apart, so it appears on the opposite side.', time];
-            return ['<strong>Done.</strong> Each tube appears at its own frequency, and therefore at its own position. One readout gives one line of an image.', time];
+            if (u < 1) return ['<strong>Spreading again.</strong> Every new sample makes the Fourier transform sharper.', time];
+            if (wraps) return ['<strong>Wrap-around.</strong> Tissue outside the field of view appears on the opposite side. Real scanners filter it out in this direction (see Explain more).', time];
+            return ['<strong>Done.</strong> The spectrum shows how much of the object lies at each position x. Everything above and below is added together; the next step separates it.', time];
         }
     },
     {
@@ -467,7 +479,10 @@ const steps = [
             drawMoons(l.canvas.grid, n, kx, ky, gx, gy);
             drawPath(l.canvas.k, n, kx, ky, part(PE.pre), part(PE.read));
             const echo = x => inside(x, PE.read) ? signal(-n / 2 + n * phase(x, ...PE.read), S.step, n).re / max : 0;
-            const wave = memo('echo', `${S.object}/${S.step}`, () => { const c = curve(echo, 0, PE.end, 600); return c.ys; });
+            const wave = memo('echo', `${S.object}/${S.step}`, () => {                 // drawn relative to its own peak: most lines are weak
+                const { ys } = curve(echo, 0, PE.end, 600), top = Math.max(0.01, ...ys.map(Math.abs));
+                return ys.map(v => 0.9 * v / top);
+            });
             drawSequence(l.canvas.seq, {
                 T: PE.end, label: 'Time (schematic)', ticks: [], now: u > 0 ? t : undefined,
                 lanes: [
@@ -482,8 +497,10 @@ const steps = [
             if (t < PE.gy[0]) return ['<strong>After the 90° pulse</strong> all voxels are in step: every moon is full.', label];
             if (t < PE.gy[1]) return S.step === 0 ? ['<strong>Step 0:</strong> Gy stays off, so no row gets a head start.', label]
                 : [S.step > 0 ? '<strong>Gy is on.</strong> The upper rows run faster, the lower rows slower. Stripes appear, one above the other.' : '<strong>Gy is on, reversed.</strong> Now the lower rows run faster and the upper rows slower. Stripes appear, one above the other.', label];
-            if (t < PE.pre[0]) return S.step === 0 ? ['<strong>Nothing has changed.</strong> All rows are still in step.', label] : ['<strong>Gy is off.</strong> All rows run equally fast again, but the stripes stay. This is the phase encoding.', label];
-            if (t < PE.read[0]) return ['<strong>Gx, reversed.</strong> It spreads the columns, to be ready for the readout. The stripes tilt.', label];
+            if (t < PE.pre[0]) return S.step === 0 ? ['<strong>Nothing has changed.</strong> All rows are still in step.', label]
+                : Math.abs(S.step) === n / 2 ? ['<strong>Gy is off, the pattern stays.</strong> Neighbouring rows are half a turn apart: moons lit from the left and from the right alternate. This is the finest pattern.', label]
+                : ['<strong>Gy is off.</strong> All rows run equally fast again, but the stripes stay. This is the phase encoding.', label];
+            if (t < PE.read[0]) return [S.step === 0 ? '<strong>Gx, reversed.</strong> It spreads the columns, to be ready for the readout. Upright stripes appear.' : '<strong>Gx, reversed.</strong> It spreads the columns, to be ready for the readout. The stripes tilt.', label];
             if (u < 1) return ['<strong>Readout.</strong> Gx turns the columns at different speeds while the coil listens. The vertical phase stays the same all the time.', label];
             return [say`<strong>One line of k-space is done:</strong> ky = ${num(S.step)}. For the next line the sequence starts again with another strength of Gy.`, label];
         }
@@ -500,17 +517,17 @@ const steps = [
         },
         run: 'Start the scan', duration: 18000,
         controls: [OBJECT, { type: 'readout', html: () => { const c = scanCount(lesson ? lesson.u : 0), n = S.n; return say`Samples: <strong>${c}</strong> of ${n * n} · readouts finished: <strong>${Math.floor(c / n)}</strong> of ${n}`; } }],
-        advanced: [GRID, NOISE, NEX, NEW_NOISE],
+        advanced: [GRID],
         explain: `
             <p><b>Every sample contains every voxel.</b> A point of k-space is not a pixel. It says how well the object matches one stripe pattern.</p>
-            <p><b>Why the centre is bright.</b> At kx = 0, ky = 0 no gradient has acted, so all arrows line up and the sum is largest. Farther out the arrows point in many directions and nearly cancel.</p>
+            <p><b>Why the centre is bright.</b> At kx = 0, ky = 0 the effects of the gradients cancel out (this is the echo), so all arrows line up and the sum is largest. Farther out the arrows point in many directions and nearly cancel.</p>
             <p><b>Scan time</b> = TR × phase-encoding steps × averages. With a TR of 500 ms, 256 steps take about 2 minutes.</p>
             <p><b>Try this.</b> Choose <b>Single voxel</b>: every point of k-space is equally bright, only the phase differs. A single point contains all stripe patterns.</p>
-            <p>The scan starts slowly and then speeds up. k-space is shown on a logarithmic scale. The noise is added at the receiver, once for each sample.</p>`,
+            <p>The scan starts slowly and then speeds up. k-space is shown on a logarithmic scale.</p>`,
         views: [{ id: 'voxels', title: '1. Each voxel has its own phase' }, { id: 'sum', title: '2. The coil adds them up' }, { id: 'k', title: '3. One sample in k-space' }],
-        plots: [{ id: 'seq', title: 'Pulse sequence', sub: 'Gy changes from line to line' }, { id: 'line', title: 'Signal of this readout' }],
+        plots: [{ id: 'seq', title: 'Pulse sequence', sub: 'Gy changes from line to line' }, { id: 'line', title: 'Signal of this readout', sub: 'the scale changes from line to line' }],
         draw(u, l) {
-            const n = S.n, count = scanCount(u), i = Math.max(0, count - 1), s = kspace()[i], { kx, ky } = s, rho = density(n), full = total(n), line = Math.floor(i / n);
+            const n = S.n, count = scanCount(u), i = Math.max(0, count - 1), samples = cleanKspace(), { kx, ky } = samples[i], rho = density(n), full = total(n), line = Math.floor(i / n);
             const a = square(l.canvas.voxels), cell = a.size / n, parts = [];
             for (let v = 0; v < n * n; v++) {
                 const x = a.x + (v % n + 0.5) * cell, y = a.y + (Math.floor(v / n) + 0.5) * cell;
@@ -523,10 +540,12 @@ const steps = [
                 parts.push({ re: rho[v] * Math.cos(p), im: -rho[v] * Math.sin(p), color });
             }
             text(a.ctx, 'x: frequency encoding →', a.x + a.size / 2, a.y + a.size + 14);
-            drawSum(l.canvas.sum, parts, full, v => count ? say`Signal = ${v < 0.1 ? (100 * v).toFixed(1) : Math.round(100 * v)}%` : 'All in step');
-            const k = drawKSpace(l.canvas.k, j => j < count ? 1 : 0, count ? i : -1);
+            const zoom = count ? sumZoom(n, line) : 1, percent = v => v < 0.1 ? (100 * v).toFixed(1) : Math.round(100 * v);
+            drawSum(l.canvas.sum, parts, full, v => !count ? 'All in step' : zoom > 1 ? say`Signal = ${percent(v)}% (shown ×${zoom})` : say`Signal = ${percent(v)}%`, zoom);
+            const k = drawKSpace(l.canvas.k, samples, j => j < count ? 1 : 0, count ? i : -1);
             if (count) { k.ctx.strokeStyle = C.yellow; k.ctx.lineWidth = 1; k.ctx.globalAlpha = 0.7; k.ctx.strokeRect(k.x, k.at(line * n)[1], k.size, k.cell); k.ctx.globalAlpha = 1; }
 
+            const smooth = signalLine(n, line), peak = Math.max(0.01 * full, ...smooth.map(q => Math.abs(q.re)));       // the echo is drawn relative to its own peak
             const step = ky / (n / 2), T = 10, read = [4.6, 9.4];
             drawSequence(l.canvas.seq, {
                 T, label: 'Time within one TR (schematic)', ticks: [], now: count ? lerp(...read, (kx + n / 2 + 0.5) / n) : undefined,
@@ -535,13 +554,13 @@ const steps = [
                     { name: 'Gz', color: C.green, f: x => lobe(x, 0.3, 2.1, 0.8) - lobe(x, 2.1, 3, 0.8) },
                     { name: 'Gy', color: C.aqua, f: x => lobe(x, 2.3, 3.9, count ? step : 0), ghosts: [-1, -0.75, -0.5, -0.25, 0.25, 0.5, 0.75].map(v => x => lobe(x, 2.3, 3.9, v)) },
                     { name: 'Gx', color: C.violet, f: x => lobe(x, ...read, 0.6) - lobe(x, 2.3, 3.9, 0.9) },
-                    { name: 'Signal', color: '#ffffff', fill: false, points: 500, f: x => inside(x, read) ? signalLine(n, line)[Math.round(phase(x, ...read) * 200)].re / full : 0 }
+                    { name: 'Signal', color: '#ffffff', fill: false, points: 500, f: x => count && inside(x, read) ? 0.9 * smooth[Math.round(phase(x, ...read) * 200)].re / peak : 0 }
                 ]
             });
-            const got = count ? kspace().slice(line * n, i + 1) : [], xs = Array.from({ length: 201 }, (_, j) => -n / 2 + j / 200 * (n - 1)), smooth = signalLine(n, line);
-            const scale = memo('scale', `${S.object}/${n}/${line}/${S.sigma}/${S.nex}/${S.seed}`, () => 1.1 * Math.max(0.05 * full, ...smooth.map(q => Math.hypot(q.re, q.im)), ...kspace().slice(line * n, line * n + n).map(q => Math.hypot(q.re, q.im))));
+            const got = count ? samples.slice(line * n, i + 1) : [], xs = Array.from({ length: 201 }, (_, j) => -n / 2 + j / 200 * (n - 1));
+            const height = 110 * Math.max(...smooth.map(q => Math.hypot(q.re, q.im))) / full, lim = [10, 20, 50].find(v => v >= height) || 120;
             Plot.draw(l.canvas.line, {
-                x: { min: -n / 2, max: n / 2 - 1, label: 'kx (= time during the readout)', short: 'kx' }, y: { min: -100 * scale / full, max: 100 * scale / full, label: 'Signal (%)' },
+                x: { min: -n / 2, max: n / 2 - 1, label: 'kx (= time during the readout)', short: 'kx' }, y: { min: -lim, max: lim, label: 'Signal (%)', ticks: lim > 100 ? [-100, 0, 100] : [-lim, 0, lim] },
                 series: [
                     { name: 'Imaginary part', color: C.violet, width: 1.3, alpha: 0.7, xs, ys: smooth.map(q => 100 * q.im / full) },
                     { name: 'Real part', color: '#ffffff', width: 2, alpha: 0.7, xs, ys: smooth.map(q => 100 * q.re / full) },
@@ -552,7 +571,7 @@ const steps = [
             if (!count) return ['<strong>Before the scan</strong> k-space is empty. Every arrow is one voxel that contains tissue.', where];
             if (count < n) return [say`<strong>First line, sample ${count}.</strong> Gy and Gx have turned the arrows to this pattern. The coil adds them up, and the sum goes into one cell.`, where];
             if (count === n) return ['<strong>First line complete.</strong> The magnetization is excited again, and Gy gets its next strength.', where];
-            if (count < n * n) return [Math.abs(ky) < n / 8 ? '<strong>Near the centre.</strong> The arrows differ only little, so they add up to a large signal.' : '<strong>Line by line.</strong> Each repetition brings a new strength of Gy and fills one more line.', where];
+            if (count < n * n) return [Math.abs(ky) < n / 8 && S.object !== 'point' ? '<strong>Central lines.</strong> The closer to the centre of k-space, the less the arrows differ. At the centre they all point the same way, and the sum is largest.' : '<strong>Line by line.</strong> Each repetition brings a new strength of Gy and fills one more line.', where];
             return [say`<strong>k-space is full:</strong> ${n} repetitions with ${n} samples each. It does not look like the object, but it contains everything needed for the image.`, where];
         }
     },
@@ -571,7 +590,7 @@ const steps = [
             NOISE, NEX,
             { type: 'readout', html: () => { const snr = snrOf(); return snr === Infinity ? 'No noise: the image is exact' : say`Expected SNR of the finished image: <strong>${snr.toFixed(0)}</strong>`; } }
         ],
-        advanced: [OBJECT, GRID, { type: 'presets', label: 'Order of adding', items: [{ label: 'centre first', set: { order: 'centre' } }, { label: 'line by line', set: { order: 'scan' } }] }, NEW_NOISE],
+        advanced: [OBJECT, GRID, { type: 'presets', id: 'order', label: 'Order of adding', items: [{ label: 'centre first', set: { order: 'centre' } }, { label: 'line by line', set: { order: 'scan' } }] }, NEW_NOISE],
         explain: `
             <p><b>In a formula.</b> ρ(x, y) = (1/N²) · Σ S(kx, ky) · e<sup>+i2π(kx·x + ky·y)</sup>. Each term is one stripe pattern.</p>
             <p><b>Coarse and fine.</b> Points near the centre of k-space are coarse stripes: they give shape and contrast. Points far out are fine stripes: they give edges and detail.</p>
@@ -586,10 +605,10 @@ const steps = [
             const n = S.n, all = n * n, count = u === 0 ? 0 : u >= 1 ? all : clamp(Math.round(40 * u + (all - 40) * Math.max(0, (u - 0.1) / 0.9) ** 2.2), 1, all);
             const order = addOrder(), samples = kspace(), used = memo('used', `${n}/${S.order}`, () => { const rank = []; order.forEach((i, r) => { rank[i] = r; }); return rank; });
             const last = order[Math.max(0, count - 1)], s = samples[last], image = sumPatterns(count), rho = density(n), noisy = S.sigma > 0;
-            drawKSpace(l.canvas.k, i => used[i] < count ? 1 : 0.3, count ? last : -1);
+            drawKSpace(l.canvas.k, samples, i => used[i] < count ? 1 : 0.3, count ? last : -1);
             const M = 96, arg = Math.atan2(s.im, s.re), pattern = memo('pattern', `${s.kx},${s.ky},${arg},${count > 0}`, () => Float64Array.from({ length: M * M }, (_, i) => count ? Math.cos(voxelPhase(s.kx, s.ky, i, M) + arg) : 0));
             drawImage(l.canvas.pattern, pattern, M, -1, 1);
-            const im = drawImage(l.canvas.image, image, n, noisy ? -0.3 : 0, noisy ? 1.2 : 1), row = memo('row', `${S.object}/${n}`, () => busiestRow(rho, n));
+            const im = drawImage(l.canvas.image, image, n, 0, 1.2), row = memo('row', `${S.object}/${n}`, () => busiestRow(rho, n));
             im.ctx.strokeStyle = C.yellow; im.ctx.lineWidth = 1.5; im.ctx.strokeRect(im.x, im.y + row * im.size / n, im.size, im.size / n);
             const stairs = f => ({ xs: Array.from({ length: 2 * n }, (_, i) => (i + 1) >> 1), ys: Array.from({ length: 2 * n }, (_, i) => f[row * n + (i >> 1)]) });
             Plot.draw(l.canvas.row, {
@@ -601,9 +620,12 @@ const steps = [
             });
             const where = count ? `kx ${num(s.kx)}, ky ${num(s.ky)}` : '';
             if (!count) return ['<strong>k-space is full, the image is still empty.</strong> Now each sample is turned back into its stripe pattern.', where];
-            if (count === all) return [noisy ? '<strong>Image complete.</strong> The noise of all samples is spread evenly over the picture, so the air is no longer black.' : '<strong>Image complete.</strong> Without noise the sum is exactly the object.', where];
-            if (S.order === 'scan') return [Math.abs(s.ky) > n / 8 ? '<strong>Outer lines first.</strong> They hold only fine horizontal stripes, so at first only horizontal edges appear.' : '<strong>Now the central lines.</strong> They bring the large areas and the contrast.', where];
+            if (count === all) return [noisy ? '<strong>Image complete.</strong> The noise of all samples is spread evenly over the whole picture, over tissue and air alike.' : '<strong>Image complete.</strong> Without noise the sum is exactly the object.', where];
+            if (S.order === 'scan') return [s.ky < -n / 8 ? '<strong>Outer lines first.</strong> They hold only fine horizontal stripes, so at first only horizontal edges appear.'
+                : s.ky <= n / 8 ? '<strong>Now the central lines.</strong> They bring the large areas and the contrast.'
+                : '<strong>The outer lines on the other side.</strong> The shape is already there. These lines only sharpen the horizontal edges.', where];
             if (count === 1) return ['<strong>The centre of k-space</strong> has no stripes at all: it is the average brightness.', where];
+            if (count < 13) return [say`<strong>Coarse stripes first.</strong> ${count} of ${all} patterns added: so far only broad bright and dark areas.`, where];       // up to 2 stripes across the image
             if (Math.hypot(s.kx, s.ky) < 0.3 * n) return [say`<strong>Coarse stripes first.</strong> After ${count} of ${all} patterns the shape is already there, but blurred.`, where];
             return ['<strong>Fine stripes.</strong> They sharpen the edges.', where];
         }
@@ -619,7 +641,23 @@ function scanCount(u) {
     return 2 * n + Math.ceil((n * n - 2 * n) * (u - 0.45) / 0.55);
 }
 
+/** Signal of one readout, drawn as a smooth curve */
 const signalLine = (n, line) => memo('line', `${S.object}/${n}/${line}`, () => Array.from({ length: 201 }, (_, j) => signal(-n / 2 + j / 200 * (n - 1), line - n / 2, n)));
+
+/** How much the sum of the arrows can be enlarged so that it stays in the picture during the whole readout */
+const sumZoom = (n, line) => memo('zoom', `${S.object}/${n}/${line}`, () => {
+    const rho = density(n), full = total(n);
+    let reach = 0;
+    for (let c = 0; c < n; c++) {
+        let re = 0, im = 0;
+        for (let v = 0; v < n * n; v++) if (rho[v]) {
+            const p = voxelPhase(c - n / 2, line - n / 2, v, n);
+            re += rho[v] * Math.cos(p); im += rho[v] * Math.sin(p);
+            reach = Math.max(reach, Math.hypot(re, im) / full);
+        }
+    }
+    return [10, 5, 2].find(z => z * reach <= 1.05) || 1;
+});
 
 /** Mean object signal over the noise of the finished image */
 function snrOf() {
@@ -640,22 +678,20 @@ function busiestRow(rho, n) {
 
 // ===================== Pictures =====================
 
-/** Step 1: a patient lying along z, with one arrow per position; tipping(z) = 0 upright … 1 tipped by 90° */
-function drawPatient(ctx, X, left, width, top, bottom, tipping) {
+/** Step 1: a patient lying along z, with one arrow per position; tipping(z) = 0 upright … 1 tipped by 90°.
+ *  The arrow nearest to the centre zc of the slice shows the tipping there, so even a very thin slice tips one arrow. */
+function drawPatient(ctx, X, left, zc, top, bottom, tipping) {
     const mid = (top + bottom) / 2, half = Math.min(26, (bottom - top) / 2), a = X(-Z), b = X(Z);
     ctx.fillStyle = 'rgba(163, 177, 198, 0.10)'; ctx.strokeStyle = C.axis; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(a, mid - half, b - a, 2 * half, half); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(a + half, mid, half, Math.PI / 2, 1.5 * Math.PI); ctx.arc(b - half, mid, half, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted; ctx.textAlign = 'right';
     ctx.fillText(say('Protons'), left - 6, mid);
-    const n = Math.max(15, Math.min(61, Math.floor((b - a) / 13))), step = 2 * Z / n;
+    const n = 2 * clamp(Math.floor((b - a) / 26), 7, 30) + 1, step = 2 * Z / n, nearest = Math.floor((zc + Z) / step);       // odd: one arrow stands at z = 0
     for (let i = 0; i < n; i++) {
-        const z = -Z + (i + 0.5) * step;
-        let sum = 0;
-        for (let j = 0; j < 6; j++) sum += tipping(z + ((j + 0.5) / 6 - 0.5) * step) / 6;
-        const angle = clamp(sum) * Math.PI / 2, x = X(z), len = half * 1.25;
+        const z = -Z + (i + 0.5) * step, tip = clamp(tipping(i === nearest ? zc : z)), angle = tip * Math.PI / 2, x = X(z), len = half * 1.25;
         const dx = Math.sin(angle) * Math.min(len, (b - a) / n * 0.95), dy = Math.cos(angle) * len;      // tipped toward the viewer: seen shortened
         if (x < a + half * 0.5 || x > b - half * 0.5) continue;
-        Plot.arrow(ctx, x - dx / 2, mid + dy / 2, x + dx / 2, mid - dy / 2, sum > 0.15 ? C.green : C.muted, sum > 0.15 ? 3 : 1.5);
+        Plot.arrow(ctx, x - dx / 2, mid + dy / 2, x + dx / 2, mid - dy / 2, tip > 0.15 ? C.green : C.muted, tip > 0.15 ? 3 : 1.5);
     }
 }
 

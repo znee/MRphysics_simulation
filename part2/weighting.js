@@ -55,7 +55,7 @@ const steps = [
     {
         id: 'image', nav: 'Brightness',
         question: 'What decides how bright a tissue is?',
-        lead: 'A 90° pulse uses up the M along B₀, and it grows back with T1. TR is the time it gets before the next pulse. TE is the time the signal fades with T2 before it is read. Tissues differ in both.',
+        lead: 'A 90° pulse uses up the M along B₀, and it grows back with T1. TR is the time it gets before the next pulse. TE is the time from the pulse until the signal is read; meanwhile the signal fades with T2. Tissues differ in T1 and T2.',
         predict: {
             q: 'CSF recovers slowly (long T1) and fades slowly (long T2). How does it look with a long TR and a long TE?',
             options: ['Dark', 'Bright', 'The same as white matter'],
@@ -82,8 +82,9 @@ const steps = [
         explain: `
             <p><b>Short TR</b> keeps slow tissues from recovering, so T1 differences show: CSF is dark. <b>Long TE</b> lets fast-decaying tissues fade, so T2 differences show: CSF is bright.</p>
             <p><b>Long TR with short TE</b> removes most of both, leaving proton density.</p>
-            <p>The brain is computed from S = PD · (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup> with T1/T2 of 600/80 ms for white matter and 4500/2200 ms for CSF (1.5 T).</p>`,
-        views: [{ id: 'brain', title: 'Spin-echo image' }, { id: 'rec', title: '1. Between pulses: T1 recovery' }, { id: 'dec', title: '2. After the pulse: T2 decay' }],
+            <p>The brain is computed from S = PD · (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup> with PD, T1 and T2 of 0.7, 600 ms and 80 ms for white matter and 1.0, 4500 ms and 2200 ms for CSF (1.5 T). Because of its lower PD, the recovery curve of white matter levels off at 0.7.</p>
+            <p><b>About the picture.</b> The image is always scaled so that the brightest tissue is white. Compare the tissues within one image; the numbers and curves show the true signal.</p>`,
+        views: [{ id: 'brain', title: 'Spin-echo image', sub: 'scaled to the brightest tissue', cls: 'wide' }, { id: 'rec', title: '1. Between pulses: T1 recovery' }, { id: 'dec', title: '2. After the pulse: T2 decay' }],
         plots: [],
         setup: l => Brain.load().then(() => { if (l.step.id === 'image') l.redraw(); }),
         draw(u, l) {
@@ -110,7 +111,8 @@ const steps = [
             const a = sig(wm)(te), b = sig(csf)(te);
             const got = tissue => pct(1 - Math.exp(-tr / tissue.T1));
             if (b > a * 1.15) return say`<strong>CSF is brighter than white matter.</strong> CSF has recovered to ${got(csf)} within TR and hardly fades until TE, while white matter fades fast.`;
-            if (a > b * 1.15) return say`<strong>White matter is brighter than CSF.</strong> Within TR white matter has recovered to ${got(wm)}, but CSF only to ${got(csf)}.`;
+            if (a > b * 1.15) return say`<strong>White matter is brighter than CSF.</strong> Within TR white matter has recovered to ${got(wm)} of its own maximum, but CSF only to ${got(csf)}.`;
+            if (tr >= 4000) return say`<strong>Mostly proton density.</strong> A long TR and a short TE leave little T1 or T2 contrast, so the tissues look alike. CSF has the most protons but has recovered only to ${got(csf)}, so it does not stand out.`;
             return '<strong>Little contrast between CSF and white matter</strong> at this TR and TE: the T1 and T2 effects roughly cancel.';
         }
     },
@@ -146,8 +148,10 @@ const steps = [
         draw(u, l) {
             const n = pulsesNeeded(), { seq, faSS, trSS, T1ss, T2ss } = S;
             const pulses = steadyState(seq, faSS, trSS, T1ss, T2ss, n);
-            // The first pulses play slowly, later ones ever faster
-            const pos = u >= 1 ? n - 1e-6 : n * (Math.exp(4 * u) - 1) / (Math.exp(4) - 1);
+            // The first pulses play slowly, later ones ever faster; the last three play in slow motion, with M enlarged
+            const pos = u >= 1 ? n - 1e-6 : u < 0.75 ? (n - 3) * (Math.exp(4 * u / 0.75) - 1) / (Math.exp(4) - 1) : n - 3 + 3 * (u - 0.75) / 0.25;
+            const rest = Math.max(...pulses.slice(-2).map(q => Math.hypot(q.before.y, q.before.z)));
+            const zoom = lerp(1, clamp(Math.floor(0.8 / rest), 1, 50), phase(u, 0.7, 0.75));
             const i = Math.min(n - 1, Math.floor(pos)), f = pos - i, p = pulses[i], sign = seq === 'bssfp' && i % 2 ? -1 : 1;
             let y, z;
             if (u === 0) { y = 0; z = 1; }
@@ -159,12 +163,15 @@ const steps = [
                 y = p.y * Math.exp(-q * trSS / T2ss) * (seq === 'spoiled' ? 1 - phase(q, 0.6, 1) : 1);
                 z = 1 + (p.z - 1) * Math.exp(-q * trSS / T1ss);
             }
-            view.draw({ M: [0, sign * y, z], B0: true, axes: 'rot', B1: u > 0 && f < 0.4 && i < 12 ? [0.6 * sign, 0, 0] : null });
+            view.draw({
+                M: [0, zoom * sign * y, zoom * z], sum: zoom > 1 ? say`M enlarged ×${Math.round(zoom)}` : '',
+                B0: true, axes: 'rot', B1: u > 0 && f < 0.4 && (i < 12 || u >= 0.75) ? [0.6 * sign, 0, 0] : null
+            });
             const shown = u === 0 ? 0 : i + 1;
             const max = 1.15 * Math.max(...pulses.map(q => q.y), steadySignal(seq, faSS, trSS, T1ss, T2ss));
             Plot.draw(l.canvas.train, {
                 x: { min: 1, max: n, label: 'Pulse number', short: 'Pulse', ticks: n < 30 ? [1, 5, 10, 15, 20, 25].filter(k => k <= n) : undefined }, y: { min: 0, max, label: 'Signal' },
-                series: [{ name: 'Signal', color: C.blue, width: 2.5, end: true, xs: pulses.slice(0, shown).map((_, k) => k + 1), ys: pulses.slice(0, shown).map(q => q.y) }],
+                series: [{ name: 'Signal', color: seq === 'spoiled' ? C.orange : C.aqua, width: 2.5, end: true, xs: pulses.slice(0, shown).map((_, k) => k + 1), ys: pulses.slice(0, shown).map(q => q.y) }],
                 hlines: [{ y: steadySignal(seq, faSS, trSS, T1ss, T2ss), label: 'Steady state' }]
             });
             const ernst = Math.acos(Math.exp(-trSS / T1ss)) / DEG;

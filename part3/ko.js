@@ -37,22 +37,22 @@ I18N.add({
         'RF pulse의 frequency',
     'Slice: <strong>{0}</strong> thick, centre at <strong>{1} mm</strong><br>Bandwidth of the pulse: <strong>{2} kHz</strong>':
         'Slice 두께 <strong>{0}</strong>, 중심 위치 <strong>{1} mm</strong><br>Pulse의 bandwidth: <strong>{2} kHz</strong>',
-    'Lobes of the pulse (time × bandwidth)':
-        'Pulse의 lobe 수 (time × bandwidth)',
+    'Time × bandwidth (more = more lobes)':
+        'Time × bandwidth (클수록 lobe가 많음)',
     '<b>Thickness.</b> Δz = BW / (γ̄·Gz). A thinner slice needs a stronger gradient or a longer pulse, because a longer pulse has a narrower bandwidth (BW).':
         '<b>두께.</b> Δz = BW / (γ̄·Gz). Slice를 얇게 하려면 gradient를 키우거나 pulse를 길게 해야 합니다. Pulse가 길수록 bandwidth(BW)가 좁아지기 때문입니다.',
     '<b>Position.</b> z = Δf / (γ̄·Gz). To move the slice, the scanner changes the frequency of the pulse. The patient and the table stay where they are.':
         '<b>위치.</b> z = Δf / (γ̄·Gz). Slice를 옮길 때 스캐너는 pulse의 frequency를 바꿉니다. 환자와 테이블은 움직이지 않습니다.',
-    '<b>Shape.</b> The slice profile is roughly the Fourier transform of the RF pulse. A sinc pulse gives an almost rectangular slice. More lobes give sharper edges, but the pulse needs more power or more time.':
-        '<b>모양.</b> Slice profile은 대략 RF pulse의 Fourier transform입니다. Sinc pulse를 쓰면 거의 직사각형에 가까운 slice가 됩니다. Lobe가 많을수록 가장자리가 선명해지지만, 그만큼 pulse의 세기나 시간이 더 필요합니다.',
+    '<b>Shape.</b> The slice profile is roughly the Fourier transform of the RF pulse. An endless sinc pulse would give a perfectly rectangular slice. A real pulse is cut short, so the edges are rounded. More lobes give sharper edges, but the pulse needs more power or more time.':
+        '<b>모양.</b> Slice profile은 대략 RF pulse의 Fourier transform입니다. 무한히 긴 sinc pulse라면 완전한 직사각형 slice가 됩니다. 실제 pulse는 짧게 잘려 있어 가장자리가 둥글어집니다. Lobe가 많을수록 가장자리가 선명해지지만, 그만큼 pulse의 세기나 시간이 더 필요합니다.',
     '<b>The second gradient lobe.</b> While the pulse is on, Gz also spreads the phase across the thickness of the slice. The short reversed lobe undoes this. Without it the slice would cancel its own signal.':
         '<b>두 번째 gradient lobe.</b> Pulse가 나가는 동안 Gz는 slice 두께 방향으로 phase도 벌려 놓습니다. 뒤따르는 짧은 반대 방향 lobe가 이것을 되돌립니다. 이 lobe가 없으면 slice 안의 signal이 서로 상쇄됩니다.',
-    '<b>Try this.</b> Double Gz, then halve the pulse length: the slice is back to where it was. Set the lobes to 2 and look at the edges of the profile.':
-        '<b>직접 해 보기.</b> Gz를 두 배로 키운 다음 pulse 길이를 절반으로 줄여 보세요. Slice가 처음 두께로 돌아옵니다. Lobe 수를 2로 낮추고 profile의 가장자리도 살펴보세요.',
+    '<b>Try this.</b> Double Gz, then halve the pulse length: the slice is back to where it was. Under More controls set time × bandwidth to 2 and look at the edges of the profile.':
+        '<b>직접 해 보기.</b> Gz를 두 배로 키운 다음 pulse 길이를 절반으로 줄여 보세요. Slice가 처음 두께로 돌아옵니다. 추가 설정에서 time × bandwidth를 2로 낮추고 profile의 가장자리도 살펴보세요.',
     'The frequencies are shown as differences from f₀ (63.9 MHz at 1.5 T). The picture shows how far the protons tip, not the phase. Based on: J Magn Reson Imaging 35:1038-1054 (2012).':
         'Frequency는 f₀(1.5 T에서 63.9 MHz)와의 차이로 표시했습니다. 그림은 proton이 얼마나 누웠는지만 보여 주고 phase는 나타내지 않습니다. 참고 문헌: J Magn Reson Imaging 35:1038-1054 (2012).',
     'Frequency along the patient':
-        '환자의 위치에 따른 frequency',
+        'z 위치에 따른 frequency',
     'Fourier transform of the pulse':
         'pulse의 Fourier transform',
     'RF pulse: {0} kHz wide':
@@ -69,16 +69,18 @@ I18N.add({
         '거리 (mm)',
     'Tipping':
         '누운 정도',
-    '<strong>No gradient yet.</strong> The line is flat: all protons precess at the same frequency. A pulse now would tip the whole patient.':
-        '<strong>아직 gradient가 없습니다.</strong> 직선이 수평이므로 모든 proton이 같은 frequency로 precession합니다. 지금 pulse를 쏘면 환자 전체의 proton이 눕습니다.',
+    '<strong>No gradient yet.</strong> The line is flat: all protons precess at the same frequency. A pulse at f₀ would now tip the whole patient.':
+        '<strong>아직 gradient가 없습니다.</strong> 직선이 수평이므로 모든 proton이 같은 frequency로 precession합니다. 지금 f₀의 pulse를 쏘면 환자 전체의 proton이 눕습니다.',
     '<strong>Gradient on.</strong> The field now rises evenly along the patient, and so does the precession frequency.':
-        '<strong>Gradient 켜짐.</strong> 이제 환자의 길이 방향으로 자기장이 일정하게 커지고, precession frequency도 함께 커집니다.',
+        '<strong>Gradient 켜짐.</strong> 이제 환자의 한쪽 끝에서 반대쪽 끝으로 갈수록 자기장이 일정하게 세지고, precession frequency도 그만큼 높아집니다.',
     '<strong>The slice lies outside this view.</strong> No position shown here has the frequency of the pulse.':
         '<strong>Slice가 화면 밖에 있습니다.</strong> 여기 보이는 위치 중에는 pulse와 frequency가 맞는 곳이 없습니다.',
     '<strong>RF pulse.</strong> Only where the line crosses the orange band do the frequencies match. There the protons tip, everywhere else they stay upright.':
         '<strong>RF pulse.</strong> 직선이 주황색 띠와 만나는 곳에서만 frequency가 맞습니다. 그곳의 proton만 눕고, 나머지는 그대로 서 있습니다.',
-    '<strong>One slice of {0} is excited.</strong> Its thickness is the bandwidth divided by the slope of the line. Only this slice can now give a signal.':
-        '<strong>{0} 두께의 slice 하나가 excitation되었습니다.</strong> 두께는 bandwidth를 직선의 기울기로 나눈 값입니다. 이제 이 slice에서만 signal이 나옵니다.',
+    '<strong>Gz is reversed for a moment.</strong> This brings the protons of the slice back in step. The line above still shows the slope during the pulse.':
+        '<strong>Gz를 잠깐 반대로 겁니다.</strong> Slice 안에서 어긋난 proton의 phase가 다시 맞춰집니다. 위의 직선은 pulse 동안의 기울기를 그대로 보여 줍니다.',
+    '<strong>One slice of {0} is excited.</strong> Its thickness is the bandwidth divided by the slope of the line during the pulse. Only this slice can now give a signal.':
+        '<strong>{0} 두께의 slice 하나가 excitation되었습니다.</strong> 두께는 bandwidth를 pulse 동안의 직선 기울기로 나눈 값입니다. 이제 이 slice에서만 signal이 나옵니다.',
 
     // Step 2: frequency encoding
     'How does one signal tell left from right?':
@@ -94,7 +96,7 @@ I18N.add({
     'A random pattern':
         '무작위 패턴',
     'With the gradient on, frequency means position. The spectrum is a picture of the object along x.':
-        'Gradient가 켜져 있으면 frequency가 곧 위치입니다. Spectrum은 물체를 x 방향으로 펼친 그림이 됩니다.',
+        'Gradient가 켜져 있으면 frequency가 곧 위치입니다. 그래서 spectrum을 보면 물체가 x축의 어디에 얼마나 있는지 알 수 있습니다.',
     'Read the signal':
         'Signal 읽기',
     'Object':
@@ -109,8 +111,8 @@ I18N.add({
         'FOV보다 넓은 물체',
     'Field of view: <strong>{0}</strong> · pixel: <strong>{1}</strong><br>Readout: <strong>{2} ms</strong>':
         'FOV: <strong>{0}</strong> · pixel: <strong>{1}</strong><br>Readout: <strong>{2} ms</strong>',
-    'Keep the field of view (the scanner adjusts Gx)':
-        'FOV 고정 (스캐너가 Gx를 조절)',
+    'Keep the field of view (Gx and bandwidth change together)':
+        'FOV 고정 (Gx와 bandwidth가 함께 변함)',
     'Number of samples':
         'Sample 수',
     'off':
@@ -127,16 +129,16 @@ I18N.add({
         '<b>Frequency가 곧 위치입니다.</b> f = γ̄·Gx·x. Fourier transform은 frequency 목록을 다시 위치 목록으로 바꿉니다.',
     '<b>Why the echo is in the middle.</b> A short reversed gradient first spreads the arrows. The readout gradient then brings them back together and spreads them again. This is the gradient echo of Part 1.':
         '<b>Echo가 가운데에 생기는 이유.</b> 먼저 짧은 반대 방향 gradient가 화살표를 벌려 놓습니다. 이어서 readout gradient가 화살표를 다시 모았다가 또 벌립니다. Part 1에서 본 gradient echo입니다.',
-    '<b>Field of view.</b> FOV = BW / (γ̄·Gx). Tissue outside it has frequencies beyond the receiver bandwidth and wraps to the other side. Choose <b>Wider than the FOV</b> to see this, then lower Gx.':
-        '<b>FOV.</b> FOV = BW / (γ̄·Gx). FOV 밖에 있는 조직의 frequency는 receiver bandwidth를 벗어나 반대편에 나타납니다. <b>FOV보다 넓은 물체</b>를 골라 확인한 다음 Gx를 낮춰 보세요.',
+    '<b>Field of view.</b> FOV = BW / (γ̄·Gx). Tissue outside it has frequencies beyond the receiver bandwidth and wraps to the other side. Choose <b>Wider than the FOV</b> to see this, then lower Gx. This receiver has no filter. A real scanner samples faster along the readout and filters out what lies outside, so there the image is only cut off. In practice wrap-around appears along the phase-encoding direction (4.1).':
+        '<b>FOV.</b> FOV = BW / (γ̄·Gx). FOV 밖에 있는 조직의 frequency는 receiver bandwidth를 벗어나 반대편에 나타납니다. <b>FOV보다 넓은 물체</b>를 골라 확인한 다음 Gx를 낮춰 보세요. 여기서는 receiver에 filter가 없다고 가정했습니다. 실제 스캐너는 readout 방향으로 더 빨리 sampling하고 FOV 밖의 signal을 filter로 걸러 내므로, 이 방향에서는 영상이 잘릴 뿐입니다. 실제 검사에서 wrap-around는 phase encoding 방향으로 나타납니다(4.1).',
     '<b>Pixel size.</b> Δx = FOV / N. More samples mean a longer readout and finer detail.':
         '<b>Pixel 크기.</b> Δx = FOV / N. Sample이 많아지면 readout이 길어지고 더 작은 구조가 보입니다.',
     '<b>A common misconception:</b> more bandwidth gives more resolution. It does not. At the same FOV and matrix it shortens the readout, so there is less time to average the noise (SNR falls with √BW). In return, chemical shift and distortion get smaller.':
         '<b>흔한 오해:</b> Bandwidth를 넓히면 resolution이 좋아진다. 그렇지 않습니다. FOV와 matrix가 같으면 readout이 짧아질 뿐입니다. Noise를 평균할 시간이 줄어 SNR은 √BW에 반비례해 낮아집니다. 대신 chemical shift와 distortion은 작아집니다.',
     '<b>Try this.</b> Turn the noise on, tick <b>Keep the field of view</b> and lower the bandwidth: the noise floor drops.':
         '<b>직접 해 보기.</b> Noise를 켜고 <b>FOV 고정</b>을 선택한 다음 bandwidth를 낮춰 보세요. 바닥에 깔린 noise가 줄어듭니다.',
-    'The receiver has two channels, which look at the white arrow from two sides: the real part shows how far it points up, the imaginary part how far it points sideways. Relaxation is left out here.':
-        'Receiver에는 흰색 화살표를 서로 다른 두 방향에서 보는 channel이 두 개 있습니다. Real part는 화살표가 위로 향한 정도, imaginary part는 옆으로 향한 정도입니다. 여기서는 relaxation을 생략했습니다.',
+    'As in Part 1, the arrows are drawn in the rotating frame. The receiver has two channels, which look at the white arrow from two sides: the real part shows how far it points up, the imaginary part how far it points sideways. Relaxation is left out here.':
+        '화살표는 Part 1처럼 rotating frame에서 본 모습입니다. Receiver에는 흰색 화살표를 서로 다른 두 방향에서 보는 channel이 두 개 있습니다. Real part는 화살표가 위로 향한 정도, imaginary part는 옆으로 향한 정도입니다. 여기서는 relaxation을 생략했습니다.',
     'The object while the gradient is on':
         'Gradient가 켜진 동안의 물체',
     'What the coil receives':
@@ -148,7 +150,7 @@ I18N.add({
     'Its Fourier transform':
         'Signal의 Fourier transform',
     '= the object along x':
-        '= x 방향으로 본 물체',
+        '= x 위치별 proton 양',
     'slower':
         '느림',
     'faster':
@@ -162,23 +164,23 @@ I18N.add({
     'Position x (mm), {0} Hz per mm':
         '위치 x (mm), 1 mm당 {0} Hz',
     'Amount':
-        '양',
+        'Proton 양',
     'Calculated from the samples':
         'sample로 계산한 값',
     'True object':
         '실제 물체',
-    '<strong>Ready to read.</strong> A short reversed gradient has already spread the arrows, so they nearly cancel.':
-        '<strong>읽을 준비가 되었습니다.</strong> 짧은 반대 방향 gradient가 이미 화살표를 벌려 놓아 화살표가 거의 상쇄됩니다.',
-    '<strong>The gradient is on.</strong> Arrows on the right turn clockwise faster than average, arrows on the left fall behind. They are coming back together.':
-        '<strong>Gradient 켜짐.</strong> 오른쪽 화살표는 평균보다 빠르게 시계 방향으로 돌고, 왼쪽 화살표는 뒤처집니다. 벌어졌던 화살표가 다시 모이는 중입니다.',
+    '<strong>Ready to read.</strong> A short reversed gradient has already spread the arrows. The readout gradient will now bring them back together.':
+        '<strong>읽을 준비가 되었습니다.</strong> 짧은 반대 방향 gradient가 이미 화살표를 벌려 놓았습니다. 이제 readout gradient가 화살표를 다시 모읍니다.',
+    '<strong>The gradient is on.</strong> The faster arrows on the right turn clockwise, the slower ones on the left turn the other way. They are coming back together.':
+        '<strong>Gradient 켜짐.</strong> 빠른 오른쪽 화살표는 시계 방향으로, 느린 왼쪽 화살표는 반시계 방향으로 돕니다. 벌어졌던 화살표가 다시 모이는 중입니다.',
     '<strong>Echo.</strong> For a moment all arrows point the same way and the signal is largest.':
         '<strong>Echo.</strong> 이 순간 모든 화살표가 같은 방향을 가리켜 signal이 가장 큽니다.',
-    '<strong>Spreading again.</strong> Every new sample sharpens the picture on the lower right.':
-        '<strong>다시 벌어지는 중.</strong> Sample이 하나씩 늘 때마다 오른쪽 아래 그림이 선명해집니다.',
-    '<strong>Wrap-around.</strong> Tissue outside the field of view has frequencies that the receiver cannot tell apart, so it appears on the opposite side.':
-        '<strong>Wrap-around.</strong> FOV 밖에 있는 조직의 frequency는 receiver가 FOV 안의 frequency와 구별하지 못합니다. 그래서 반대편에 나타납니다.',
-    '<strong>Done.</strong> Each tube appears at its own frequency, and therefore at its own position. One readout gives one line of an image.':
-        '<strong>완료.</strong> 튜브마다 자기 frequency에, 곧 자기 위치에 나타납니다. Readout 한 번으로 x 방향의 정보 한 줄을 얻었습니다.',
+    '<strong>Spreading again.</strong> Every new sample makes the Fourier transform sharper.':
+        '<strong>다시 벌어지는 중.</strong> Sample이 하나씩 늘 때마다 Fourier transform이 선명해집니다.',
+    '<strong>Wrap-around.</strong> Tissue outside the field of view appears on the opposite side. Real scanners filter it out in this direction (see Explain more).':
+        '<strong>Wrap-around.</strong> FOV 밖의 조직이 반대편에 나타납니다. 실제 스캐너는 이 방향의 signal을 filter로 걸러 냅니다(자세히 보기 참고).',
+    '<strong>Done.</strong> The spectrum shows how much of the object lies at each position x. Everything above and below is added together; the next step separates it.':
+        '<strong>완료.</strong> Spectrum은 물체가 x축의 어디에 얼마나 있는지 보여 줍니다. 위아래는 아직 합쳐져 있고, 다음 단계에서 나눕니다.',
 
     // Step 3: phase encoding
     'And up and down? Frequency is already taken.':
@@ -210,7 +212,7 @@ I18N.add({
     '<b>What this means for the scan time.</b> Every phase-encoding step costs one TR. More samples along the readout are almost free. This is why the phase direction is usually the shorter one, and why motion shows up as ghosts along it.':
         '<b>Scan time에 미치는 영향.</b> Phase encoding 단계가 하나 늘 때마다 TR이 한 번 더 필요합니다. 반면 readout 방향의 sample은 늘려도 시간이 거의 늘지 않습니다. 그래서 phase encoding 방향은 보통 몸의 짧은 쪽으로 잡습니다. 움직임이 이 방향으로 ghost를 만드는 것도 같은 이유입니다.',
     '<b>Moons.</b> A full moon points the same way as at the start, a new moon points the opposite way. The bright and dark stripes are the pattern that this k-space point measures.':
-        '<b>달 모양.</b> 보름달은 처음과 같은 방향, 그믐달은 반대 방향을 가리킨다는 뜻입니다. 밝고 어두운 줄무늬가 바로 이 k-space 점이 측정하는 패턴입니다.',
+        '<b>달 모양.</b> 보름달은 처음과 같은 방향, 완전히 어두운 달은 반대 방향을 가리킨다는 뜻입니다. 밝고 어두운 줄무늬가 바로 이 k-space 점이 측정하는 패턴입니다.',
     '<b>About the picture.</b> In a real sequence Gy and the first part of Gx are played at the same time. Here they follow each other, so that you can see each effect alone. The rephasing lobe of Gz is left out.':
         '<b>그림에 대하여.</b> 실제 sequence에서는 Gy와 Gx의 첫 부분을 동시에 켭니다. 여기서는 각각의 효과를 따로 볼 수 있도록 차례로 켰습니다. Gz의 rephasing lobe는 생략했습니다.',
     'Phase of every voxel':
@@ -232,13 +234,17 @@ I18N.add({
     '<strong>Step 0:</strong> Gy stays off, so no row gets a head start.':
         '<strong>0번 단계:</strong> Gy를 켜지 않으므로 앞서가는 줄이 없습니다.',
     '<strong>Gy is on.</strong> The upper rows run faster, the lower rows slower. Stripes appear, one above the other.':
-        '<strong>Gy 켜짐.</strong> 위쪽 줄은 빠르게, 아래쪽 줄은 느리게 돕니다. 가로 줄무늬가 위아래로 차례차례 생깁니다.',
+        '<strong>Gy 켜짐.</strong> 위쪽 줄은 빠르게, 아래쪽 줄은 느리게 돕니다. 가로 줄무늬가 위아래로 층층이 나타납니다.',
     '<strong>Gy is on, reversed.</strong> Now the lower rows run faster and the upper rows slower. Stripes appear, one above the other.':
-        '<strong>Gy가 반대 방향으로 켜짐.</strong> 이번에는 아래쪽 줄이 빠르고 위쪽 줄이 느립니다. 가로 줄무늬가 위아래로 차례차례 생깁니다.',
+        '<strong>Gy가 반대 방향으로 켜짐.</strong> 이번에는 아래쪽 줄이 빠르고 위쪽 줄이 느립니다. 가로 줄무늬가 위아래로 층층이 나타납니다.',
     '<strong>Nothing has changed.</strong> All rows are still in step.':
         '<strong>달라진 것이 없습니다.</strong> 모든 줄의 phase가 여전히 맞습니다.',
     '<strong>Gy is off.</strong> All rows run equally fast again, but the stripes stay. This is the phase encoding.':
         '<strong>Gy 꺼짐.</strong> 모든 줄이 다시 같은 속도로 돌지만 줄무늬는 남아 있습니다. 이것이 phase encoding입니다.',
+    '<strong>Gy is off, the pattern stays.</strong> Neighbouring rows are half a turn apart: moons lit from the left and from the right alternate. This is the finest pattern.':
+        '<strong>Gy 꺼짐, 패턴은 그대로.</strong> 이웃한 줄의 phase가 정확히 반 바퀴씩 달라, 왼쪽이 밝은 반달과 오른쪽이 밝은 반달이 번갈아 나타납니다. 가장 촘촘한 줄무늬입니다.',
+    '<strong>Gx, reversed.</strong> It spreads the columns, to be ready for the readout. Upright stripes appear.':
+        '<strong>반대 방향 Gx.</strong> Readout을 준비하기 위해 좌우 방향으로 phase를 벌려 놓습니다. 세로 줄무늬가 나타납니다.',
     '<strong>Gx, reversed.</strong> It spreads the columns, to be ready for the readout. The stripes tilt.':
         '<strong>반대 방향 Gx.</strong> Readout을 준비하기 위해 좌우 방향으로 phase를 벌려 놓습니다. 줄무늬가 기울어집니다.',
     '<strong>Readout.</strong> Gx turns the columns at different speeds while the coil listens. The vertical phase stays the same all the time.':
@@ -281,14 +287,14 @@ I18N.add({
         'Sample당 receiver noise',
     '<b>Every sample contains every voxel.</b> A point of k-space is not a pixel. It says how well the object matches one stripe pattern.':
         '<b>모든 sample에는 모든 voxel이 들어 있습니다.</b> k-space의 점은 pixel이 아닙니다. 물체가 한 줄무늬 패턴과 얼마나 잘 맞는지를 나타냅니다.',
-    '<b>Why the centre is bright.</b> At kx = 0, ky = 0 no gradient has acted, so all arrows line up and the sum is largest. Farther out the arrows point in many directions and nearly cancel.':
-        '<b>중심이 밝은 이유.</b> kx = 0, ky = 0에서는 gradient의 효과가 없어 모든 화살표가 나란하고 합이 가장 큽니다. 중심에서 멀어질수록 화살표가 제각각의 방향을 향해 거의 상쇄됩니다.',
+    '<b>Why the centre is bright.</b> At kx = 0, ky = 0 the effects of the gradients cancel out (this is the echo), so all arrows line up and the sum is largest. Farther out the arrows point in many directions and nearly cancel.':
+        '<b>중심이 밝은 이유.</b> kx = 0, ky = 0에서는 gradient의 효과가 서로 상쇄되어(echo) 모든 화살표가 나란하고 합이 가장 큽니다. 중심에서 멀어질수록 화살표가 제각각의 방향을 향해 거의 상쇄됩니다.',
     '<b>Scan time</b> = TR × phase-encoding steps × averages. With a TR of 500 ms, 256 steps take about 2 minutes.':
         '<b>Scan time</b> = TR × phase encoding 단계 수 × average. TR이 500 ms이면 256단계에 약 2분이 걸립니다.',
     '<b>Try this.</b> Choose <b>Single voxel</b>: every point of k-space is equally bright, only the phase differs. A single point contains all stripe patterns.':
         '<b>직접 해 보기.</b> <b>Voxel 하나</b>를 골라 보세요. k-space의 모든 점이 똑같이 밝고 phase만 다릅니다. 점 하나에는 모든 줄무늬 패턴이 들어 있기 때문입니다.',
-    'The scan starts slowly and then speeds up. k-space is shown on a logarithmic scale. The noise is added at the receiver, once for each sample.':
-        '검사는 천천히 시작했다가 점점 빨라집니다. k-space는 로그 눈금으로 표시했습니다. Noise는 receiver에서 sample마다 한 번씩 더해집니다.',
+    'The scan starts slowly and then speeds up. k-space is shown on a logarithmic scale.':
+        '검사는 천천히 시작했다가 점점 빨라집니다. k-space는 로그 눈금으로 표시했습니다.',
     '1. Each voxel has its own phase':
         '1. Voxel마다 다른 phase',
     '2. The coil adds them up':
@@ -299,6 +305,10 @@ I18N.add({
         '줄마다 Gy가 바뀜',
     'Signal of this readout':
         '이번 readout의 signal',
+    'the scale changes from line to line':
+        '세로축 눈금은 줄마다 다름',
+    'Signal = {0}% (shown ×{1})':
+        'Signal = {0}% (×{1} 확대)',
     'All in step':
         '모두 나란함',
     'Time within one TR (schematic)':
@@ -311,8 +321,8 @@ I18N.add({
         '<strong>첫째 줄, sample {0}번.</strong> Gy와 Gx가 화살표를 이런 모양으로 돌려 놓았습니다. Coil이 모두 더하고, 그 합이 한 칸에 기록됩니다.',
     '<strong>First line complete.</strong> The magnetization is excited again, and Gy gets its next strength.':
         '<strong>첫째 줄 완성.</strong> 다시 excitation시키고 Gy를 다음 세기로 바꿉니다.',
-    '<strong>Near the centre.</strong> The arrows differ only little, so they add up to a large signal.':
-        '<strong>중심 근처.</strong> 화살표끼리 방향 차이가 작아 합한 signal이 큽니다.',
+    '<strong>Central lines.</strong> The closer to the centre of k-space, the less the arrows differ. At the centre they all point the same way, and the sum is largest.':
+        '<strong>중심의 줄.</strong> k-space 중심에 가까울수록 화살표끼리 방향 차이가 작습니다. 정중앙에서는 모두 같은 방향을 가리켜 합한 signal이 가장 큽니다.',
     '<strong>Line by line.</strong> Each repetition brings a new strength of Gy and fills one more line.':
         '<strong>한 줄씩.</strong> 반복할 때마다 Gy의 세기가 바뀌고 한 줄이 더 채워집니다.',
     '<strong>k-space is full:</strong> {0} repetitions with {1} samples each. It does not look like the object, but it contains everything needed for the image.':
@@ -375,16 +385,20 @@ I18N.add({
         '밝기',
     '<strong>k-space is full, the image is still empty.</strong> Now each sample is turned back into its stripe pattern.':
         '<strong>k-space는 다 찼지만 영상은 아직 비어 있습니다.</strong> 이제 sample을 하나씩 줄무늬 패턴으로 되돌립니다.',
-    '<strong>Image complete.</strong> The noise of all samples is spread evenly over the picture, so the air is no longer black.':
-        '<strong>영상 완성.</strong> 모든 sample의 noise가 영상 전체에 고르게 퍼져 공기도 더 이상 검지 않습니다.',
+    '<strong>Image complete.</strong> The noise of all samples is spread evenly over the whole picture, over tissue and air alike.':
+        '<strong>영상 완성.</strong> 모든 sample의 noise가 조직과 공기를 가리지 않고 영상 전체에 고르게 퍼집니다.',
     '<strong>Image complete.</strong> Without noise the sum is exactly the object.':
         '<strong>영상 완성.</strong> Noise가 없으면 합이 물체와 정확히 같습니다.',
     '<strong>Outer lines first.</strong> They hold only fine horizontal stripes, so at first only horizontal edges appear.':
         '<strong>바깥쪽 줄부터.</strong> 여기에는 촘촘한 가로 줄무늬만 들어 있어서 처음에는 가로 방향의 윤곽만 나타납니다.',
     '<strong>Now the central lines.</strong> They bring the large areas and the contrast.':
         '<strong>이제 중심의 줄.</strong> 넓은 영역과 contrast가 채워집니다.',
+    '<strong>The outer lines on the other side.</strong> The shape is already there. These lines only sharpen the horizontal edges.':
+        '<strong>반대쪽 바깥 줄.</strong> 모양은 이미 나타났습니다. 이 줄들은 가로 방향의 윤곽을 더 선명하게 할 뿐입니다.',
     '<strong>The centre of k-space</strong> has no stripes at all: it is the average brightness.':
         '<strong>k-space의 중심</strong>에는 줄무늬가 없습니다. 영상의 평균 밝기를 나타냅니다.',
+    '<strong>Coarse stripes first.</strong> {0} of {1} patterns added: so far only broad bright and dark areas.':
+        '<strong>굵은 줄무늬부터.</strong> 패턴 {1}개 중 {0}개를 더했습니다. 아직은 넓은 영역의 밝고 어두움만 보입니다.',
     '<strong>Coarse stripes first.</strong> After {0} of {1} patterns the shape is already there, but blurred.':
         '<strong>굵은 줄무늬부터.</strong> 패턴 {1}개 중 {0}개만 더해도 흐릿하지만 모양이 보입니다.',
     '<strong>Fine stripes.</strong> They sharpen the edges.':

@@ -7,7 +7,7 @@
  *   y: { min, max, label, ticks?, fmt?, hideTicks? },
  *   series: [{ name, color, xs, ys, width?, dash?, fill?, base?, dots?, stems?, legend?, end?, alpha? }],
  *   vlines: [{ x, label, color?, dash?, row? }], hlines: [{ y, label, color? }],
- *   points: [{ x, y, label, color, dy?, side? }], bands: [{ x0, x1, label, color }], rug: [x...],
+ *   points: [{ x, y, label, color, dy?, side? }], bands: [{ x0, x1, label, color }],
  *   hbands: [{ y0, y1, label, color }],
  *   endLabels: [{ y, text, color }] right of the plot (needs rightPad), legend: false to hide the legend,
  *   leftPad?, rightPad?, bottomPad? (free space under the x label), after(ctx, map): draw something on top
@@ -81,13 +81,16 @@ const Plot = (() => {
         const topLabels = (spec.vlines || []).some(v => v.label) || (spec.bands || []).some(b => b.label);
         const rowsUp = Math.max(0, ...(spec.vlines || []).map(v => v.row || 0));   // staggered labels
         const m = {
-            l: spec.leftPad || (spec.y.hideTicks ? 22 : 50), r: spec.rightPad || 14,
+            l: 0, r: spec.rightPad || 14,
             t: 6 + legendH + (topLabels ? fs + 8 : 4) + rowsUp * (fs + 3), b: (spec.x.label ? 38 : 22) + (spec.bottomPad || 0)
         };
-        const pw = w - m.l - m.r, ph = h - m.t - m.b;
-        if (pw < 20 || ph < 20) return;
         const { min: x0, max: x1, reverse } = spec.x;
         const { min: y0, max: y1 } = spec.y;
+        const ph = h - m.t - m.b, yFmt = spec.y.fmt || defaultFmt;
+        const yTicks = spec.y.ticks || niceTicks(y0, y1, Math.max(2, Math.min(6, Math.floor(ph / 42))));
+        m.l = spec.leftPad || (spec.y.hideTicks ? 22 : Math.max(50, 24 + Math.max(...yTicks.map(v => ctx.measureText(yFmt(v)).width))));
+        const pw = w - m.l - m.r;
+        if (pw < 20 || ph < 20) return;
         const X = v => m.l + (reverse ? (x1 - v) : (v - x0)) / (x1 - x0) * pw;
         const Y = v => m.t + (y1 - v) / (y1 - y0) * ph;
         canvas._map = { m, pw, ph, x0, x1, reverse, X, Y };
@@ -118,13 +121,13 @@ const Plot = (() => {
         (spec.hbands || []).forEach(b => {
             const top = Y(Math.min(y1, Math.max(b.y0, b.y1))), end = Y(Math.max(y0, Math.min(b.y0, b.y1)));
             if (end <= top) return;
-            ctx.globalAlpha = 0.3; ctx.fillStyle = b.color || C.yellow; ctx.fillRect(m.l, top, pw, Math.max(2, end - top)); ctx.globalAlpha = 1;
+            const tall = Math.max(6, end - top);        // a very narrow band stays visible
+            ctx.globalAlpha = 0.55; ctx.fillStyle = b.color || C.yellow; ctx.fillRect(m.l, (top + end - tall) / 2, pw, tall); ctx.globalAlpha = 1;
         });
 
         // Grid and ticks
         ctx.lineWidth = 1; ctx.strokeStyle = C.grid; ctx.fillStyle = C.muted;
-        const yFmt = spec.y.fmt || defaultFmt, xFmt = spec.x.fmt || defaultFmt;
-        const yTicks = spec.y.ticks || niceTicks(y0, y1, Math.max(2, Math.min(6, Math.floor(ph / 42))));
+        const xFmt = spec.x.fmt || defaultFmt;
         ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
         yTicks.forEach(v => {
             const y = Math.round(Y(v)) + 0.5;
@@ -148,11 +151,6 @@ const Plot = (() => {
             ctx.textBaseline = 'middle'; ctx.fillText(say(spec.y.label), 0, 0);
             ctx.restore();
         }
-
-        (spec.rug || []).forEach(v => {
-            ctx.strokeStyle = C.yellow; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.moveTo(X(v), m.t + ph); ctx.lineTo(X(v), m.t + ph - 7); ctx.stroke();
-        });
 
         ctx.save();
         ctx.beginPath(); ctx.rect(m.l - 1, m.t - 3, pw + 2, ph + 6); ctx.clip();
@@ -206,12 +204,13 @@ const Plot = (() => {
             ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
             if (p.label) {
                 const text = say(p.label);
-                ctx.fillStyle = C.ink; ctx.textBaseline = 'middle';
+                ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
                 const tw = ctx.measureText(text).width, x = X(p.x);
                 const hit = all.some(q => X(q.x) > x && X(q.x) < x + 14 + tw && Math.abs(Y(q.y) - Y(p.y) - dy) < fs);      // would run over the next point
                 const right = p.side ? p.side > 0 : x + 10 + tw < m.l + pw && !(hit && x - 12 - tw > m.l);
                 ctx.textAlign = right ? 'left' : 'right';
-                ctx.fillText(text, X(p.x) + (right ? 9 : -9), Y(p.y) + dy);
+                ctx.strokeStyle = C.surface; ctx.lineWidth = 5; ctx.strokeText(text, X(p.x) + (right ? 9 : -9), Y(p.y) + dy);
+                ctx.fillStyle = C.ink; ctx.fillText(text, X(p.x) + (right ? 9 : -9), Y(p.y) + dy);
             }
         });
         if (spec.after) spec.after(ctx, { ...canvas._map, w, h, fs });
@@ -305,10 +304,10 @@ const Plot = (() => {
     function attachHover(canvas) {
         if (canvas._hoverBound) return;
         canvas._hoverBound = true;
-        canvas.addEventListener('pointermove', e => {
-            canvas._hoverX = e.clientX - canvas.getBoundingClientRect().left;
-            draw(canvas, canvas._spec);
-        });
+        canvas.style.touchAction = 'pan-y pinch-zoom';       // a finger moving sideways reads the values
+        const show = e => { canvas._hoverX = e.clientX - canvas.getBoundingClientRect().left; draw(canvas, canvas._spec); };
+        canvas.addEventListener('pointerdown', show);
+        canvas.addEventListener('pointermove', show);
         canvas.addEventListener('pointerleave', () => { canvas._hoverX = null; draw(canvas, canvas._spec); });
     }
 
