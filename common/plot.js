@@ -5,10 +5,12 @@
  * Plot.draw(canvas, {
  *   x: { min, max, label, ticks?, reverse?, fmt? },
  *   y: { min, max, label, ticks?, fmt?, hideTicks? },
- *   series: [{ name, color, xs, ys, width?, dash?, fill?, dots?, stems?, legend?, end?, alpha? }],
+ *   series: [{ name, color, xs, ys, width?, dash?, fill?, base?, dots?, stems?, legend?, end?, alpha? }],
  *   vlines: [{ x, label, color?, dash?, row? }], hlines: [{ y, label, color? }],
  *   points: [{ x, y, label, color, dy?, side? }], bands: [{ x0, x1, label, color }], rug: [x...],
- *   endLabels: [{ y, text, color }] right of the plot (needs rightPad), legend: false to hide the legend
+ *   hbands: [{ y0, y1, label, color }],
+ *   endLabels: [{ y, text, color }] right of the plot (needs rightPad), legend: false to hide the legend,
+ *   leftPad?, rightPad?, bottomPad? (free space under the x label), after(ctx, map): draw something on top
  * })
  * Names and labels are translated here (see i18n.js).
  */
@@ -20,6 +22,13 @@ const Plot = (() => {
         ink: '#f1f5f9', muted: '#a3b1c6', grid: '#263449', axis: '#475569', surface: '#0b1324'
     };
     const FONT = 'Inter, system-ui, sans-serif';
+
+    /** Colour of a precession speed: 0 = slow (blue), 0.5 = average (grey), 1 = fast (orange) */
+    function speed(f) {
+        const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
+        const slow = [51, 140, 237], mid = [163, 177, 198], fast = [231, 102, 36];
+        return f < 0.5 ? mix(slow, mid, f * 2) : mix(mid, fast, f * 2 - 1);
+    }
 
     /** Size the backing store to the element and return a context in CSS pixels */
     function prepare(canvas) {
@@ -72,8 +81,8 @@ const Plot = (() => {
         const topLabels = (spec.vlines || []).some(v => v.label) || (spec.bands || []).some(b => b.label);
         const rowsUp = Math.max(0, ...(spec.vlines || []).map(v => v.row || 0));   // staggered labels
         const m = {
-            l: spec.y.hideTicks ? 22 : 50, r: spec.rightPad || 14,
-            t: 6 + legendH + (topLabels ? fs + 8 : 4) + rowsUp * (fs + 3), b: spec.x.label ? 38 : 22
+            l: spec.leftPad || (spec.y.hideTicks ? 22 : 50), r: spec.rightPad || 14,
+            t: 6 + legendH + (topLabels ? fs + 8 : 4) + rowsUp * (fs + 3), b: (spec.x.label ? 38 : 22) + (spec.bottomPad || 0)
         };
         const pw = w - m.l - m.r, ph = h - m.t - m.b;
         if (pw < 20 || ph < 20) return;
@@ -106,6 +115,12 @@ const Plot = (() => {
             if (b.label) label(ctx, b.label, (a + z) / 2, m.t - 9, w, m);
         });
 
+        (spec.hbands || []).forEach(b => {
+            const top = Y(Math.min(y1, Math.max(b.y0, b.y1))), end = Y(Math.max(y0, Math.min(b.y0, b.y1)));
+            if (end <= top) return;
+            ctx.globalAlpha = 0.3; ctx.fillStyle = b.color || C.yellow; ctx.fillRect(m.l, top, pw, Math.max(2, end - top)); ctx.globalAlpha = 1;
+        });
+
         // Grid and ticks
         ctx.lineWidth = 1; ctx.strokeStyle = C.grid; ctx.fillStyle = C.muted;
         const yFmt = spec.y.fmt || defaultFmt, xFmt = spec.x.fmt || defaultFmt;
@@ -126,7 +141,7 @@ const Plot = (() => {
             const text = xFmt(v), half = ctx.measureText(text).width / 2;
             ctx.fillText(text, Math.min(x, w - half - 2), m.t + ph + 7);
         });
-        if (spec.x.label) ctx.fillText(say(spec.x.label), m.l + pw / 2, h - fs - 2);
+        if (spec.x.label) ctx.fillText(say(spec.x.label), m.l + pw / 2, m.t + ph + 36 - fs);
         if (spec.y.label) {
             ctx.save();
             ctx.translate(9, m.t + ph / 2); ctx.rotate(-Math.PI / 2);
@@ -155,6 +170,13 @@ const Plot = (() => {
             ctx.textAlign = 'right'; ctx.textBaseline = base; ctx.lineJoin = 'round';
             ctx.strokeStyle = C.surface; ctx.lineWidth = 5; ctx.strokeText(text, x, y);
             ctx.fillStyle = C.ink; ctx.fillText(text, x, y);
+        });
+        (spec.hbands || []).filter(b => b.label).forEach(b => {
+            const below = Y(Math.max(b.y0, b.y1)) - m.t < fs + 8;
+            ctx.textAlign = 'left'; ctx.textBaseline = below ? 'top' : 'bottom'; ctx.lineJoin = 'round';
+            const x = m.l + 6, y = below ? Y(Math.min(b.y0, b.y1)) + 5 : Y(Math.max(b.y0, b.y1)) - 4;
+            ctx.strokeStyle = C.surface; ctx.lineWidth = 5; ctx.strokeText(say(b.label), x, y);
+            ctx.fillStyle = C.ink; ctx.fillText(say(b.label), x, y);
         });
         ctx.restore();
 
@@ -192,6 +214,7 @@ const Plot = (() => {
                 ctx.fillText(text, X(p.x) + (right ? 9 : -9), Y(p.y) + dy);
             }
         });
+        if (spec.after) spec.after(ctx, { ...canvas._map, w, h, fs });
         drawHover(canvas, ctx, spec, w, h, fs, xFmt, yFmt);
     }
 
@@ -220,7 +243,7 @@ const Plot = (() => {
             }
             ctx.stroke();
             if (s.fill) {
-                ctx.lineTo(X(s.xs[n - 1]), Y(0)); ctx.lineTo(X(s.xs[0]), Y(0)); ctx.closePath();
+                ctx.lineTo(X(s.xs[n - 1]), Y(s.base || 0)); ctx.lineTo(X(s.xs[0]), Y(s.base || 0)); ctx.closePath();
                 ctx.globalAlpha = 0.12; ctx.fillStyle = s.color; ctx.fill();
             }
         }
@@ -328,5 +351,5 @@ const Plot = (() => {
         return { ctx, x, y, size, w, h };
     }
 
-    return { C, FONT, draw, prepare, curve, arrow, image };
+    return { C, FONT, speed, draw, prepare, curve, arrow, image };
 })();

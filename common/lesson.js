@@ -1,6 +1,6 @@
 /**
  * Sliders, chips and read-outs bound to a state object. Subclasses define changed(key).
- * A control: { type: 'range'|'select'|'check'|'presets'|'readout', key, label, ... }
+ * A control: { type: 'range'|'select'|'check'|'presets'|'button'|'readout', key, label, ... }
  */
 class Controls {
     constructor(state) {
@@ -50,6 +50,9 @@ class Controls {
                     b.setAttribute('aria-pressed', on);
                 });
             });
+        } else if (c.type === 'button') {
+            row.innerHTML = `<button class="btn">${say(c.label)}</button>`;
+            row.firstElementChild.addEventListener('click', () => { c.action(S); this.changed(c.id); });
         } else if (c.type === 'readout') {
             row.setAttribute('role', 'note');
             this.widgets.push(() => { const t = say(c.html(S)); if (row._t !== t) { row.innerHTML = t; row._t = t; } });

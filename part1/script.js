@@ -86,15 +86,8 @@ const rotatingFrame = (t, df) => rotZ(rfRotation(Math.min(t, PULSE_MS), df), -2 
 const pct = v => `${Math.round(v * 100)}%`;
 const ms = v => `${v < 10 ? v.toFixed(1) : Math.round(v)} ms`;
 
-/** Slow (blue) → average (grey) → fast (orange) */
-function speedColor(f) {
-    const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
-    const slow = [51, 140, 237], mid = [163, 177, 198], fast = [231, 102, 36];
-    return f < 0.5 ? mix(slow, mid, f * 2) : mix(mid, fast, f * 2 - 1);
-}
-
 /** Colour of a group that precesses f Hz faster than the average; full colour from ±range on */
-const offsetColor = (f, range) => speedColor(range > 0 ? 0.5 + 0.5 * clamp(f / range, -1, 1) : 0.5);
+const offsetColor = (f, range) => Plot.speed(range > 0 ? 0.5 + 0.5 * clamp(f / range, -1, 1) : 0.5);
 
 /** Colour scale at the left edge: continuous, from slower to faster than the average */
 function colorBar(view, range) {
@@ -102,9 +95,9 @@ function colorBar(view, range) {
     ctx.font = `12px ${Plot.FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     if (range > 0) {
         const g = ctx.createLinearGradient(0, y, 0, y + h);
-        [0, 0.5, 1].forEach(k => g.addColorStop(k, speedColor(1 - k)));
+        [0, 0.5, 1].forEach(k => g.addColorStop(k, Plot.speed(1 - k)));
         ctx.fillStyle = g;
-    } else ctx.fillStyle = speedColor(0.5);
+    } else ctx.fillStyle = Plot.speed(0.5);
     ctx.fillRect(x, y, 10, h);
     const hz = range < 10 ? +range.toFixed(1) : Math.round(range);
     const note = (text, v, color) => { ctx.fillStyle = color; ctx.fillText(say(text), x + 16, v); };
