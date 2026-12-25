@@ -9,8 +9,7 @@ Interactive web-based educational tools for understanding MRI physics fundamenta
 | Part | Lesson | Question |
 |---|---|---|
 | 1 Signal | [NMR signal](https://znee.github.io/MRphysics_simulation/part1/) | Where does the MR signal come from? |
-| 2 Contrast | [2.1 Image weighting](https://znee.github.io/MRphysics_simulation/part2/weighting.html) | What decides how bright a tissue is? |
-| | [2.2 Tissue contrast](https://znee.github.io/MRphysics_simulation/part2/) | Why is a tissue bright or dark? |
+| 2 Contrast | [Tissue contrast](https://znee.github.io/MRphysics_simulation/part2/) | Why is a tissue bright or dark? |
 | 3 Encoding | [3.1 Fourier transform](https://znee.github.io/MRphysics_simulation/part3/fourier.html) | How do waves become a spectrum and an image? |
 | | [3.2 Gradient encoding](https://znee.github.io/MRphysics_simulation/part3/) | How does the scanner know where a signal comes from? |
 | 4 k-Space | [4.1 k-space geometry](https://znee.github.io/MRphysics_simulation/part4/geometry.html) | What is measured, and in which order? |
@@ -18,7 +17,7 @@ Interactive web-based educational tools for understanding MRI physics fundamenta
 | 5 Susceptibility | [Field maps & QSM](https://znee.github.io/MRphysics_simulation/part5/) | How do iron, blood and calcium change the field? |
 | 6 Spectroscopy | [MR spectroscopy](https://znee.github.io/MRphysics_simulation/part6/) | What is the tissue made of? |
 
-Every page has the same course bar, so the parts can be followed in order or opened one by one. The guided lessons (Parts 1, 2.1, 3, 4.1 and 6) share one layout: one question per step, an optional prediction before the answer, one or two main controls, a caption that explains the current state, and a scrubber to stop the animation at any moment.
+Every page has the same course bar, so the parts can be followed in order or opened one by one. The guided lessons (Parts 1, 3, 4.1 and 6) share one layout: one question per step, an optional prediction before the answer, one or two main controls, a caption that explains the current state, and a scrubber to stop the animation at any moment.
 
 ---
 
@@ -26,7 +25,7 @@ Every page has the same course bar, so the parts can be followed in order or ope
 
 **[Launch Part 1](https://znee.github.io/MRphysics_simulation/part1/)**
 
-Six short steps from the magnet to the first echoes, plus one advanced step.
+Seven short steps from the magnet to echoes and the steady state, plus one advanced step.
 
 ### Steps
 1. **Magnet**: protons precess about B₀; T1 relaxation builds the net magnetization M, compared side by side at 0.5, 1.5, 3 and 7 T (real surplus shown, ≈ 4.9 ppm at 1.5 T)
@@ -35,6 +34,7 @@ Six short steps from the magnet to the first echoes, plus one advanced step.
 4. **Decay**: groups of protons spread (T2′) while each arrow gets shorter (T2), with a look inside one arrow
 5. **Spin echo**: the 180° pulse reverses the order of the groups; the echo follows T2
 6. **Gradient echo**: a gradient is reversed instead; the effect of field inhomogeneity stays, so the echo follows T2*
+7. **Steady state**: many pulses with a short TR; spoiled GRE and bSSFP settle where recovery balances tipping, Ernst angle
 - **Advanced, Off resonance**: effect of a frequency mismatch between protons and RF
 
 Colours keep one meaning throughout: white = M, the sum and the signal; blue, grey, orange = slower, average, faster precession; aqua = T2; yellow = T2*.
@@ -44,6 +44,8 @@ Colours keep one meaning throughout: white = M, the sum and the signal; blue, gr
 - **T2\***: Lorentzian spread of field offsets, 1/T2* = 1/T2 + 1/T2′. The curves use the formula; the 9 to 21 arrows drawn are a coarse sample of it
 - **Spin echo**: the 180° pulse refocuses static offsets, so the echo follows T2
 - **Gradient echo**: only the gradient's own dephasing is refocused, so the echo follows T2*
+- **Spoiled GRE**: S = sin α (1−E1)/(1−E1 cos α), maximum at the Ernst angle
+- **bSSFP** on resonance: S = sin α (1−E1)/(1−(E1−E2)cos α−E1·E2), just after the pulse
 - **Resonance**: rotation about B_eff = (ω₁, 0, ω₀ − ω_RF) in the rotating frame
 - Precession is slowed for display; relaxation times are real
 
@@ -51,29 +53,18 @@ Colours keep one meaning throughout: white = M, the sum and the signal; blue, gr
 
 ## Part 2: Contrast
 
-### 2.1 Image Weighting
-
-**[Launch Part 2.1](https://znee.github.io/MRphysics_simulation/part2/weighting.html)**
-
-1. **Brightness**: TR and TE decide the brightness of CSF, grey matter, white matter and fat in a brain slice
-2. **Steady state**: spoiled GRE and bSSFP over many TRs, Ernst angle
-
-- **Spoiled GRE**: S = sin α (1−E1)/(1−E1 cos α), maximum at the Ernst angle
-- **bSSFP** on resonance: S = sin α (1−E1)/(1−(E1−E2)cos α−E1·E2), just after the pulse
-
-### 2.2 Tissue Contrast
-
-**[Launch Part 2.2](https://znee.github.io/MRphysics_simulation/part2/)**
+**[Launch Part 2](https://znee.github.io/MRphysics_simulation/part2/)**
 
 Demonstrates how MRI sequences produce different tissue contrasts based on T1, T2, and proton density.
 
 ### Features
 - **Three MRI Sequences**: Spin Echo (SE), Gradient Echo (GRE), Inversion Recovery (IR)
 - **Real-time Visualization**: Brain phantom with dynamic signal calculations
+- **Why does the image look like this?**: every tissue card splits its signal into proton density × recovery × decay, and a short text says which of them decides the contrast
 - **Signal vs Parameter Charts**: Explore how TR, TE, TI affect tissue contrast (IR charts plot only valid timings, TR ≥ TI + TE)
 - **Field Strength**: B₀ changes tissue T1 and R2′; tissue cards show the field-adjusted T1 (and T2* in GRE)
 - **Sequence Mechanics Tab**: Phase wheel, T2/T2* decay curves, pulse diagrams for SE, spoiled GRE and IR-SE (echo centered in the readout, TE/TI interval bars)
-- **Clinical Presets**: T1W, T2W, T2*W, FLAIR, STIR
+- **Clinical Presets**: T1W, T2W, PDW, T2*W, FLAIR, STIR
 
 ### Physics Model
 - **SE**: S = PD · (1 - e^(-TR/T1)) · e^(-TE/T2)

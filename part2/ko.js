@@ -3,8 +3,8 @@
  * Second list: texts that stay in English. How it works: ../common/i18n.js
  */
 I18N.add({
-    'Part 2.2: MR Parameters & Contrast | MR Physics Simulation':
-        'Part 2.2: MR Parameters & Contrast | MR Physics 시뮬레이션',
+    'Part 2: MR Parameters & Contrast | MR Physics Simulation':
+        'Part 2: MR Parameters & Contrast | MR Physics 시뮬레이션',
     'Interactive educational tool for MRI signal processing and contrast mechanisms':
         '직접 조작하며 배우는 MRI signal 처리와 contrast의 원리',
     'Presets':
@@ -214,12 +214,51 @@ I18N.add({
     'R2′ = 2π·Δf (Δf ≈ {0} Hz at 1.5 T), ∝ B0 → {1} s⁻¹ at {2} T<br>':
         'R2′ = 2π·Δf (1.5 T에서 Δf ≈ {0} Hz), ∝ B0 → {2} T에서 {1} s⁻¹<br>',
     'WM: T2={0}ms → T2*={1}ms (R2′={2} s⁻¹ at {3} T)':
-        'WM: T2={0}ms → T2*={1}ms ({3} T에서 R2′={2} s⁻¹)'
+        'WM: T2={0}ms → T2*={1}ms ({3} T에서 R2′={2} s⁻¹)',
+    'scaled to the brightest tissue':
+        '가장 밝은 조직에 맞춰 표시',
+    'Why does the image look like this?':
+        '왜 이렇게 보일까요?',
+    '<b>Between the pulses (TR)</b> M grows back along B₀ with T1: white matter to {0} of its maximum, CSF to {1}.':
+        '<b>Pulse 사이(TR)</b>에 M이 T1에 따라 B₀ 방향으로 회복됩니다. White matter는 최댓값의 {0}, CSF는 {1}까지 회복했습니다.',
+    '<b>Between the pulses (TR)</b> M grows back with T1 and settles in a steady state (Part 1): white matter at {0} of its maximum, CSF at {1}.':
+        '<b>Pulse 사이(TR)</b>에 M이 T1에 따라 회복되면서 steady state에 이릅니다(Part 1). White matter는 최댓값의 {0}, CSF는 {1}입니다.',
+    '<b>After the 180° pulse (TI)</b> M grows back with T1, from below zero to above: white matter is at {0} of its maximum, CSF at {1}, fat at {2}.':
+        '<b>180° pulse 이후(TI)</b> M이 T1에 따라 음수에서 양수로 회복됩니다. 지금 white matter는 최댓값의 {0}, CSF는 {1}, fat은 {2}입니다.',
+    '<b>Until the signal is read (TE)</b> it fades with T2*: white matter keeps {0}, CSF {1}.':
+        '<b>Signal을 읽을 때까지(TE)</b> signal이 T2*에 따라 줄어듭니다. White matter는 {0}, CSF는 {1}가 남습니다.',
+    '<b>Until the signal is read (TE)</b> it fades with T2: white matter keeps {0}, CSF {1}.':
+        '<b>Signal을 읽을 때까지(TE)</b> signal이 T2에 따라 줄어듭니다. White matter는 {0}, CSF는 {1}가 남습니다.',
+    '<strong>No signal.</strong> A 180° pulse leaves nothing in the transverse plane.':
+        '<strong>Signal이 없습니다.</strong> 180° pulse를 주면 transverse plane에 남는 M이 없습니다.',
+    'M below zero looks bright too, because the image shows only its size.':
+        'M이 음수인 조직도 밝게 보입니다. 영상은 M의 크기만 보여 주기 때문입니다.',
+    '<strong>No tissue is nulled.</strong> A tissue turns black when TI falls where its curve touches zero.':
+        '<strong>Null된 조직이 없습니다.</strong> 조직의 곡선이 0에 닿는 곳에 TI를 맞추면 그 조직이 검게 보입니다.',
+    'FLAIR uses this to darken CSF in a T2-weighted image.':
+        'FLAIR는 이 원리로 T2-weighted 영상에서 CSF를 어둡게 합니다.',
+    'STIR uses this to remove fat.':
+        'STIR는 이 원리로 fat의 signal을 없앱니다.',
+    '<strong>Nulled: {0}.</strong> At this TI its M is just crossing zero, so the pulse finds nothing to tip.':
+        '<strong>Null된 조직: {0}.</strong> 이 TI에서 M이 막 0을 지나므로 pulse가 눕힐 M이 없습니다.',
+    '<strong>T1 weighting: white matter is brighter than CSF.</strong> CSF grows back so slowly that the next pulse finds little M to tip.':
+        '<strong>T1 weighting: white matter가 CSF보다 밝습니다.</strong> CSF는 천천히 회복하므로 다음 pulse가 눕힐 M이 적습니다.',
+    '<strong>T2* weighting: CSF is brighter than white matter.</strong> White matter has faded much more than CSF.':
+        '<strong>T2* weighting: CSF가 white matter보다 밝습니다.</strong> White matter의 signal이 CSF보다 훨씬 많이 줄었습니다.',
+    '<strong>T2 weighting: CSF is brighter than white matter.</strong> White matter has faded much more than CSF.':
+        '<strong>T2 weighting: CSF가 white matter보다 밝습니다.</strong> White matter의 signal이 CSF보다 훨씬 많이 줄었습니다.',
+    '<strong>CSF is brighter than white matter.</strong> It has the most protons and fades least. This outweighs its slow recovery.':
+        '<strong>CSF가 white matter보다 밝습니다.</strong> CSF는 proton이 가장 많고 signal도 가장 적게 줄어듭니다. 이 효과가 느린 회복보다 큽니다.',
+    '<strong>Mostly proton density.</strong> Little T1 or T2 contrast is left, so the tissues look alike. CSF has the most protons but is only back to {0}%, so it does not stand out.':
+        '<strong>주로 proton density가 보입니다.</strong> T1과 T2에 의한 contrast가 작아 조직의 밝기가 서로 비슷합니다. CSF는 proton이 가장 많지만 {0}%까지만 회복되어 두드러지지 않습니다.',
+    '<strong>CSF and white matter look alike.</strong> CSF grows back slowly but also fades slowly, and here the two roughly cancel.':
+        '<strong>CSF와 white matter의 밝기가 비슷합니다.</strong> CSF는 회복도 느리고 감소도 느린데, 여기서는 두 효과가 거의 상쇄됩니다.'
 }, [
     'MR Parameters and <span class="highlight">Contrast</span>',
     'T1-Weighted',
     'T2-Weighted',
     'T2*-Weighted',
+    'Proton Density',
     'Spin Echo (SE)',
     'Gradient Echo (GRE)',
     'Inversion Recovery (IR)',

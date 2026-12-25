@@ -65,7 +65,7 @@ class Controls {
 }
 
 /**
- * Shared lesson shell for the step-by-step pages (Parts 1, 2.1, 3, 4.1 and 6).
+ * Shared lesson shell for the step-by-step pages (Parts 1, 3, 4.1 and 6).
  *
  * Each step asks one question, lets the reader predict, then run or explore with
  * one or two controls. Everything else sits in "More controls" / "Explain more".

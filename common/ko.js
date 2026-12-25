@@ -63,7 +63,6 @@ I18N.add({
     'Susceptibility',
     'Spectroscopy',
     'NMR signal',
-    'Image weighting',
     'Tissue contrast',
     'Fourier transform',
     'Gradient encoding',

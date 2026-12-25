@@ -32,10 +32,10 @@ body {
 
 /* Stepper */
 .stepper { display: flex; gap: 6px; }
-.step-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-weight: 600; font-size: 0.85rem; line-height: 1.2; font-family: inherit; cursor: pointer; }
+.step-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-weight: 600; font-size: 0.85rem; line-height: 1.2; font-family: inherit; cursor: pointer; }
 .step-btn:hover { color: var(--ink); }
 .step-btn.active { border-color: var(--accent); color: var(--ink); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
-.step-btn.extra { flex: 0.9; border-style: dashed; }
+.step-btn.extra { border-style: dashed; }
 .step-num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--line); font-size: 0.78rem; color: var(--ink); flex-shrink: 0; }
 .step-btn.active .step-num { background: var(--accent); color: var(--accent-ink); }
 
@@ -181,6 +181,6 @@ summary { padding: 10px 14px; cursor: pointer; font-size: 0.88rem; font-weight: 
     .option, .chip, .btn, .step-btn { transition: background-color 0.15s, border-color 0.15s; }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
     .step-btn:not(.active) .step-name { display: none; }
 }
