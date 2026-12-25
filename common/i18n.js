@@ -10,15 +10,29 @@
  * Text without a Korean entry is shown in English and listed in I18N.missing, so after
  * changing an English sentence look there for the key that needs a new translation.
  *
- * Language: ?lang=ko or ?lang=en, else the last choice, else the browser language.
+ * Language: ?lang=ko or ?lang=en, else the language of this tab, else the last choice, else
+ * the browser language. Links to the other pages carry the language of the page they are on.
  * Load this in <head>, the ko.js files at the end of <body> before any other script.
  */
 const I18N = (() => {
-    const store = {
-        get() { try { return localStorage.getItem('lang'); } catch { return null; } },
-        set(v) { try { localStorage.setItem('lang', v); return true; } catch { return false; } }
-    };
     const known = v => v === 'ko' || v === 'en' ? v : null;
+    // The tab first: with a Korean and an English tab open, each one keeps its language
+    const places = [() => sessionStorage, () => localStorage];
+    const store = {
+        get() {
+            for (const place of places) {
+                try { const v = known(place().getItem('lang')); if (v) return v; } catch { /* blocked */ }
+            }
+            return null;
+        },
+        set(v) {
+            let done = false;
+            for (const place of places) {
+                try { place().setItem('lang', v); done = true; } catch { /* blocked */ }
+            }
+            return done;
+        }
+    };
     const asked = known(new URLSearchParams(location.search).get('lang'));
     if (asked && store.set(asked)) {
         // Stored: take it out of the address, or the Back button would bring this language back
@@ -26,7 +40,7 @@ const I18N = (() => {
         url.searchParams.delete('lang');
         try { history.replaceState(history.state, '', url); } catch { /* the address stays as it is */ }
     }
-    const lang = asked || known(store.get()) || (/^ko/i.test(navigator.language || '') ? 'ko' : 'en');
+    const lang = asked || store.get() || (/^ko/i.test(navigator.language || '') ? 'ko' : 'en');
     const korean = lang === 'ko';
     const dict = new Map(), missing = new Set();
 
@@ -131,17 +145,20 @@ const I18N = (() => {
 
     // Back to a page the browser kept in memory: it may still show the other language
     addEventListener('pageshow', e => {
-        const now = known(store.get());
+        const now = store.get();
         if (e.persisted && now && now !== lang) location.reload();
     });
-    // No storage: carry the choice along in the links to the other pages
-    if (asked && store.get() !== asked) document.addEventListener('click', e => {
+    // Links to the other pages name the language: the next page must not depend on storage, which
+    // a new tab, another tab or an in-app browser may not share with this one
+    const carry = e => {
         const a = e.target.closest && e.target.closest('a[href]');
         if (!a || a.protocol !== location.protocol || a.host !== location.host) return;
+        if (a.getAttribute('href').startsWith('#') || !/(\/|\.html)$/.test(a.pathname)) return;
         const url = new URL(a.href);
-        url.searchParams.set('lang', asked);
+        url.searchParams.set('lang', lang);
         a.href = url.href;
-    }, true);
+    };
+    ['pointerdown', 'focusin', 'click'].forEach(type => document.addEventListener(type, carry, true));
 
     document.documentElement.lang = lang;
     if (korean) {
