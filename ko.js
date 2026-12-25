@@ -11,8 +11,10 @@ I18N.add({
         'Part 1부터 시작',
     'Where does the MR signal come from?':
         'MR signal은 어디에서 나올까요?',
-    'Magnet, RF pulse, decay, echo, brightness':
-        '자석, RF pulse, decay, echo, 밝기',
+    'Magnet, RF pulse, rotating frame, decay, echoes':
+        '자석, RF pulse, rotating frame, decay, echo',
+    'TR and TE, brightness, steady state':
+        'TR과 TE, 밝기, steady state',
     'Why is this tissue bright on one image and dark on another?':
         '같은 조직이 왜 어떤 영상에서는 밝고 어떤 영상에서는 어두울까요?',
     'TR, TE, TI and flip angle in SE, GRE and IR':
@@ -42,6 +44,8 @@ I18N.add({
 }, [
     '<span>1</span>Signal',
     '<span>2</span>Contrast',
+    '2.1 Image weighting',
+    '2.2 Tissue contrast',
     '<span>3</span>Encoding',
     '3.1 Fourier transform',
     '3.2 Gradient encoding',

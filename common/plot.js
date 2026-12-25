@@ -7,7 +7,8 @@
  *   y: { min, max, label, ticks?, fmt?, hideTicks? },
  *   series: [{ name, color, xs, ys, width?, dash?, fill?, dots?, stems?, legend?, end?, alpha? }],
  *   vlines: [{ x, label, color?, dash?, row? }], hlines: [{ y, label, color? }],
- *   points: [{ x, y, label, color }], bands: [{ x0, x1, label, color }], rug: [x...]
+ *   points: [{ x, y, label, color, dy?, side? }], bands: [{ x0, x1, label, color }], rug: [x...],
+ *   endLabels: [{ y, text, color }] right of the plot (needs rightPad), legend: false to hide the legend
  * })
  * Names and labels are translated here (see i18n.js).
  */
@@ -56,7 +57,7 @@ const Plot = (() => {
         ctx.font = `${fs}px ${FONT}`;
 
         // Legend rows (only when there is something to tell apart)
-        const items = spec.series.filter(s => s.name && s.legend !== false && s.xs.length);
+        const items = spec.legend === false ? [] : spec.series.filter(s => s.name && s.legend !== false && s.xs.length);
         const rows = [[]];
         if (items.length > 1) {
             let used = 0;
@@ -164,6 +165,13 @@ const Plot = (() => {
             ctx.beginPath(); ctx.moveTo(X(l.x), m.t - up); ctx.lineTo(X(l.x), m.t + ph); ctx.stroke(); ctx.setLineDash([]);
             if (l.label) label(ctx, l.label, X(l.x), m.t - 9 - up, w, m);
         });
+        // Names at the right end of the curves, kept apart
+        let last = Infinity;
+        (spec.endLabels || []).slice().sort((a, b) => a.y - b.y).forEach(l => {
+            last = Math.min(Y(l.y), last - fs - 2);
+            ctx.fillStyle = l.color || C.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+            ctx.fillText(say(l.text), m.l + pw + 8, last);
+        });
         (spec.points || []).forEach((p, i, all) => {
             if (p.x < x0 || p.x > x1) return;
             // Two points close together: the label of the lower one goes below it, or the upper one moves up
@@ -179,7 +187,7 @@ const Plot = (() => {
                 ctx.fillStyle = C.ink; ctx.textBaseline = 'middle';
                 const tw = ctx.measureText(text).width, x = X(p.x);
                 const hit = all.some(q => X(q.x) > x && X(q.x) < x + 14 + tw && Math.abs(Y(q.y) - Y(p.y) - dy) < fs);      // would run over the next point
-                const right = x + 10 + tw < m.l + pw && !(hit && x - 12 - tw > m.l);
+                const right = p.side ? p.side > 0 : x + 10 + tw < m.l + pw && !(hit && x - 12 - tw > m.l);
                 ctx.textAlign = right ? 'left' : 'right';
                 ctx.fillText(text, X(p.x) + (right ? 9 : -9), Y(p.y) + dy);
             }
