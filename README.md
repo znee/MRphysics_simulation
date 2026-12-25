@@ -9,7 +9,8 @@ Interactive web-based educational tools for understanding MRI physics fundamenta
 | Part | Lesson | Question |
 |---|---|---|
 | 1 Signal | [NMR signal](https://znee.github.io/MRphysics_simulation/part1/) | Where does the MR signal come from? |
-| 2 Contrast | [Tissue contrast](https://znee.github.io/MRphysics_simulation/part2/) | Why is a tissue bright or dark? |
+| 2 Contrast | [2.1 Image weighting](https://znee.github.io/MRphysics_simulation/part2/weighting.html) | What decides how bright a tissue is? |
+| | [2.2 Tissue contrast](https://znee.github.io/MRphysics_simulation/part2/) | Why is a tissue bright or dark? |
 | 3 Encoding | [3.1 Fourier transform](https://znee.github.io/MRphysics_simulation/part3/fourier.html) | How do waves become a spectrum and an image? |
 | | [3.2 Gradient encoding](https://znee.github.io/MRphysics_simulation/part3/) | How does the scanner know where a signal comes from? |
 | 4 k-Space | [4.1 k-space geometry](https://znee.github.io/MRphysics_simulation/part4/geometry.html) | What is measured, and in which order? |
@@ -17,7 +18,7 @@ Interactive web-based educational tools for understanding MRI physics fundamenta
 | 5 Susceptibility | [Field maps & QSM](https://znee.github.io/MRphysics_simulation/part5/) | How do iron, blood and calcium change the field? |
 | 6 Spectroscopy | [MR spectroscopy](https://znee.github.io/MRphysics_simulation/part6/) | What is the tissue made of? |
 
-Every page has the same course bar, so the parts can be followed in order or opened one by one. The guided lessons (Parts 1, 3.1, 4.1 and 6) share one layout: one question per step, an optional prediction before the answer, one or two main controls, a caption that explains the current state, and a scrubber to stop the animation at any moment.
+Every page has the same course bar, so the parts can be followed in order or opened one by one. The guided lessons (Parts 1, 2.1, 3, 4.1 and 6) share one layout: one question per step, an optional prediction before the answer, one or two main controls, a caption that explains the current state, and a scrubber to stop the animation at any moment.
 
 ---
 
@@ -25,32 +26,44 @@ Every page has the same course bar, so the parts can be followed in order or ope
 
 **[Launch Part 1](https://znee.github.io/MRphysics_simulation/part1/)**
 
-Five short steps from the magnet to image brightness, plus two advanced steps.
+Six short steps from the magnet to the first echoes, plus one advanced step.
 
 ### Steps
-1. **Magnet**: protons precess about B₀; T1 relaxation builds the net magnetization M (real surplus shown, ≈ 4.9 ppm at 1.5 T)
+1. **Magnet**: protons precess about B₀; T1 relaxation builds the net magnetization M, compared side by side at 0.5, 1.5, 3 and 7 T (real surplus shown, ≈ 4.9 ppm at 1.5 T)
 2. **RF pulse**: the flip angle turns M into transverse signal, S ∝ sin α
-3. **Decay**: protons fan out; T2 and T2* decay side by side
-4. **Echo**: spin echo and gradient echo on the same tissue; what each one refocuses
-5. **Brightness**: TR and TE decide the brightness of CSF, grey matter, white matter and fat in a brain slice
-- **Advanced, Steady state**: spoiled GRE and bSSFP over many TRs, Ernst angle
-- **Advanced, Resonance**: laboratory and rotating frame, effect of an RF frequency mismatch
+3. **Rotating frame**: the same pulse seen from the room and from a turntable that turns with the RF
+4. **Decay**: groups of protons spread (T2′) while each arrow gets shorter (T2), with a look inside one arrow
+5. **Spin echo**: the 180° pulse reverses the order of the groups; the echo follows T2
+6. **Gradient echo**: a gradient is reversed instead; the effect of field inhomogeneity stays, so the echo follows T2*
+- **Advanced, Off resonance**: effect of a frequency mismatch between protons and RF
+
+Colours keep one meaning throughout: white = M, the sum and the signal; blue, grey, orange = slower, average, faster precession; aqua = T2; yellow = T2*.
 
 ### Physics Model
 - **Relaxation**: Mz(t) = M₀(1 − e^(−t/T1)); Mxy decays with T2 and, with field offsets, T2*
-- **T2\***: Lorentzian spread of field offsets, 1/T2* = 1/T2 + 1/T2′
+- **T2\***: Lorentzian spread of field offsets, 1/T2* = 1/T2 + 1/T2′. The curves use the formula; the 9 to 21 arrows drawn are a coarse sample of it
 - **Spin echo**: the 180° pulse refocuses static offsets, so the echo follows T2
 - **Gradient echo**: only the gradient's own dephasing is refocused, so the echo follows T2*
-- **Spoiled GRE**: S = sin α (1−E1)/(1−E1 cos α), maximum at the Ernst angle
-- **bSSFP** on resonance: S = sin α (1−E1)/(1−(E1−E2)cos α−E1·E2), just after the pulse
 - **Resonance**: rotation about B_eff = (ω₁, 0, ω₀ − ω_RF) in the rotating frame
 - Precession is slowed for display; relaxation times are real
 
 ---
 
-## Part 2: MR Parameters & Contrast
+## Part 2: Contrast
 
-**[Launch Part 2](https://znee.github.io/MRphysics_simulation/part2/)**
+### 2.1 Image Weighting
+
+**[Launch Part 2.1](https://znee.github.io/MRphysics_simulation/part2/weighting.html)**
+
+1. **Brightness**: TR and TE decide the brightness of CSF, grey matter, white matter and fat in a brain slice
+2. **Steady state**: spoiled GRE and bSSFP over many TRs, Ernst angle
+
+- **Spoiled GRE**: S = sin α (1−E1)/(1−E1 cos α), maximum at the Ernst angle
+- **bSSFP** on resonance: S = sin α (1−E1)/(1−(E1−E2)cos α−E1·E2), just after the pulse
+
+### 2.2 Tissue Contrast
+
+**[Launch Part 2.2](https://znee.github.io/MRphysics_simulation/part2/)**
 
 Demonstrates how MRI sequences produce different tissue contrasts based on T1, T2, and proton density.
 
@@ -86,33 +99,23 @@ Demonstrates how MRI sequences produce different tissue contrasts based on T1, T
 
 **[Launch Part 3.2](https://znee.github.io/MRphysics_simulation/part3/)**
 
-How the three gradients turn position into frequency and phase. The tabs follow the pulse sequence.
+Five steps that follow the pulse sequence.
+
+1. **Slice selection**: Gz makes the precession frequency rise along the patient, so the RF pulse tips only one slice; thickness Δz = BW/(γ̄·Gz), and the pulse and the slice profile are a Fourier pair
+2. **Frequency encoding**: while the signal is read, Gx gives every position its own frequency; the Fourier transform of the samples is the object along x. Wrap-around, pixel size, receiver bandwidth and noise
+3. **Phase encoding**: Gy is on for a short time before the readout and leaves a fixed phase in every row; pulse sequence, phase of every voxel (full moon = in step) and path through k-space side by side
+4. **Fill k-space**: the arrows of all voxels are added up to one sample at a time, line by line
+5. **k-space to image**: the inverse Fourier transform adds one stripe pattern per sample, centre first or line by line; receiver noise and averages (NEX)
 
 > Reference: J Magn Reson Imaging 35:1038-1054 (2012) "Physics of MRI: A Primer"
 
-### Features
-- **1. Slice selection**: Gz makes the Larmor frequency vary with z; the RF bandwidth selects a slab of thickness Δz = BW/(γ̄Gz); sinc pulse ↔ slice profile Fourier pair
-- **2. Frequency encoding**: Each position "sings its own pitch" (f = γ̄·Gx·x); the received signal is the chord; its Fourier transform is the 1D profile. FOV = BW/(γ̄Gx), Δx = FOV/N, and objects wider than the FOV alias (wrap)
-  - Receiver noise per sample ∝ √BW: narrowing the bandwidth (longer readout) raises SNR (relative SNR ∝ Δx·√T_acq); optional "Lock FOV" rescales Gx as a scanner does
-- **3. Phase and frequency gradients**: the phase of every voxel under Gx and Gy
-- **4. Readout → k-space → image**: Watch every voxel's own signal during each readout, the coil summing them into one k-space sample at a time, k-space filling line by line — then the inverse Fourier transform rebuilding the image one spatial-frequency pattern at a time, centre-out (coarse → fine) or in scan order (the final image is the same; a scanner does it at once with an FFT)
-  - Receiver noise (σ per k-space sample, averages/NEX): noise enters at the coil, so after the inverse FT it spreads evenly over all voxels and the background is no longer black; SNR = mean(object)/SD(background) is compared with the expected N·√NEX/σ
-- **Explanations**: tabs 1, 2 and 4 each have a panel guide, "Try this" experiments, key points and a common misconception
-- **Moon-Phase Spheres**: Each spin's phase is displayed as a moon-like illumination pattern
-  - Phase 0 = Full moon (all white) → Phase π = New moon (all dark)
-  - The illuminated area changes smoothly like lunar phases
-- **Animate Readout**: Toggle to see phase evolution as kx sweeps from −N/2 to +N/2 during signal acquisition
-- **Readout Signal**: Watch the signal graph form an echo (sinc-shaped peak at kx = 0) as spins rephase and dephase
-- **Vector Sum**: Watch how individual spins combine into net signal
-
 ### Physics Model
-- **Phase Equation**: φ(x,y) = γ · (Gx·x + Gy·y) · t
-- **K-Space Units**: k in cycles per FOV — phase-encode step m puts m cycles of phase twist across the FOV; at k = N/2 neighboring voxels differ by π
-- **Moon-Phase Visualization**: illumination = (1 + cos(φ)) / 2, with terminator ellipse width = |cos(φ)| · radius
-- **K-Space Sampling**: S(kx,ky) = Σ ρ(x,y) · e^(-i2π(kx·x + ky·y)); reconstruction ρ = (1/N²) Σ S · e^(+i2π(kx·x + ky·y))
-- **Frequency Encoding**: Applied during readout → continuous phase accumulation → oscillating signal
-- **Phase Encoding**: Applied before readout → fixed phase imprint → constant magnitude shift
-- **Slice Selection**: f(z) = γ̄·Gz·z; BW = TBW/T; Δz = BW/(γ̄Gz); profile ≈ |FT of B₁(t)| (small-tip approximation)
+- **Phase**: φ(x, y) = 2π(kx·x + ky·y), k in cycles per field of view, voxel positions from the middle of the field of view
+- **Slice selection**: f(z) = γ̄·Gz·z; BW = TBW/T; the profile is |FT of B₁(t)| of a Hann-windowed sinc (small-tip approximation)
+- **Readout (1D)**: analytic signal of the tubes, sampled every 1/BW; FOV = BW/(γ̄·Gx), Δx = FOV/N; noise per sample ∝ √BW, so SNR ∝ Δx·√(readout time)
+- **k-space (2D)**: S(kx, ky) = Σ ρ·e^(−iφ); image ρ = (1/N²) Σ S·e^(+iφ), exact without noise
+- **Noise (2D)**: standard deviation σ per sample and channel; image SNR = ρ·N·√NEX/σ
+- Relaxation is left out in this lesson
 
 ---
 
@@ -235,7 +238,7 @@ The pages and scripts are written in English. The Korean is in the `ko.js` files
 - `common/`: shared FFT, plots, lesson layout, spin view, brain phantom, course navigation and translation (`i18n.js`). To add a lesson, add it to `COURSE` in `common/course.js` and to `index.html`
 - [Chart.js](https://www.chartjs.org/) for interactive plotting (Part 2)
 - [Three.js](https://threejs.org/) for 3D visualization (Part 5)
-- [MathJax](https://www.mathjax.org/) for LaTeX rendering (Parts 3.2 and 5)
+- [MathJax](https://www.mathjax.org/) for LaTeX rendering (Part 5)
 - Canvas API for image processing
 - SVG for anatomical visualization
 

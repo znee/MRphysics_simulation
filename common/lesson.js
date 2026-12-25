@@ -1,6 +1,6 @@
 /**
  * Sliders, chips and read-outs bound to a state object. Subclasses define changed(key).
- * A control: { type: 'range'|'select'|'check'|'presets'|'readout', key, label, ... }
+ * A control: { type: 'range'|'select'|'check'|'presets'|'button'|'readout', key, label, ... }
  */
 class Controls {
     constructor(state) {
@@ -41,7 +41,7 @@ class Controls {
                 b.className = 'chip'; b.textContent = say(item.label);
                 b.addEventListener('click', () => {
                     Object.assign(S, item.set);
-                    this.changed('preset');
+                    this.changed(c.id || 'preset');
                 });
                 row.lastElementChild.appendChild(b);
                 this.widgets.push(() => {
@@ -50,6 +50,9 @@ class Controls {
                     b.setAttribute('aria-pressed', on);
                 });
             });
+        } else if (c.type === 'button') {
+            row.innerHTML = `<button class="btn">${say(c.label)}</button>`;
+            row.firstElementChild.addEventListener('click', () => { c.action(S); this.changed(c.id); });
         } else if (c.type === 'readout') {
             row.setAttribute('role', 'note');
             this.widgets.push(() => { const t = say(c.html(S)); if (row._t !== t) { row.innerHTML = t; row._t = t; } });
@@ -62,7 +65,7 @@ class Controls {
 }
 
 /**
- * Shared lesson shell for the step-by-step pages (Parts 1, 3.1, 4.1 and 6).
+ * Shared lesson shell for the step-by-step pages (Parts 1, 2.1, 3, 4.1 and 6).
  *
  * Each step asks one question, lets the reader predict, then run or explore with
  * one or two controls. Everything else sits in "More controls" / "Explain more".
@@ -241,6 +244,7 @@ class Lesson extends Controls {
         pause.textContent = say(state === 'paused' ? 'Resume' : 'Pause');
         pause.disabled = state === 'idle' || state === 'done';
         reset.disabled = state === 'idle';
+        if (state === 'idle') { run.style.minHeight = ''; run.style.minHeight = `${run.offsetHeight}px`; }       // "Run again" may be a line shorter: the controls below stay in place
     }
 
     // ---------- Side panel ----------

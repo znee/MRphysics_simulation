@@ -5,9 +5,12 @@
  * Plot.draw(canvas, {
  *   x: { min, max, label, ticks?, reverse?, fmt? },
  *   y: { min, max, label, ticks?, fmt?, hideTicks? },
- *   series: [{ name, color, xs, ys, width?, dash?, fill?, dots?, stems?, legend?, end?, alpha? }],
+ *   series: [{ name, color, xs, ys, width?, dash?, fill?, base?, dots?, stems?, legend?, end?, alpha? }],
  *   vlines: [{ x, label, color?, dash?, row? }], hlines: [{ y, label, color? }],
- *   points: [{ x, y, label, color }], bands: [{ x0, x1, label, color }], rug: [x...]
+ *   points: [{ x, y, label, color, dy?, side? }], bands: [{ x0, x1, label, color }],
+ *   hbands: [{ y0, y1, label, color }],
+ *   endLabels: [{ y, text, color }] right of the plot (needs rightPad), legend: false to hide the legend,
+ *   leftPad?, rightPad?, bottomPad? (free space under the x label), after(ctx, map): draw something on top
  * })
  * Names and labels are translated here (see i18n.js).
  */
@@ -19,6 +22,13 @@ const Plot = (() => {
         ink: '#f1f5f9', muted: '#a3b1c6', grid: '#263449', axis: '#475569', surface: '#0b1324'
     };
     const FONT = 'Inter, system-ui, sans-serif';
+
+    /** Colour of a precession speed: 0 = slow (blue), 0.5 = average (grey), 1 = fast (orange) */
+    function speed(f) {
+        const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
+        const slow = [51, 140, 237], mid = [163, 177, 198], fast = [231, 102, 36];
+        return f < 0.5 ? mix(slow, mid, f * 2) : mix(mid, fast, f * 2 - 1);
+    }
 
     /** Size the backing store to the element and return a context in CSS pixels */
     function prepare(canvas) {
@@ -56,7 +66,7 @@ const Plot = (() => {
         ctx.font = `${fs}px ${FONT}`;
 
         // Legend rows (only when there is something to tell apart)
-        const items = spec.series.filter(s => s.name && s.legend !== false && s.xs.length);
+        const items = spec.legend === false ? [] : spec.series.filter(s => s.name && s.legend !== false && s.xs.length);
         const rows = [[]];
         if (items.length > 1) {
             let used = 0;
@@ -71,13 +81,16 @@ const Plot = (() => {
         const topLabels = (spec.vlines || []).some(v => v.label) || (spec.bands || []).some(b => b.label);
         const rowsUp = Math.max(0, ...(spec.vlines || []).map(v => v.row || 0));   // staggered labels
         const m = {
-            l: spec.y.hideTicks ? 22 : 50, r: spec.rightPad || 14,
-            t: 6 + legendH + (topLabels ? fs + 8 : 4) + rowsUp * (fs + 3), b: spec.x.label ? 38 : 22
+            l: 0, r: spec.rightPad || 14,
+            t: 6 + legendH + (topLabels ? fs + 8 : 4) + rowsUp * (fs + 3), b: (spec.x.label ? 38 : 22) + (spec.bottomPad || 0)
         };
-        const pw = w - m.l - m.r, ph = h - m.t - m.b;
-        if (pw < 20 || ph < 20) return;
         const { min: x0, max: x1, reverse } = spec.x;
         const { min: y0, max: y1 } = spec.y;
+        const ph = h - m.t - m.b, yFmt = spec.y.fmt || defaultFmt;
+        const yTicks = spec.y.ticks || niceTicks(y0, y1, Math.max(2, Math.min(6, Math.floor(ph / 42))));
+        m.l = spec.leftPad || (spec.y.hideTicks ? 22 : Math.max(50, 24 + Math.max(...yTicks.map(v => ctx.measureText(yFmt(v)).width))));
+        const pw = w - m.l - m.r;
+        if (pw < 20 || ph < 20) return;
         const X = v => m.l + (reverse ? (x1 - v) : (v - x0)) / (x1 - x0) * pw;
         const Y = v => m.t + (y1 - v) / (y1 - y0) * ph;
         canvas._map = { m, pw, ph, x0, x1, reverse, X, Y };
@@ -107,14 +120,21 @@ const Plot = (() => {
 
         // Grid and ticks
         ctx.lineWidth = 1; ctx.strokeStyle = C.grid; ctx.fillStyle = C.muted;
-        const yFmt = spec.y.fmt || defaultFmt, xFmt = spec.x.fmt || defaultFmt;
-        const yTicks = spec.y.ticks || niceTicks(y0, y1, Math.max(2, Math.min(6, Math.floor(ph / 42))));
+        const xFmt = spec.x.fmt || defaultFmt;
         ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
         yTicks.forEach(v => {
             const y = Math.round(Y(v)) + 0.5;
             ctx.strokeStyle = v === 0 ? C.axis : C.grid;
             ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke();
             if (!spec.y.hideTicks) ctx.fillText(yFmt(v), m.l - 6, y);
+        });
+        (spec.hbands || []).forEach(b => {              // on top of the grid lines; true height, a thin band is more opaque
+            const top = Y(Math.min(y1, Math.max(b.y0, b.y1))), end = Y(Math.max(y0, Math.min(b.y0, b.y1)));
+            if (end <= top) return;
+            const tall = Math.max(2, end - top);
+            ctx.globalAlpha = Math.max(0.55, 1.1 - 0.1 * tall); ctx.fillStyle = b.color || C.yellow;
+            ctx.fillRect(m.l, (top + end - tall) / 2, pw, tall);
+            ctx.globalAlpha = 1; ctx.fillStyle = C.muted;
         });
         const xTicks = spec.x.ticks || niceTicks(x0, x1, Math.max(2, Math.floor(pw / 78)));
         ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.strokeStyle = C.axis;
@@ -125,18 +145,13 @@ const Plot = (() => {
             const text = xFmt(v), half = ctx.measureText(text).width / 2;
             ctx.fillText(text, Math.min(x, w - half - 2), m.t + ph + 7);
         });
-        if (spec.x.label) ctx.fillText(say(spec.x.label), m.l + pw / 2, h - fs - 2);
+        if (spec.x.label) ctx.fillText(say(spec.x.label), m.l + pw / 2, m.t + ph + 36 - fs);
         if (spec.y.label) {
             ctx.save();
             ctx.translate(9, m.t + ph / 2); ctx.rotate(-Math.PI / 2);
             ctx.textBaseline = 'middle'; ctx.fillText(say(spec.y.label), 0, 0);
             ctx.restore();
         }
-
-        (spec.rug || []).forEach(v => {
-            ctx.strokeStyle = C.yellow; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.moveTo(X(v), m.t + ph); ctx.lineTo(X(v), m.t + ph - 7); ctx.stroke();
-        });
 
         ctx.save();
         ctx.beginPath(); ctx.rect(m.l - 1, m.t - 3, pw + 2, ph + 6); ctx.clip();
@@ -155,6 +170,13 @@ const Plot = (() => {
             ctx.strokeStyle = C.surface; ctx.lineWidth = 5; ctx.strokeText(text, x, y);
             ctx.fillStyle = C.ink; ctx.fillText(text, x, y);
         });
+        (spec.hbands || []).filter(b => b.label).forEach(b => {
+            const below = Y(Math.max(b.y0, b.y1)) - m.t < fs + 8;
+            ctx.textAlign = 'left'; ctx.textBaseline = below ? 'top' : 'bottom'; ctx.lineJoin = 'round';
+            const x = m.l + 6, y = below ? Y(Math.min(b.y0, b.y1)) + 5 : Y(Math.max(b.y0, b.y1)) - 4;
+            ctx.strokeStyle = C.surface; ctx.lineWidth = 5; ctx.strokeText(say(b.label), x, y);
+            ctx.fillStyle = C.ink; ctx.fillText(say(b.label), x, y);
+        });
         ctx.restore();
 
         (spec.vlines || []).forEach(l => {
@@ -163,6 +185,13 @@ const Plot = (() => {
             const up = (l.row || 0) * (fs + 3);
             ctx.beginPath(); ctx.moveTo(X(l.x), m.t - up); ctx.lineTo(X(l.x), m.t + ph); ctx.stroke(); ctx.setLineDash([]);
             if (l.label) label(ctx, l.label, X(l.x), m.t - 9 - up, w, m);
+        });
+        // Names at the right end of the curves, kept apart
+        let last = Infinity;
+        (spec.endLabels || []).slice().sort((a, b) => a.y - b.y).forEach(l => {
+            last = Math.min(Y(l.y), last - fs - 2);
+            ctx.fillStyle = l.color || C.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+            ctx.fillText(say(l.text), m.l + pw + 8, last);
         });
         (spec.points || []).forEach((p, i, all) => {
             if (p.x < x0 || p.x > x1) return;
@@ -176,14 +205,16 @@ const Plot = (() => {
             ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
             if (p.label) {
                 const text = say(p.label);
-                ctx.fillStyle = C.ink; ctx.textBaseline = 'middle';
+                ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
                 const tw = ctx.measureText(text).width, x = X(p.x);
                 const hit = all.some(q => X(q.x) > x && X(q.x) < x + 14 + tw && Math.abs(Y(q.y) - Y(p.y) - dy) < fs);      // would run over the next point
-                const right = x + 10 + tw < m.l + pw && !(hit && x - 12 - tw > m.l);
+                const right = p.side ? p.side > 0 : x + 10 + tw < m.l + pw && !(hit && x - 12 - tw > m.l);
                 ctx.textAlign = right ? 'left' : 'right';
-                ctx.fillText(text, X(p.x) + (right ? 9 : -9), Y(p.y) + dy);
+                ctx.strokeStyle = C.surface; ctx.lineWidth = 5; ctx.strokeText(text, X(p.x) + (right ? 9 : -9), Y(p.y) + dy);
+                ctx.fillStyle = C.ink; ctx.fillText(text, X(p.x) + (right ? 9 : -9), Y(p.y) + dy);
             }
         });
+        if (spec.after) spec.after(ctx, { ...canvas._map, w, h, fs });
         drawHover(canvas, ctx, spec, w, h, fs, xFmt, yFmt);
     }
 
@@ -212,7 +243,7 @@ const Plot = (() => {
             }
             ctx.stroke();
             if (s.fill) {
-                ctx.lineTo(X(s.xs[n - 1]), Y(0)); ctx.lineTo(X(s.xs[0]), Y(0)); ctx.closePath();
+                ctx.lineTo(X(s.xs[n - 1]), Y(s.base || 0)); ctx.lineTo(X(s.xs[0]), Y(s.base || 0)); ctx.closePath();
                 ctx.globalAlpha = 0.12; ctx.fillStyle = s.color; ctx.fill();
             }
         }
@@ -274,10 +305,10 @@ const Plot = (() => {
     function attachHover(canvas) {
         if (canvas._hoverBound) return;
         canvas._hoverBound = true;
-        canvas.addEventListener('pointermove', e => {
-            canvas._hoverX = e.clientX - canvas.getBoundingClientRect().left;
-            draw(canvas, canvas._spec);
-        });
+        canvas.style.touchAction = 'pan-y pinch-zoom';       // a finger moving sideways reads the values
+        const show = e => { canvas._hoverX = e.clientX - canvas.getBoundingClientRect().left; draw(canvas, canvas._spec); };
+        canvas.addEventListener('pointerdown', show);
+        canvas.addEventListener('pointermove', show);
         canvas.addEventListener('pointerleave', () => { canvas._hoverX = null; draw(canvas, canvas._spec); });
     }
 
@@ -301,6 +332,14 @@ const Plot = (() => {
         ctx.closePath(); ctx.fill();
     }
 
+    /** Centred text at (x, y), in a smaller font when it would be wider than the canvas */
+    function fitText(ctx, text, x, y, px = 13, weight = 600) {
+        ctx.font = `${weight} ${px}px ${FONT}`; ctx.textAlign = 'center';
+        const room = ctx.canvas.clientWidth - 8, wide = ctx.measureText(text).width;
+        if (wide > room) ctx.font = `${weight} ${px * room / wide}px ${FONT}`;
+        ctx.fillText(text, x, y);
+    }
+
     /** Paint an n×n array as a grey image, letterboxed into the canvas. Returns its rectangle. */
     function image(canvas, data, n, { min = 0, max = 1, smooth = false } = {}) {
         const { ctx, w, h } = prepare(canvas);
@@ -320,5 +359,5 @@ const Plot = (() => {
         return { ctx, x, y, size, w, h };
     }
 
-    return { C, FONT, draw, prepare, curve, arrow, image };
+    return { C, FONT, speed, draw, prepare, curve, arrow, fitText, image };
 })();

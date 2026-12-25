@@ -3,8 +3,8 @@
  * Second list: texts that stay in English. How it works: ../common/i18n.js
  */
 I18N.add({
-    'Part 2: MR Parameters & Contrast | MR Physics Simulation':
-        'Part 2: MR Parameters & Contrast | MR Physics 시뮬레이션',
+    'Part 2.2: MR Parameters & Contrast | MR Physics Simulation':
+        'Part 2.2: MR Parameters & Contrast | MR Physics 시뮬레이션',
     'Interactive educational tool for MRI signal processing and contrast mechanisms':
         '직접 조작하며 배우는 MRI signal 처리와 contrast의 원리',
     'Presets':

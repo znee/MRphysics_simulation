@@ -7,662 +7,423 @@ I18N.add({
         'Part 3.2: Gradient Encoding | MR Physics 시뮬레이션',
     'How three gradients turn position into frequency and phase':
         '세 가지 gradient가 위치를 frequency와 phase로 바꾸는 원리',
-    'Gradient Controls':
-        'Gradient 조절',
-    'Grid Size':
-        '격자 크기',
-    'Random signal per voxel':
-        'Voxel별 무작위 signal',
-    'Reshuffle':
-        '다시 섞기',
-    'Animate Readout (kx sweep over time)':
-        'Readout 애니메이션 (시간에 따라 kx 이동)',
-    "What You're Seeing":
-        '화면 설명',
-    'Without gradients, all spins have the same phase (pointing same direction). Toggle gradients to see how they create position-dependent phase patterns.':
-        'Gradient가 없으면 모든 spin의 phase가 같아 모두 같은 방향을 가리킵니다. Gradient를 켜고 끄면서 위치에 따라 달라지는 phase 패턴이 어떻게 생기는지 확인해 보세요.',
-    'Key Difference':
-        '핵심 차이',
-    '<strong>G<sub>x</sub> (Frequency)</strong>: ON during readout → phase accumulates continuously → oscillating signal<br> <strong>G<sub>y</sub> (Phase)</strong>: ON before readout, then OFF → fixed phase imprint → constant magnitude':
-        '<strong>G<sub>x</sub> (Frequency)</strong>: readout 동안 켜짐 → phase가 계속 쌓임 → signal이 진동<br> <strong>G<sub>y</sub> (Phase)</strong>: readout 전에 켰다가 끔 → 새겨진 phase가 그대로 유지됨 → magnitude 일정',
+    'Fill k-space':
+        'k-space 채우기',
+    'k-space to image':
+        'k-space에서 영상으로',
+
+    // Step 1: slice selection
+    'How do we excite only one slice?':
+        '어떻게 slice 하나만 excitation시킬까요?',
+    'The RF pulse reaches the whole patient, but it tips only protons that precess at its own frequency. A gradient along the patient gives every position a different frequency. Now the pulse finds just one slice.':
+        'RF pulse는 환자 전체에 닿지만, 자기와 같은 frequency로 precession하는 proton만 눕힙니다. 환자의 길이 방향으로 gradient를 걸면 위치마다 frequency가 달라집니다. 그러면 pulse와 frequency가 맞는 slice는 하나뿐입니다.',
+    'The gradient Gz becomes twice as strong, the RF pulse stays the same. What happens to the slice?':
+        'RF pulse는 그대로 두고 gradient Gz만 두 배로 키웠습니다. Slice는 어떻게 될까요?',
+    'It becomes twice as thick':
+        '두 배로 두꺼워진다',
+    'It becomes half as thick':
+        '절반으로 얇아진다',
+    'It moves toward the head':
+        '머리 쪽으로 이동한다',
+    'The line gets steeper, so the same band of frequencies fits into half the distance. A stronger gradient gives a thinner slice.':
+        '직선이 가팔라져서 같은 frequency 범위가 절반의 거리 안에 들어갑니다. Gradient가 강할수록 slice는 얇아집니다.',
+    'Send the RF pulse':
+        'RF pulse 쏘기',
+    'Slice gradient Gz':
+        'Slice gradient Gz',
+    'Length of the RF pulse':
+        'RF pulse 길이',
+    'Frequency of the RF pulse':
+        'RF pulse의 frequency',
+    'Slice: <strong>{0}</strong> thick, centre at <strong>{1} mm</strong><br>Bandwidth of the pulse: <strong>{2} kHz</strong>':
+        'Slice 두께 <strong>{0}</strong>, 중심 위치 <strong>{1} mm</strong><br>Pulse의 bandwidth: <strong>{2} kHz</strong>',
+    'Time × bandwidth (more = more lobes)':
+        'Time × bandwidth (클수록 lobe가 많음)',
+    '<b>Thickness.</b> Δz = BW / (γ̄·Gz). A thinner slice needs a stronger gradient or a longer pulse, because a longer pulse has a narrower bandwidth (BW).':
+        '<b>두께.</b> Δz = BW / (γ̄·Gz). Slice를 얇게 하려면 gradient를 키우거나 pulse를 길게 해야 합니다. Pulse가 길수록 bandwidth(BW)가 좁아지기 때문입니다.',
+    '<b>Position.</b> z = Δf / (γ̄·Gz). To move the slice, the scanner changes the frequency of the pulse. The patient and the table stay where they are.':
+        '<b>위치.</b> z = Δf / (γ̄·Gz). Slice를 옮길 때 스캐너는 pulse의 frequency를 바꿉니다. 환자와 테이블은 움직이지 않습니다.',
+    '<b>Shape.</b> The slice profile is roughly the Fourier transform of the RF pulse. An endless sinc pulse would give a perfectly rectangular slice. A real pulse is cut short, so the edges are rounded. More lobes give sharper edges, but the pulse needs more power or more time.':
+        '<b>모양.</b> Slice profile은 대략 RF pulse의 Fourier transform입니다. 무한히 긴 sinc pulse라면 완전한 직사각형 slice가 됩니다. 실제 pulse는 짧게 잘려 있어 가장자리가 둥글어집니다. Lobe가 많을수록 가장자리가 선명해지지만, 그만큼 pulse의 세기나 시간이 더 필요합니다.',
+    '<b>The second gradient lobe.</b> While the pulse is on, Gz also spreads the phase across the thickness of the slice. The short reversed lobe undoes this. Without it the slice would cancel its own signal.':
+        '<b>두 번째 gradient lobe.</b> Pulse가 나가는 동안 Gz는 slice 두께 방향으로 phase도 벌려 놓습니다. 뒤따르는 짧은 반대 방향 lobe가 이것을 되돌립니다. 이 lobe가 없으면 slice 안의 signal이 서로 상쇄됩니다.',
+    '<b>Try this.</b> Double Gz, then halve the pulse length: the slice is back to where it was. Under More controls set time × bandwidth to 2 and look at the edges of the profile.':
+        '<b>직접 해 보기.</b> Gz를 두 배로 키운 다음 pulse 길이를 절반으로 줄여 보세요. Slice가 처음 두께로 돌아옵니다. 추가 설정에서 time × bandwidth를 2로 낮추고 profile의 가장자리도 살펴보세요.',
+    'The frequencies are shown as differences from f₀ (63.9 MHz at 1.5 T). The picture shows how far the protons tip, not the phase. Based on: J Magn Reson Imaging 35:1038-1054 (2012).':
+        'Frequency는 f₀(1.5 T에서 63.9 MHz)와의 차이로 표시했습니다. 그림은 proton이 얼마나 누웠는지만 보여 주고 phase는 나타내지 않습니다. 참고 문헌: J Magn Reson Imaging 35:1038-1054 (2012).',
+    'Frequency along the patient':
+        'z 위치에 따른 frequency',
+    'Fourier transform of the pulse':
+        'pulse의 Fourier transform',
+    'RF pulse: {0} kHz wide':
+        'RF pulse: 폭 {0} kHz',
+    'Position along the patient z (mm)':
+        '환자 길이 방향 위치 z (mm)',
+    'This pulse':
+        '현재 pulse',
+    'Ideal slice':
+        '이상적인 slice',
+    'Distance from the centre of the slice (mm)':
+        'Slice 중심에서의 거리 (mm)',
+    'Distance (mm)':
+        '거리 (mm)',
+    'Tipping':
+        '누운 정도',
+    '<strong>No gradient yet.</strong> The line is flat: all protons precess at the same frequency. A pulse at f₀ would now tip the whole patient.':
+        '<strong>아직 gradient가 없습니다.</strong> 직선이 수평이므로 모든 proton이 같은 frequency로 precession합니다. 지금 f₀의 pulse를 쏘면 환자 전체의 proton이 눕습니다.',
+    '<strong>Gradient on.</strong> The field now rises evenly along the patient, and so does the precession frequency.':
+        '<strong>Gradient 켜짐.</strong> 이제 환자의 한쪽 끝에서 반대쪽 끝으로 갈수록 자기장이 일정하게 세지고, precession frequency도 그만큼 높아집니다.',
+    '<strong>The slice lies outside this view.</strong> No position shown here has the frequency of the pulse.':
+        '<strong>Slice가 화면 밖에 있습니다.</strong> 여기 보이는 위치 중에는 pulse와 frequency가 맞는 곳이 없습니다.',
+    '<strong>RF pulse.</strong> Only where the line crosses the orange band do the frequencies match. There the protons tip, everywhere else they stay upright.':
+        '<strong>RF pulse.</strong> 직선이 주황색 띠와 만나는 곳에서만 frequency가 맞습니다. 그곳의 proton만 눕고, 나머지는 그대로 서 있습니다.',
+    '<strong>Gz is reversed for a moment.</strong> This brings the protons of the slice back in step. The line above still shows the slope during the pulse.':
+        '<strong>Gz를 잠깐 반대로 겁니다.</strong> Slice 안에서 어긋난 proton의 phase가 다시 맞춰집니다. 위의 직선은 pulse 동안의 기울기를 그대로 보여 줍니다.',
+    '<strong>One slice of {0} is excited.</strong> Its thickness is the bandwidth divided by the slope of the line during the pulse. Only this slice can now give a signal.':
+        '<strong>{0} 두께의 slice 하나가 excitation되었습니다.</strong> 두께는 bandwidth를 pulse 동안의 직선 기울기로 나눈 값입니다. 이제 이 slice에서만 signal이 나옵니다.',
+
+    // Step 2: frequency encoding
+    'How does one signal tell left from right?':
+        'Signal 하나로 왼쪽과 오른쪽을 어떻게 구별할까요?',
+    'While the signal is read, a gradient along x is on. Protons on the right precess faster than those on the left. The coil hears all of them at once, and the Fourier transform sorts them by frequency.':
+        'Signal을 읽는 동안 x 방향 gradient를 켭니다. 오른쪽 proton은 왼쪽 proton보다 빠르게 precession합니다. Coil은 모든 signal을 한꺼번에 받고, Fourier transform이 이것을 frequency별로 나눕니다.',
+    'Two tubes lie side by side and the readout gradient is on. What does the spectrum of the signal look like?':
+        '튜브 두 개가 나란히 있고 readout gradient가 켜져 있습니다. Signal의 spectrum은 어떤 모양일까요?',
+    'One peak, because there is only one signal':
+        'Signal이 하나이므로 peak도 하나',
+    'Two peaks, one for each tube':
+        '튜브마다 하나씩, peak 두 개',
+    'A random pattern':
+        '무작위 패턴',
+    'With the gradient on, frequency means position. The spectrum is a picture of the object along x.':
+        'Gradient가 켜져 있으면 frequency가 곧 위치입니다. 그래서 spectrum을 보면 물체가 x축의 어디에 얼마나 있는지 알 수 있습니다.',
+    'Read the signal':
+        'Signal 읽기',
     'Object':
         '물체',
-    'Letter "L" (asymmetric)':
-        '글자 "L" (비대칭)',
-    'Single voxel':
-        'Voxel 하나',
-    'Circle':
-        '원',
-    'Vertical line':
-        '세로선',
-    'Reconstruction Order (row ②)':
-        '재구성 순서 (②번 줄)',
-    'Centre-out (rings, coarse → fine)':
-        '중심부터 (고리 모양, 큰 구조 → 세부)',
-    'Scan order (line by line, as acquired)':
-        '획득 순서 (측정한 순서대로 한 줄씩)',
-    'Step':
-        '한 단계',
-    'Speed':
-        '속도',
+    'Two tubes':
+        '튜브 두 개',
+    'Three tubes':
+        '튜브 세 개',
+    'One block':
+        '블록 하나',
+    'Wider than the FOV':
+        'FOV보다 넓은 물체',
+    'Field of view: <strong>{0}</strong> · pixel: <strong>{1}</strong><br>Readout: <strong>{2} ms</strong>':
+        'FOV: <strong>{0}</strong> · pixel: <strong>{1}</strong><br>Readout: <strong>{2} ms</strong>',
+    'Keep the field of view (Gx and bandwidth change together)':
+        'FOV 고정 (Gx와 bandwidth가 함께 변함)',
+    'Number of samples':
+        'Sample 수',
+    'off':
+        '없음',
+    'low':
+        '약함',
+    'high':
+        '강함',
     'New noise':
         '새 noise',
-    "What you're seeing (panel guide)":
-        '화면 설명 (패널 안내)',
-    '<b>Pulse sequence</b>: the G<sub>y</sub> step sets k<sub>y</sub>; the cursor marks the sample being taken.':
-        '<b>Pulse sequence</b>: G<sub>y</sub> step이 k<sub>y</sub>를 정합니다. 커서는 지금 측정 중인 sample을 가리킵니다.',
-    '<b>Phasor sum</b>: voxel arrows head-to-tail; white = their sum, magenta = noise, cyan = what is measured.':
-        '<b>Phasor 합</b>: Voxel 화살표를 차례로 이어 붙인 그림입니다. 흰색 = 화살표의 합, 분홍색 = noise, 하늘색 = 실제 측정값.',
-    '<b>Reconstructed image</b>: the sum of all patterns added so far, with the true object, counter and SNR.':
-        '<b>재구성 영상</b>: 지금까지 더한 모든 줄무늬의 합입니다. 실제 물체, 더한 성분 수, SNR도 함께 나옵니다.',
-    '<b>Order</b>: <i>Centre-out</i> adds low k first so the image sharpens from coarse to fine; <i>Scan order</i> adds the lines in the order they were acquired in row ①.':
-        '<b>순서</b>: <i>중심부터</i>를 고르면 낮은 k를 먼저 더하므로 흐릿하던 영상이 점점 선명해집니다. <i>획득 순서</i>를 고르면 ①번 줄에서 획득한 순서대로 선을 더합니다.',
-    '<b>Component weight</b>: size + phase of the current pattern (= that k-space value).':
-        '<b>성분 weight</b>: 지금 더하는 줄무늬의 magnitude + phase (= 그 k-space 값).',
-    'Try this':
-        '직접 해 보기',
-    '<b>Step</b> through the first line: when the voxel arrows line up the sum is big; when they fan out they cancel.':
-        '<b>한 단계</b> 버튼으로 첫 번째 k-space 선을 한 sample씩 따라가 보세요. Voxel 화살표가 나란하면 합이 크고, 부채처럼 벌어지면 서로 상쇄됩니다.',
-    'Pick <b>Single voxel</b>: |S| is the same in every k-space cell, only the phase changes — a point contains all spatial frequencies.':
-        '<b>Voxel 하나</b>를 골라 보세요. 모든 k-space 칸에서 |S|가 같고 phase만 달라집니다. 점 하나에는 모든 spatial frequency가 들어 있기 때문입니다.',
-    '<b>Skip to decompose</b> (centre-out): the first ~10 components give a blurry blob; the last ones sharpen the edges (and, with noise, add mostly noise).':
-        '<b>분해로 건너뛰기</b> (중심부터): 처음 10개 정도의 성분으로는 흐릿한 덩어리만 보입니다. 마지막 성분들은 윤곽을 선명하게 합니다. Noise가 있으면 이때 더해지는 것은 대부분 noise입니다.',
-    'Switch the order to <b>Scan order</b> (Letter "L"): the outer k<sub>y</sub> lines come first and show only the horizontal edges (where ρ changes along y); the vertical bar fills in once the central lines (k<sub>y</sub> ≈ 0) are added. The final image is identical.':
-        '순서를 <b>획득 순서</b>로 바꿔 보세요(글자 "L"). 바깥쪽 k<sub>y</sub> 선부터 더하므로 처음에는 가로 윤곽(ρ가 y 방향으로 변하는 곳)만 보입니다. 세로 막대는 가운데 선(k<sub>y</sub> ≈ 0)을 더할 때 채워집니다. 최종 영상은 똑같습니다.',
-    'Key points':
-        '핵심 정리',
-    'The coil measures only the <b>sum</b> of all voxels: one sum = one k-space sample, one readout = one k<sub>y</sub> line.':
-        'Coil은 모든 voxel의 <b>합</b>만 측정합니다. 합 하나 = k-space sample 하나, readout 한 번 = k<sub>y</sub> 선 하나입니다.',
-    'Each k-space value is the weight (amplitude + phase) of one stripe pattern; the inverse FT adds them back.':
-        'k-space 값 하나는 줄무늬 하나의 weight(amplitude + phase)입니다. Inverse FT는 이 줄무늬를 모두 다시 더합니다.',
-    'The order of the additions is only for display: a sum does not depend on order, and a real scanner computes the whole inverse FT at once with an FFT after the scan. (Centric ordering in a real scan, e.g. contrast-enhanced MRA, changes the <i>acquisition</i> order instead, to time the k-space centre to peak contrast.)':
-        '더하는 순서는 보여 주기 위한 것일 뿐입니다. 합은 순서와 상관없고, 실제 스캐너는 검사가 끝난 뒤 FFT로 inverse FT 전체를 한 번에 계산합니다. (실제 검사에서 쓰는 centric ordering은 다릅니다. 예를 들어 contrast-enhanced MRA에서는 <i>획득</i> 순서 자체를 바꿔, contrast가 가장 높을 때 k-space 중심을 측정합니다.)',
-    'Noise is added to every sample at the receiver, so after the inverse FT it spreads evenly over the whole image. Image SNR = ρ·N·√NEX/σ here (more samples → more averaging).':
-        'Noise는 receiver에서 모든 sample에 더해집니다. 그래서 inverse FT를 하면 영상 전체에 고르게 퍼집니다. 여기서 영상 SNR = ρ·N·√NEX/σ입니다(sample이 많아짐 → 평균 효과가 커짐).',
-    'Common misconception':
-        '흔한 오해',
-    '<b>"A k-space point is a pixel."</b> No: every k-space sample contains signal from every voxel, and every pixel is built from every k-space sample.':
-        '<b>"k-space의 점 하나가 pixel 하나다."</b> 아닙니다. 모든 k-space sample에는 모든 voxel의 signal이 들어 있고, 모든 pixel은 모든 k-space sample로 만들어집니다.',
-    'RF Pulse Duration T (ms)':
-        'RF pulse 길이 T (ms)',
-    'Sinc Lobes (Time-Bandwidth Product)':
-        'Sinc lobe 수 (time-bandwidth product)',
-    'RF Center Frequency Offset Δf<sub>c</sub> (kHz)':
-        'RF 중심 frequency offset Δf<sub>c</sub> (kHz)',
-    'Off':
-        '끔',
-    'Resulting Slice':
-        '선택된 slice',
-    '<b>Panel 1</b> (top-left): cyan line = Larmor frequency along z with G<sub>z</sub> on, f(z) = γ̄·G<sub>z</sub>·z. Orange band = frequencies in the RF pulse. Where they cross is the slice (green). The arrows below are spins: only those in the slice are tipped.':
-        '<b>패널 1</b> (왼쪽 위): 하늘색 선 = G<sub>z</sub>를 켰을 때 z에 따른 Larmor frequency, f(z) = γ̄·G<sub>z</sub>·z. 주황색 띠 = RF pulse에 들어 있는 frequency. 둘이 만나는 곳이 slice입니다(초록색). 아래 화살표는 spin이며, slice 안의 spin만 기울어집니다.',
-    "<b>Panel 1</b> (top-left): tissue tubes along x. The coloured strip is the spin phase at the current readout time; each clock is one tube's net signal (thin hand = phase at its centre), spinning at its own pitch f = γ̄G<sub>x</sub>x.":
-        '<b>패널 1</b> (왼쪽 위): x 방향으로 늘어놓은 조직 튜브입니다. 색 띠는 현재 readout 시점의 spin phase입니다. 시계 하나는 튜브 하나의 signal 합을 나타냅니다(가는 바늘 = 튜브 중심의 phase). 시계마다 자기 위치에 맞는 음, 곧 frequency f = γ̄G<sub>x</sub>x로 돕니다.',
-    '<b>Panel 2</b>: the sinc RF pulse plays during the G<sub>z</sub> lobe, followed by a negative rephaser lobe.':
-        '<b>패널 2</b>: G<sub>z</sub> lobe가 켜진 동안 sinc RF pulse가 나가고, 이어서 반대 방향의 rephaser lobe가 나옵니다.',
-    '<b>Panel 3</b>: RF envelope in time (left) and its Fourier transform = the slice profile (right, small-tip approximation).':
-        '<b>패널 3</b>: 시간에 따른 RF envelope(왼쪽)와 그 Fourier transform = slice profile(오른쪽, small-tip approximation).',
-    '<b>Panel 4</b>: the numbers: BW = TBW/T, Δz = BW/(γ̄G<sub>z</sub>), z<sub>c</sub> = Δf<sub>c</sub>/(γ̄G<sub>z</sub>).':
-        '<b>패널 4</b>: 계산값입니다. BW = TBW/T, Δz = BW/(γ̄G<sub>z</sub>), z<sub>c</sub> = Δf<sub>c</sub>/(γ̄G<sub>z</sub>).',
-    '<b>Double G<sub>z</sub></b> (10 → 20 mT/m): the line gets steeper and Δz halves.':
-        '<b>G<sub>z</sub>를 두 배로</b> (10 → 20 mT/m): 선이 더 가팔라지고 Δz는 절반이 됩니다.',
-    '<b>Halve the pulse</b> (2 → 1 ms): BW doubles → the slice is twice as thick.':
-        '<b>Pulse 길이를 절반으로</b> (2 → 1 ms): BW가 두 배 → slice 두께도 두 배가 됩니다.',
-    '<b>TBW 2 vs 8</b>: few lobes give rounded slice edges; more lobes give a sharper, more rectangular profile.':
-        '<b>TBW 2와 8 비교</b>: Lobe가 적으면 slice 가장자리가 둥글고, 많으면 가장자리가 선명해져 직사각형에 더 가까운 profile이 됩니다.',
-    'Spins are tipped only where their Larmor frequency matches the RF (resonance).':
-        'Spin은 Larmor frequency가 RF와 일치하는 곳에서만 기울어집니다(resonance).',
-    'Thinner slice: stronger G<sub>z</sub> or narrower BW (longer pulse). Moving the slice = shifting the RF frequency.':
-        'Slice를 얇게 하려면 G<sub>z</sub>를 키우거나 BW를 좁힙니다(pulse를 길게). Slice를 옮기려면 RF frequency를 바꿉니다.',
-    "<b>\"The rephaser lobe is optional.\"</b> During the pulse, G<sub>z</sub> also spreads phase across the slice thickness. The negative lobe (about half the area) rewinds it; without it the slice's own signal would cancel.":
-        '<b>"Rephaser lobe는 없어도 된다."</b> Pulse가 나가는 동안 G<sub>z</sub>는 slice 두께 방향으로 phase도 벌려 놓습니다. 반대 방향의 lobe(면적은 약 절반)가 이것을 되돌립니다. 이 lobe가 없으면 slice 안의 signal이 서로 상쇄됩니다.',
-    'Object (1D)':
-        '물체 (1D)',
-    'Two tubes':
-        '튜브 2개',
-    'One wide block':
-        '넓은 블록 하나',
-    'Object wider than FOV':
-        'FOV보다 넓은 물체',
-    'Number of Samples N':
-        'Sample 수 N',
-    'Low':
-        '낮음',
-    'High':
-        '높음',
-    'Lock FOV (scanner rescales G<sub>x</sub> when BW changes)':
-        'FOV 고정 (BW가 바뀌면 스캐너가 G<sub>x</sub>를 다시 맞춤)',
-    'Readout Time (scrub)':
-        'Readout 시점 (끌어서 이동)',
-    't = start':
-        't = 시작',
-    '<b>Panel 2</b>: G<sub>x</sub> dephaser + readout; the ticks are the ADC samples, spaced Δt = 1/BW.':
-        '<b>패널 2</b>: G<sub>x</sub> dephaser + readout. 눈금은 ADC sample이며 간격은 Δt = 1/BW입니다.',
-    '<b>Panel 3</b>: top = received signal (thin = each tube, white = total, dots = samples). Bottom = FFT of the samples = profile along x (bars), dashed = true object.':
-        '<b>패널 3</b>: 위 = 수신된 signal (가는 선 = 튜브별, 흰색 = 전체, 점 = sample). 아래 = sample의 FFT = x 방향 profile (막대), 점선 = 실제 물체.',
-    "<b>Panel 4</b>: the tubes' arrows added head-to-tail = the signal the coil receives at this moment.":
-        '<b>패널 4</b>: 튜브의 화살표를 차례로 이어 붙인 것 = 이 순간 coil이 받는 signal.',
-    '<b>Play</b> the readout: at the echo (t = 0) all clocks line up → the biggest signal.':
-        'Readout을 <b>재생</b>해 보세요. Echo(t = 0)에서 모든 시계가 같은 방향을 가리킵니다 → 이때 signal이 가장 큽니다.',
-    'Raise <b>N</b> (longer readout, more k coverage) → finer Δx and sharper edges.':
-        '<b>N</b>을 늘려 보세요(readout이 길어지고 k 범위가 넓어짐) → Δx가 작아지고 윤곽이 선명해집니다.',
-    'Choose <b>Object wider than FOV</b>: tubes outside the dashed FOV reappear on the opposite side (aliasing). Raise BW or lower G<sub>x</sub> to widen the FOV.':
-        '<b>FOV보다 넓은 물체</b>를 골라 보세요. 점선으로 표시한 FOV 밖의 튜브가 반대쪽에 다시 나타납니다(aliasing). BW를 올리거나 G<sub>x</sub>를 낮추면 FOV가 넓어집니다.',
-    'Noise <b>on</b> + <b>Lock FOV</b>, then lower BW: the noise floor drops (SNR ∝ 1/√BW) but T<sub>acq</sub> gets longer.':
-        'Noise를 <b>켜고</b> <b>FOV 고정</b>도 켠 다음 BW를 낮춰 보세요. Noise floor는 내려가지만(SNR ∝ 1/√BW) T<sub>acq</sub>가 길어집니다.',
-    'Noise on <b>without</b> Lock FOV: lowering BW shrinks FOV and Δx, so the smaller voxels get noisier.':
-        'Noise를 켜고 FOV 고정은 <b>끈 채로</b> BW를 낮춰 보세요. FOV와 Δx가 함께 줄어들고, 작아진 voxel에서는 noise가 더 심해집니다.',
-    'Frequency encodes position: f = γ̄·G<sub>x</sub>·x; the FFT turns frequencies back into positions.':
-        'Frequency가 위치를 나타냅니다: f = γ̄·G<sub>x</sub>·x. FFT는 frequency를 다시 위치로 바꿉니다.',
-    'What is held fixed: without Lock FOV, G<sub>x</sub> stays fixed (BW changes the FOV). With Lock FOV, G<sub>x</sub> is rescaled with BW as a scanner does, so FOV and Δx stay fixed.':
-        '무엇이 고정되는지 구분하세요. FOV 고정을 끄면 G<sub>x</sub>가 그대로이고, BW를 바꾸면 FOV가 달라집니다. FOV 고정을 켜면 실제 스캐너처럼 BW에 맞춰 G<sub>x</sub>를 조정하므로 FOV와 Δx가 그대로입니다.',
-    '<b>"More bandwidth gives more resolution."</b> No: N and FOV set Δx. A wider BW mainly shortens the readout — less time to average noise (lower SNR), but smaller chemical-shift/off-resonance shifts.':
-        '<b>"Bandwidth를 넓히면 resolution이 좋아진다."</b> 아닙니다. Δx는 N과 FOV가 정합니다. BW를 넓히면 주로 readout이 짧아집니다. Noise를 평균할 시간이 줄어 SNR은 낮아지지만, chemical shift/off-resonance로 위치가 어긋나는 정도는 작아집니다.',
-    'Based on: J Magn Reson Imaging 35:1038-1054 (2012)':
-        '참고 문헌: J Magn Reson Imaging 35:1038-1054 (2012)',
-    'Phase Pattern':
-        'Phase 패턴',
-    'Signal Over Time':
-        '시간에 따른 signal',
-    'One readout':
-        'Readout 1회',
-    'Phasor Sum = S(k<sub>x</sub>, k<sub>y</sub>)':
-        'Phasor 합 = S(k<sub>x</sub>, k<sub>y</sub>)',
-    'Builds up':
-        '점점 완성',
-    '<b>4</b> Readout → k-space → image':
-        '<b>4</b> Readout → k-space → 영상',
-    'Readout → K-Space → Image':
-        'Readout → k-space → 영상',
-    'Two dots (different ρ)':
-        '점 2개 (ρ가 다름)',
-    '▶ Play':
-        '▶ 재생',
-    'Skip to decompose ⏩':
-        '분해로 건너뛰기 ⏩',
-    'Receiver Noise σ (per k-space sample)':
-        'Receiver noise σ (k-space sample당)',
-    '<b>Row ① Acquire (top)</b> — runs during the scan, then stays frozen in its final state:':
-        '<b>① 획득 (윗줄)</b>: 검사하는 동안 진행되고, 끝나면 마지막 상태로 멈춰 있습니다.',
-    "<b>Voxel signals → Σ</b>: each voxel's own signal during this readout (wiggle speed ∝ x, starting phase ∝ k<sub>y</sub>·y, height ∝ ρ). All of them flow into Σ = the coil, where noise is added.":
-        '<b>Voxel signal → Σ</b>: 이번 readout 동안 voxel 하나하나가 내는 signal입니다(진동 속도 ∝ x, 시작 phase ∝ k<sub>y</sub>·y, 높이 ∝ ρ). 모두 Σ(= coil)로 모이고, 여기서 noise가 더해집니다.',
-    "<b>Summed readout → k-space</b>: white = real part, amber = imaginary part of the complex coil signal (the receiver's two quadrature channels); line = noiseless sum, dots = measured samples (sum + noise). Each dot is written into one k-space cell; one readout fills one k<sub>y</sub> line.":
-        '<b>Readout 합 → k-space</b>: 흰색 = complex coil signal의 real part, 주황색 = imaginary part (receiver의 두 quadrature channel). 선 = noise 없는 합, 점 = 측정한 sample (합 + noise). 점 하나가 k-space 한 칸에 기록되고, readout 한 번이 k<sub>y</sub> 선 하나를 채웁니다.',
-    '<b>Row ② Reconstruct (bottom)</b> — starts when k-space is full; the cyan ring in row ① marks the k-space value being used:':
-        '<b>② 재구성 (아랫줄)</b>: k-space가 다 차면 시작합니다. ①번 줄의 하늘색 테두리는 지금 사용 중인 k-space 값을 가리킵니다.',
-    '<b>K-space → patterns</b>: components used so far (bright) and the stripe pattern of the current one.':
-        '<b>K-space → 줄무늬</b>: 지금까지 사용한 성분(밝은 칸)과 지금 더하는 성분의 줄무늬입니다.',
-    'Set <b>noise to 0</b> → the background turns black. Raise it → speckle appears everywhere, even far from the object.':
-        '<b>Noise를 0으로</b> 낮춰 보세요 → 배경이 검어집니다. 다시 올려 보세요 → 물체에서 먼 곳까지 영상 전체에 자글자글한 noise가 나타납니다.',
-    '<b>NEX 1 → 4</b>: SNR doubles (√4) but the scan takes 4× longer.':
-        '<b>NEX 1 → 4</b>: SNR은 두 배(√4)가 되지만 scan time은 4배로 길어집니다.',
-    'This demo keeps ρ = 1 per voxel when N changes. In a real scan at the same FOV, 16×16 voxels hold ¼ of the signal, so SNR drops (see Part 4).':
-        '이 시뮬레이션에서는 N을 바꿔도 voxel당 ρ = 1로 둡니다. 실제 검사에서 FOV가 같으면 16×16에서는 voxel 하나에 담기는 signal이 ¼이므로 SNR이 떨어집니다(Part 4 참고).',
-    'Change <b>Δf<sub>c</sub></b>: the slice moves but keeps its thickness.':
-        '<b>Δf<sub>c</sub></b>를 바꿔 보세요. Slice 위치는 움직이지만 두께는 그대로입니다.',
-    'Slice profile ≈ Fourier transform of the RF envelope: sinc pulse → rectangular slab.':
-        'Slice profile ≈ RF envelope의 Fourier transform: sinc pulse → 직사각형 slab.',
-    'Frequency Encoding → Image':
-        'Frequency encoding → 영상',
-    'Three tubes (different ρ)':
-        '튜브 3개 (ρ가 다름)',
-    '▶ Play Readout':
-        '▶ Readout 재생',
-    'Relative SNR 1.00× (∝ Δx·√T<sub>acq</sub>; ref. 32 kHz, 5 mT/m, N = 64)':
-        '상대 SNR 1.00× (∝ Δx·√T<sub>acq</sub>; 기준 32 kHz, 5 mT/m, N = 64)',
-    "FOV = BW/(γ̄G<sub>x</sub>) is set by the sampling rate and G<sub>x</sub>; Δx = FOV/N by the readout's total k coverage.":
-        'FOV = BW/(γ̄G<sub>x</sub>)는 sampling 속도와 G<sub>x</sub>가 정합니다. Δx = FOV/N은 readout이 지나간 전체 k 범위가 정합니다.',
-    'Noise per sample ∝ √BW, so at fixed voxel size SNR ∝ 1/√BW ∝ √T<sub>acq</sub>.':
-        'Sample당 noise ∝ √BW입니다. 따라서 voxel 크기가 같으면 SNR ∝ 1/√BW ∝ √T<sub>acq</sub>입니다.',
-    '① Acquire (scan)':
-        '① 획득 (검사)',
-    '② Reconstruct (inverse FT)':
-        '② 재구성 (inverse FT)',
-    '{0} mT/m (auto)':
-        '{0} mT/m (자동)',
-    '2D Spin Array':
-        '2D spin 배열',
-    'Voxel Signals → Σ (Coil)':
-        'Voxel signal → Σ (coil)',
-    'Stage 1: Acquire':
-        '1단계: 획득',
-    'Summed Readout → K-Space':
-        'Readout 합 → k-space',
-    'One sample per Σ':
-        'Σ마다 sample 1개',
-    'Phasor Sum = S(kx, ky)':
-        'Phasor 합 = S(kx, ky)',
-    'Reconstructed Image':
-        '재구성 영상',
-    'Stage 2: Decompose':
-        '2단계: 분해',
-    'Done':
-        '완료',
-    'K-Space → Spatial-Frequency Patterns':
-        'K-space → spatial frequency 줄무늬',
-    'Component Weight':
-        '성분 weight',
-    'Object & Spin Phase':
-        '물체와 spin phase',
-    '1D Imaging':
-        '1D 영상',
-    'Phasor Sum':
-        'Phasor 합',
-    'Resonance vs Position':
-        '위치별 resonance',
-    'Phase Pattern (1D View)':
-        'Phase 패턴 (1D)',
-    'Gradient Effect':
-        'Gradient 효과',
-    'Vector Sum':
-        'Vector 합',
-    'Phase Spheres':
-        'Phase 구슬',
-    '<strong>No gradient:</strong> All spheres show the same phase (full moon = phase 0). Toggle gradients to see position-dependent phase encoding.':
-        '<strong>Gradient 없음:</strong> 모든 구슬의 phase가 같습니다(보름달 = phase 0). Gradient를 켜서 위치에 따라 달라지는 phase encoding을 확인해 보세요.',
-    '<strong>Gx (Frequency) active:</strong> Phase varies with x-position. Toggle "Animate Readout" to see phases evolve as kx sweeps during signal acquisition.':
-        '<strong>Gx (Frequency) 켜짐:</strong> x 위치에 따라 phase가 달라집니다. "Readout 애니메이션"을 켜면 signal을 획득하는 동안 kx가 이동하면서 phase가 변하는 모습이 보입니다.',
-    '<strong>Gy (Phase) active:</strong> Each row gets a fixed phase offset (applied before readout). This creates horizontal stripe patterns - different ky lines in k-space.':
-        '<strong>Gy (Phase) 켜짐:</strong> 행마다 정해진 만큼 phase가 달라집니다(readout 전에 적용). 그래서 가로 줄무늬가 생깁니다. 줄무늬가 다르면 k-space의 ky 선도 다릅니다.',
-    '<strong>Both gradients:</strong> Gy sets the ky line (phase encode step), Gx creates x-dependent phase during readout. Together they fill 2D k-space.':
-        '<strong>두 gradient 모두 켜짐:</strong> Gy는 ky 선을 정하고(phase encoding step), Gx는 readout 동안 x에 따라 다른 phase를 만듭니다. 둘이 함께 2D k-space를 채웁니다.',
-    'No gradient active':
-        '켜진 gradient 없음',
-    'X (Frequency Direction)':
-        'X (frequency 방향)',
-    'Y (Phase Direction)':
-        'Y (phase 방향)',
-    'time':
-        '시간',
-    '1D Phase Pattern (middle row)':
-        '1D phase 패턴 (가운데 행)',
-    'No gradient - all spins aligned':
-        'Gradient 없음 - 모든 spin이 나란함',
-    'Gx creates x-dependent phase':
-        'Gx: x에 따라 다른 phase',
-    'Gy creates y-dependent phase (rows)':
-        'Gy: y에 따라 다른 phase',
-    '(scaled ×{0})':
-        '(×{0} 확대)',
-    'Toggle "Animate Readout" to sweep kx →':
-        '"Readout 애니메이션"을 켜면 kx 이동 →',
-    'kx (time during readout)':
-        'kx (readout 중 시간)',
-    'Why Signal Changes':
-        'Signal이 변하는 이유',
-    'Signal Strength':
-        'Signal 세기',
-    'Arrows aligned → Strong signal':
-        '화살표가 나란함 → 강한 signal',
-    'Arrows spread → Weak signal (cancel)':
-        '화살표가 벌어짐 → 약한 signal (상쇄)',
-    'Partial alignment → Medium signal':
-        '일부만 나란함 → 중간 signal',
-    'σ = 0 → noiseless (black background)':
-        'σ = 0 → noise 없음 (검은 배경)',
-    'σ = {0}{1} → expected image SNR ≈ {2} (ρ = 1)':
-        'σ = {0}{1} → 예상 영상 SNR ≈ {2} (ρ = 1)',
-    'Replay':
-        '처음부터',
-    'Play':
-        '재생',
-    'fast-forward':
-        '빨리 감기',
-    'Ready: press Play to acquire line k<sub>y</sub> = {0}':
-        '준비됨: 재생을 누르면 k<sub>y</sub> = {0}인 선을 획득합니다',
-    'K-space full: {0} samples from {1} readouts. Next: decompose':
-        'K-space 완성: readout {1}회로 sample {0}개. 다음: 분해',
-    'Acquiring line k<sub>y</sub> = {0} ({1}/{2})<br>sample k<sub>x</sub> = {3} ({4}/{5}){6}':
-        '획득 중: k<sub>y</sub> = {0} 선 ({1}/{2})<br>sample k<sub>x</sub> = {3} ({4}/{5}){6}',
-    'centre-out':
-        '중심부터',
-    'scan order':
-        '획득 순서',
-    'Decomposing ({0}): inverse FT, 0 / {1} components':
-        '분해 중 ({0}): inverse FT, 성분 0 / {1}',
-    'Decomposing ({0}): {1} / {2} components<br>adding k = ({3}, {4}){5}':
-        '분해 중 ({0}): 성분 {1} / {2}<br>k = ({3}, {4}) 더하는 중{5}',
-    '&#10003; Done: image rebuilt from all {0} k-space components':
-        '&#10003; 완료: k-space 성분 {0}개를 모두 더해 영상 재구성',
-    "every voxel's signal is summed by the coil; each sum is one k-space sample":
-        '모든 voxel의 signal이 coil에서 합쳐집니다. 합 하나가 k-space sample 하나입니다',
-    'scan finished ✓ (frozen: full k-space, last readout line, last phasor sum)':
-        '검사 완료 ✓ (정지 화면: 다 찬 k-space, 마지막 readout, 마지막 phasor 합)',
-    'starts when k-space is full':
-        'k-space가 다 차면 시작',
-    'the k-space filled above is decomposed here, centre first (ring above = component being added)':
-        '위에서 채운 k-space를 중심부터 차례로 분해합니다(위쪽 테두리 = 지금 더하는 성분)',
-    'the k-space filled above is decomposed here, line by line in scan order (ring above = component being added)':
-        '위에서 채운 k-space를 획득 순서대로 한 줄씩 분해합니다(위쪽 테두리 = 지금 더하는 성분)',
-    'Reconstruction starts when k-space is full':
-        'k-space가 다 차면 재구성을 시작합니다',
-    'each k-space sample will become':
-        'k-space sample 하나하나가',
-    'one stripe pattern (spatial frequency)':
-        '줄무늬(spatial frequency) 하나가 됩니다',
-    'The image is rebuilt here':
-        '여기서 영상을 재구성합니다',
-    'by adding the stripe patterns':
-        '줄무늬를 하나씩 더해 갑니다',
-    'centre of k-space first':
-        'k-space 중심부터',
-    'line by line, in scan order':
-        '획득 순서대로 한 줄씩',
-    "Each pattern's weight":
-        '각 줄무늬의 weight',
-    '= one k-space value':
-        '= k-space 값 하나',
-    'k-space: {0} / {1} samples acquired':
-        'k-space: sample {0} / {1} 획득',
-    'target (true object)':
-        '목표 (실제 물체)',
-    "Each voxel's signal (ky = {0})":
-        'Voxel별 signal (ky = {0})',
-    "Each voxel's own signal during this readout (Re part), line ky = {0}":
-        '이번 readout 동안 각 voxel의 signal (real part), ky = {0} 선',
-    '(body + coil)':
-        '(몸 + coil)',
-    '(body + electronics, every sample)':
-        '(몸 + 전자회로, sample마다)',
-    'coil = sum only':
-        'coil은 합만 기록',
-    'coil records':
-        'coil은',
-    'only the sum':
-        '합만 기록',
-    '→ one measured k-space sample':
-        '→ 측정된 k-space sample 1개',
-    '→ one sample':
-        '→ sample 1개',
-    'press Play':
-        '재생 누르기',
-    'traces: clean voxel signals (noise is added at Σ)':
-        '곡선: noise 없는 voxel signal (noise는 Σ에서 더함)',
-    '−x … +x: frequency ∝ x · starting phase ∝ ky·y · amplitude ∝ ρ · traces are noise-free (noise is added at Σ)':
-        '−x … +x: frequency ∝ x · 시작 phase ∝ ky·y · amplitude ∝ ρ · 곡선에는 noise 없음 (noise는 Σ에서 더함)',
-    '2D Cartesian Acquisition':
-        '2D Cartesian 획득',
-    'Scan done: the computer runs':
-        '검사 완료: 이제 컴퓨터가',
-    'the inverse Fourier transform':
-        'inverse Fourier transform을 계산',
-    'Coil signal, line ky = {0}':
-        'Coil signal, ky = {0} 선',
-    'Coil signal for line ky = {0} = sum of all voxel signals':
-        'ky = {0}인 선의 coil signal = 모든 voxel signal의 합',
-    'sample kx (time →)':
-        'sample kx (시간 →)',
-    'readout sample kx (time →)':
-        'readout sample kx (시간 →)',
-    'line: clean · dots: measured':
-        '선: noise 없음 · 점: 측정값',
-    'faint line = noiseless sum · dots = measured samples (sum + noise)':
-        '옅은 선 = noise 없는 합 · 점 = 측정한 sample (합 + noise)',
-    '↓ decomposed below: k = ({0}, {1})':
-        '↓ 아래에서 분해: k = ({0}, {1})',
-    '↓ decomposed below':
-        '↓ 아래에서 분해',
-    'write':
-        '기록',
-    'Σ voxel phasors (head-to-tail)':
-        'Σ voxel phasor (이어 붙임)',
-    '= {0}% of max':
-        '= 최댓값의 {0}%',
-    'white: Σ voxels':
-        '흰색: Σ voxel',
-    'magenta: noise':
-        '분홍색: noise',
-    'cyan: measured':
-        '하늘색: 측정값',
-    'white: this k-space':
-        '흰색 화살표 =',
-    'value':
-        '이 k-space 값',
-    'aligned → big |S|':
-        '나란함 → |S| 큼',
-    '|S({0}, {1})| = {2}% of max':
-        '|S({0}, {1})| = 최댓값의 {2}%',
-    'white = Σ voxels (clean)':
-        '흰색 = Σ voxel (noise 없음)',
-    'magenta = noise':
-        '분홍색 = noise',
-    'cyan = measured k-space value':
-        '하늘색 = 측정한 k-space 값',
-    'white arrow = this k-space value':
-        '흰색 화살표 = 이 k-space 값',
-    'cursor at the start of the readout':
-        '커서: readout 시작 위치',
-    'aligned phasors → big |S|':
-        'phasor가 나란함 → |S| 큼',
-    'spread phasors → they cancel':
-        'phasor가 벌어짐 → 서로 상쇄',
-    'Image = Σ weight × pattern':
-        '영상 = Σ weight × 줄무늬',
-    'Image = Σ (k-space weight × stripe pattern), added centre-first':
-        '영상 = Σ (k-space weight × 줄무늬), 중심부터 더함',
-    'Image = Σ (k-space weight × stripe pattern), added in scan order':
-        '영상 = Σ (k-space weight × 줄무늬), 획득 순서대로 더함',
-    'display: real part, window −0.3 … 1.2 (0 = dark grey)':
-        '표시: real part, window −0.3 … 1.2 (0 = 짙은 회색)',
-    'display: real part, 0 = black':
-        '표시: real part, 0 = 검은색',
+    'SNR compared with the starting settings: <strong>{0}×</strong>':
+        '처음 설정과 비교한 SNR: <strong>{0}×</strong>',
+    '<b>Frequency is position.</b> f = γ̄·Gx·x. The Fourier transform turns the list of frequencies back into a list of positions.':
+        '<b>Frequency가 곧 위치입니다.</b> f = γ̄·Gx·x. Fourier transform은 frequency 목록을 다시 위치 목록으로 바꿉니다.',
+    '<b>Why the echo is in the middle.</b> A short reversed gradient first spreads the arrows. The readout gradient then brings them back together and spreads them again. This is the gradient echo of Part 1.':
+        '<b>Echo가 가운데에 생기는 이유.</b> 먼저 짧은 반대 방향 gradient가 화살표를 벌려 놓습니다. 이어서 readout gradient가 화살표를 다시 모았다가 또 벌립니다. Part 1에서 본 gradient echo입니다.',
+    '<b>Field of view.</b> FOV = BW / (γ̄·Gx). Tissue outside it has frequencies beyond the receiver bandwidth and wraps to the other side. Choose <b>Wider than the FOV</b> to see this, then lower Gx. This receiver has no filter. A real scanner samples faster along the readout and filters out what lies outside, so there the image is only cut off. In practice wrap-around appears along the phase-encoding direction (4.1).':
+        '<b>FOV.</b> FOV = BW / (γ̄·Gx). FOV 밖에 있는 조직의 frequency는 receiver bandwidth를 벗어나 반대편에 나타납니다. <b>FOV보다 넓은 물체</b>를 골라 확인한 다음 Gx를 낮춰 보세요. 여기서는 receiver에 filter가 없다고 가정했습니다. 실제 스캐너는 readout 방향으로 더 빨리 sampling하고 FOV 밖의 signal을 filter로 걸러 내므로, 이 방향에서는 영상이 잘릴 뿐입니다. 실제 검사에서 wrap-around는 phase encoding 방향으로 나타납니다(4.1).',
+    '<b>Pixel size.</b> Δx = FOV / N. More samples mean a longer readout and finer detail.':
+        '<b>Pixel 크기.</b> Δx = FOV / N. Sample이 많아지면 readout이 길어지고 더 작은 구조가 보입니다.',
+    '<b>A common misconception:</b> more bandwidth gives more resolution. It does not. At the same FOV and matrix it shortens the readout, so there is less time to average the noise (SNR falls with √BW). In return, chemical shift and distortion get smaller.':
+        '<b>흔한 오해:</b> Bandwidth를 넓히면 resolution이 좋아진다. 그렇지 않습니다. FOV와 matrix가 같으면 readout이 짧아질 뿐입니다. Noise를 평균할 시간이 줄어 SNR은 √BW에 반비례해 낮아집니다. 대신 chemical shift와 distortion은 작아집니다.',
+    '<b>Try this.</b> Turn the noise on, tick <b>Keep the field of view</b> and lower the bandwidth: the noise floor drops.':
+        '<b>직접 해 보기.</b> Noise를 켜고 <b>FOV 고정</b>을 선택한 다음 bandwidth를 낮춰 보세요. 바닥에 깔린 noise가 줄어듭니다.',
+    'As in Part 1, the arrows are drawn in the rotating frame. The receiver has two channels, which look at the white arrow from two sides: the real part shows how far it points up, the imaginary part how far it points sideways. Relaxation is left out here. The animation slows down around the echo; the gradient and the precession speeds stay the same.':
+        '화살표는 Part 1처럼 rotating frame에서 본 모습입니다. Receiver에는 흰색 화살표를 서로 다른 두 방향에서 보는 channel이 두 개 있습니다. Real part는 화살표가 위로 향한 정도, imaginary part는 옆으로 향한 정도입니다. 여기서는 relaxation을 생략했습니다. 애니메이션은 echo 부근에서 느려지지만, gradient의 세기와 precession 속도는 그대로입니다.',
+    'The object while the gradient is on':
+        'Gradient가 켜진 동안의 물체',
+    'What the coil receives':
+        'Coil이 받는 signal',
+    'all tubes added up':
+        '모든 튜브의 합',
+    'Received signal':
+        '수신된 signal',
+    'Its Fourier transform':
+        'Signal의 Fourier transform',
+    '= the object along x':
+        '= x 위치별 proton 양',
+    'slower':
+        '느림',
+    'faster':
+        '빠름',
+    'Speed because of Gx: up to ±{0} kHz':
+        'Gx 때문에 달라지는 속도: 최대 ±{0} kHz',
+    'Protons of each tube added up':
+        '튜브별 proton의 합',
+    'Time (ms), 0 = echo':
+        '시간 (ms), 0 = echo',
+    'Position x (mm), {0} Hz per mm':
+        '위치 x (mm), 1 mm당 {0} Hz',
+    'Amount':
+        'Proton 양',
+    'Calculated from the samples':
+        'sample로 계산한 값',
     'True object':
         '실제 물체',
-    'components added':
-        '더한 성분 수',
-    'latest k = ({0}, {1}), |k| = {2}':
-        'k = ({0}, {1}), |k| = {2}',
-    'low k → shape':
-        '낮은 k → 모양',
-    'high k → edges':
-        '높은 k → 윤곽',
-    'low k → overall shape & contrast':
-        '낮은 k → 전체 모양과 contrast',
-    'high k → edges & fine detail':
-        '높은 k → 윤곽과 세부',
-    'Exact match ✓':
-        '정확히 일치 ✓',
-    'max |error| = {0}':
-        '최대 |오차| = {0}',
-    'object / SD(bkg)':
-        '평균(물체) / SD(배경)',
-    'mean(object) / SD(background)':
-        '평균(물체) / SD(배경)',
-    'expected ≈ {0} (N·√NEX/σ)':
-        '예상 ≈ {0} (N·√NEX/σ)',
-    'expected ≈ {0} (ρ̄·N·√NEX/σ, ρ̄ = {1})':
-        '예상 ≈ {0} (ρ̄·N·√NEX/σ, ρ̄ = {1})',
-    'RMS err = {0}':
-        'RMS 오차 = {0}',
-    'RMS error vs noiseless = {0}':
-        'noise 없는 값과의 RMS 오차 = {0}',
-    'noise SD so far ≈ σ√m/N² = {0}':
-        '현재 noise SD ≈ σ√m/N² = {0}',
-    'grows ∝ √m':
-        '√m에 비례',
-    'every component adds noise everywhere':
-        '성분마다 영상 전체에 noise를 더함',
-    'K-space (used = bright)':
-        'K-space (밝음 = 사용됨)',
-    'K-space: components used so far (bright)':
-        'K-space: 지금까지 사용한 성분 (밝은 칸)',
-    'Pattern for k = ({0}, {1})':
-        'k = ({0}, {1})의 줄무늬',
-    'Pattern':
-        '줄무늬',
-    'press Play or Step':
-        '재생이나 한 단계 누르기',
-    'weight ≈ 0 (absent)':
-        'weight ≈ 0 (없음)',
-    'weight ≈ 0: this pattern is not in the object':
-        'weight ≈ 0: 이 물체에는 없는 줄무늬',
-    'mostly noise here':
-        '여기는 대부분 noise',
-    'mostly noise: the object has ~no content at this k':
-        '대부분 noise: 이 k에는 물체의 정보가 거의 없음',
-    'image += weight × pattern':
-        '영상 += weight × 줄무늬',
-    'Weight of the latest pattern':
-        '방금 더한 줄무늬의 weight',
-    'white: noiseless · cyan: measured':
-        '흰색: noise 없음 · 하늘색: 측정값',
-    'magnitude → contrast of the stripes':
-        'magnitude → 줄무늬의 contrast',
-    'phase → where the stripes sit':
-        'phase → 줄무늬의 위치',
-    'all {0} patterns added':
-        '줄무늬 {0}개를 모두 더함',
-    'center of k-space = biggest weights':
-        'k-space 중심 = weight가 가장 큰 곳',
-    'Slice center outside view (z_c = {0} mm)':
-        'Slice 중심이 화면 밖 (z_c = {0} mm)',
-    'Only spins in the RF band are tipped (resonance)':
-        'RF band 안의 spin만 기울어짐 (resonance)',
-    'Only spins whose Larmor frequency matches the RF band are tipped (resonance)':
-        'Larmor frequency가 RF band 안에 드는 spin만 기울어짐 (resonance)',
-    'z (mm) — spins tipped only inside the slice':
-        'z (mm) · slice 안의 spin만 기울어짐',
-    'z (mm) — spins along the patient: tipped only inside the slice (arrow up = along B₀)':
-        'z (mm) · 환자의 몸을 따라 놓인 spin: slice 안에서만 기울어짐 (위쪽 화살표 = B₀ 방향)',
-    'f₀ = γ̄B₀ ≈ 63.87 MHz at 1.5 T — plotted as offsets':
-        '1.5 T에서 f₀ = γ̄B₀ ≈ 63.87 MHz · 그래프는 offset으로 표시',
-    'time (ms)':
-        '시간 (ms)',
-    '- - ideal slab':
-        '- - 이상적 slab',
-    'Shorter pulse → wider BW → thicker slice':
-        'Pulse가 짧을수록 → BW가 넓고 → slice가 두꺼움',
-    'Shorter pulse → wider bandwidth → thicker slice. More lobes → sharper slice edges.':
-        'Pulse가 짧을수록 → bandwidth가 넓고 → slice가 두꺼움. Lobe가 많을수록 → slice 가장자리가 선명함.',
-    'Thinner slice:':
-        'Slice를 얇게:',
-    '↑ Gz (steeper f(z) line)':
-        '↑ Gz (f(z) 선이 가팔라짐)',
-    '↓ BW (longer RF pulse)':
-        '↓ BW (RF pulse를 길게)',
-    'Move the slice:':
-        'Slice 이동:',
-    'shift the RF center frequency':
-        'RF 중심 frequency를 바꿈',
-    'Sharper edges:':
-        '가장자리 선명하게:',
-    'more sinc lobes (higher TBW)':
-        'sinc lobe를 늘림 (TBW ↑)',
-    'Pause Readout':
-        '일시정지',
-    'Play Readout':
-        'Readout 재생',
-    '· FOV locked at {0} mm':
-        '· FOV {0} mm로 고정',
-    '· FOV lock not held: G<sub>x</sub> at its {0} mT/m limit, FOV {1} mm instead of {2} mm':
-        '· FOV 고정 불가: G<sub>x</sub>가 한계인 {0} mT/m에 도달, FOV는 {2} mm가 아닌 {1} mm',
-    'Relative SNR <b>{0}×</b> (∝ Δx·√T<sub>acq</sub>; ref. 32 kHz, 5 mT/m, N = 64)':
-        '상대 SNR <b>{0}×</b> (∝ Δx·√T<sub>acq</sub>; 기준 32 kHz, 5 mT/m, N = 64)',
-    '· G<sub>x</sub> fixed':
-        '· G<sub>x</sub> 고정',
-    'Each position has its own pitch':
-        '위치마다 음이 다름',
-    'Each position precesses at its own frequency ("pitch")':
-        '위치마다 다른 frequency("음")로 precession',
-    't = 0 (echo: all in phase)':
-        't = 0 (echo: phase 모두 맞음)',
-    'FOV = {0} mm (wider than view)':
-        'FOV = {0} mm (화면보다 넓음)',
-    'spin phase along x (colour = phase; bright where there is tissue)':
-        'x에 따른 spin phase (색 = phase, 조직이 있는 곳은 밝게)',
-    "thin hand: phase at tube centre · arrow: tube's net signal":
-        '가는 바늘: 튜브 중심의 phase · 화살표: 튜브의 signal 합',
-    "Clocks: thin hand = phase at tube centre (its pitch) · arrow = tube's net signal (shrinks as the tube dephases)":
-        '시계: 가는 바늘 = 튜브 중심의 phase (그 위치의 음) · 화살표 = 튜브의 signal 합 (튜브 안에서 dephasing되면 짧아짐)',
-    'off (1D)':
-        '꺼짐 (1D)',
-    'Received signal ("chord")':
-        '수신된 signal ("화음")',
-    'Received signal = the "chord" of all positions':
-        '수신된 signal = 모든 위치의 "화음"',
-    'white: Re · amber: Im · dots: samples':
-        '흰색: Re · 주황색: Im · 점: sample',
-    'thin: each tube (Re) white: total Re amber: total Im dots: ADC samples':
-        '가는 선: 튜브별 (Re)   흰색: 전체 Re   주황색: 전체 Im   점: ADC sample',
-    'lines: noiseless signal dots: measured samples (with noise)':
-        '선: noise 없는 signal   점: 측정한 sample (noise 포함)',
-    'FFT of the samples → frequency spectrum = position profile':
-        'sample의 FFT → frequency spectrum = 위치 profile',
-    'noise SD ≈ {0} · rel. SNR {1}×':
-        'noise SD ≈ {0} · 상대 SNR {1}×',
-    'x (mm) — bars = |FFT| (noise = grass-like floor) · noise SD ≈ {0} · relative SNR {1}×':
-        'x (mm) · 막대 = |FFT| (noise = 잔디처럼 깔린 바닥) · noise SD ≈ {0} · 상대 SNR {1}×',
-    'x (mm) — dashed: truth, bars: recon':
-        'x (mm) · 점선: 실제, 막대: 재구성',
-    'x (mm) — dashed: true object, bars: reconstruction (Δx = {0} mm)':
-        'x (mm) · 점선: 실제 물체, 막대: 재구성 (Δx = {0} mm)',
-    'Aliasing: tissue outside the FOV wraps to the other side':
-        'Aliasing: FOV 밖의 조직이 반대쪽에 나타남',
-    'Signal = Σ tube phasors (head-to-tail)':
-        'Signal = Σ 튜브 phasor (이어 붙임)',
-    '|S| = {0}% of max':
-        '|S| = 최댓값의 {0}%',
-    '▶ ANIMATING ({0}%)':
-        '▶ 재생 중 ({0}%)',
-    'S({0}, {1}) = {2}% of DC':
-        'S({0}, {1}) = DC의 {2}%',
-    'real part, −0.3 … 1.2 (0 = dark grey)':
-        'real part, −0.3 … 1.2 (0 = 짙은 회색)',
-    'Pattern ({0}, {1})':
-        '줄무늬 ({0}, {1})'
+    '<strong>Ready to read.</strong> A short reversed gradient has already spread the arrows. The readout gradient will now bring them back together.':
+        '<strong>읽을 준비가 되었습니다.</strong> 짧은 반대 방향 gradient가 이미 화살표를 벌려 놓았습니다. 이제 readout gradient가 화살표를 다시 모읍니다.',
+    '<strong>The gradient is on.</strong> The faster arrows on the right turn clockwise, the slower ones on the left turn the other way. They are coming back together.':
+        '<strong>Gradient 켜짐.</strong> 빠른 오른쪽 화살표는 시계 방향으로, 느린 왼쪽 화살표는 반시계 방향으로 돕니다. 벌어졌던 화살표가 다시 모이는 중입니다.',
+    '<strong>Echo.</strong> For a moment all arrows point the same way and the signal is largest.':
+        '<strong>Echo.</strong> 이 순간 모든 화살표가 같은 방향을 가리켜 signal이 가장 큽니다.',
+    '<strong>Spreading again.</strong> Every new sample makes the Fourier transform sharper.':
+        '<strong>다시 벌어지는 중.</strong> Sample이 하나씩 늘 때마다 Fourier transform이 선명해집니다.',
+    '<strong>Wrap-around.</strong> Tissue outside the field of view appears on the opposite side. Real scanners filter it out in this direction (see Explain more).':
+        '<strong>Wrap-around.</strong> FOV 밖의 조직이 반대편에 나타납니다. 실제 스캐너는 이 방향에서 FOV 밖의 signal을 filter로 걸러 냅니다(자세히 보기 참고).',
+    '<strong>Done.</strong> The spectrum shows how much of the object lies at each position x. Everything above and below is added together; the next step separates it.':
+        '<strong>완료.</strong> Spectrum은 물체가 x축의 어디에 얼마나 있는지 보여 줍니다. 위아래는 아직 합쳐져 있고, 다음 단계에서 나눕니다.',
+
+    // Step 3: phase encoding
+    'And up and down? Frequency is already taken.':
+        '위아래는 어떻게 할까요? Frequency는 이미 썼습니다.',
+    'Before the readout, a second gradient (Gy) is on for a short time. While it is on, the upper rows run faster. Then it is switched off. All rows run at the same speed again, but the upper rows keep their head start.':
+        'Readout 전에 두 번째 gradient(Gy)를 잠깐 켭니다. 켜져 있는 동안 위쪽 줄이 더 빠르게 돕니다. Gy를 끄면 모든 줄이 다시 같은 속도로 돌지만, 위쪽 줄이 앞서간 만큼은 그대로 남습니다.',
+    'Gy is switched off before the signal is read. What is left of it?':
+        'Gy는 signal을 읽기 전에 꺼집니다. 무엇이 남을까요?',
+    'Nothing: all rows are the same again':
+        '아무것도 남지 않는다: 모든 줄이 다시 같아진다',
+    'Each row keeps its own phase':
+        '줄마다 다른 phase가 남는다',
+    'Each row keeps its own frequency':
+        '줄마다 다른 frequency가 남는다',
+    'After Gy all rows run equally fast, but they no longer point the same way. This fixed difference in phase is the phase encoding.':
+        'Gy가 꺼지면 모든 줄이 같은 속도로 돌지만, 가리키는 방향은 서로 다릅니다. 이렇게 고정된 phase 차이가 phase encoding입니다.',
+    'Play the gradients':
+        'Gradient 재생',
+    'Phase-encoding step (strength of Gy)':
+        'Phase encoding 단계 (Gy의 세기)',
+    'Gy is off: all rows stay in step':
+        'Gy 꺼짐: 모든 줄의 phase가 같음',
+    'From bottom to top the phase makes <strong>{0}</strong> full turns':
+        '맨 아래에서 맨 위까지 phase가 도는 횟수: <strong>{0}</strong>바퀴',
+    '<b>Why not a second frequency?</b> If both gradients were on during the readout, they would add up to one tilted gradient. Many positions would then share the same frequency.':
+        '<b>Frequency를 한 번 더 쓰면 안 될까요?</b> Readout 동안 두 gradient를 함께 켜면 둘이 합쳐져 비스듬한 gradient 하나가 됩니다. 그러면 frequency가 같은 위치가 여러 곳 생깁니다.',
+    '<b>One step is not enough.</b> The coil measures only the sum of all rows. So the scan is repeated with a different strength of Gy each time: 16 rows need 16 steps. From step to step, each row turns by an amount that depends on its height. That is again a frequency, only sampled very slowly, once per TR.':
+        '<b>한 번으로는 부족합니다.</b> Coil은 모든 줄의 합만 측정합니다. 그래서 Gy의 세기를 매번 바꿔 가며 측정을 반복합니다. 16줄이면 16번이 필요합니다. 단계가 바뀔 때마다 각 줄은 높이에 따라 정해진 만큼 돕니다. 이것도 일종의 frequency이며, TR마다 한 번씩 아주 느리게 sampling할 뿐입니다.',
+    '<b>What this means for the scan time.</b> Every phase-encoding step costs one TR. More samples along the readout are almost free. This is why the phase direction is usually the shorter one, and why motion shows up as ghosts along it.':
+        '<b>Scan time에 미치는 영향.</b> Phase encoding 단계가 하나 늘 때마다 TR이 한 번 더 필요합니다. 반면 readout 방향의 sample은 늘려도 시간이 거의 늘지 않습니다. 그래서 phase encoding 방향은 보통 몸의 짧은 쪽으로 잡습니다. 움직임이 이 방향으로 ghost를 만드는 것도 같은 이유입니다.',
+    '<b>Moons.</b> A full moon points the same way as at the start, a new moon points the opposite way. The bright and dark stripes are the pattern that this k-space point measures.':
+        '<b>달 모양.</b> 보름달은 처음과 같은 방향, 완전히 어두운 달은 반대 방향을 가리킨다는 뜻입니다. 밝고 어두운 줄무늬가 바로 이 k-space 점이 측정하는 패턴입니다.',
+    '<b>About the picture.</b> In a real sequence Gy and the first part of Gx are played at the same time. Here they follow each other, so that you can see each effect alone. The rephasing lobe of Gz is left out.':
+        '<b>그림에 대하여.</b> 실제 sequence에서는 Gy와 Gx의 첫 부분을 동시에 켭니다. 여기서는 각각의 효과를 따로 볼 수 있도록 차례로 켰습니다. Gz의 rephasing lobe는 생략했습니다.',
+    'Phase of every voxel':
+        'Voxel별 phase',
+    'full moon = in step':
+        '보름달 = phase가 맞음',
+    'Where we are in k-space':
+        'k-space에서의 현재 위치',
+    'speed now':
+        '현재 속도',
+    'same speed':
+        '속도 같음',
+    'Time (schematic)':
+        '시간 (모식도)',
+    '<strong>Before the pulse sequence.</strong> The slice is about to be excited.':
+        '<strong>Pulse sequence 시작 전.</strong> 이제 slice를 excitation시킬 차례입니다.',
+    '<strong>After the 90° pulse</strong> all voxels are in step: every moon is full.':
+        '<strong>90° pulse 직후</strong>에는 모든 voxel의 phase가 맞습니다. 그래서 모두 보름달입니다.',
+    '<strong>Step 0:</strong> Gy stays off, so no row gets a head start.':
+        '<strong>0번 단계:</strong> Gy를 켜지 않으므로 앞서가는 줄이 없습니다.',
+    '<strong>Gy is on.</strong> The upper rows run faster, the lower rows slower. Stripes appear, one above the other.':
+        '<strong>Gy 켜짐.</strong> 위쪽 줄은 빠르게, 아래쪽 줄은 느리게 돕니다. 가로 줄무늬가 위아래로 층층이 나타납니다.',
+    '<strong>Gy is on, reversed.</strong> Now the lower rows run faster and the upper rows slower. Stripes appear, one above the other.':
+        '<strong>Gy가 반대 방향으로 켜짐.</strong> 이번에는 아래쪽 줄이 빠르고 위쪽 줄이 느립니다. 가로 줄무늬가 위아래로 층층이 나타납니다.',
+    '<strong>Nothing has changed.</strong> All rows are still in step.':
+        '<strong>달라진 것이 없습니다.</strong> 모든 줄의 phase가 여전히 맞습니다.',
+    '<strong>Gy is off.</strong> All rows run equally fast again, but the stripes stay. This is the phase encoding.':
+        '<strong>Gy 꺼짐.</strong> 모든 줄이 다시 같은 속도로 돌지만 줄무늬는 남아 있습니다. 이것이 phase encoding입니다.',
+    '<strong>Gy is off, the pattern stays.</strong> Neighbouring rows are half a turn apart: moons lit from the left and from the right alternate. This is the finest pattern.':
+        '<strong>Gy 꺼짐, 패턴은 그대로.</strong> 이웃한 줄의 phase가 정확히 반 바퀴씩 달라, 왼쪽이 밝은 반달과 오른쪽이 밝은 반달이 번갈아 나타납니다. 가장 촘촘한 줄무늬입니다.',
+    '<strong>Gx, reversed.</strong> It spreads the columns, to be ready for the readout. Upright stripes appear.':
+        '<strong>반대 방향 Gx.</strong> Readout을 준비하기 위해 좌우 방향으로 phase를 벌려 놓습니다. 세로 줄무늬가 나타납니다.',
+    '<strong>Gx, reversed.</strong> It spreads the columns, to be ready for the readout. The stripes tilt.':
+        '<strong>반대 방향 Gx.</strong> Readout을 준비하기 위해 좌우 방향으로 phase를 벌려 놓습니다. 줄무늬가 기울어집니다.',
+    '<strong>Readout.</strong> Gx turns the columns at different speeds while the coil listens. The vertical phase stays the same all the time.':
+        '<strong>Readout.</strong> Coil이 signal을 받는 동안 Gx가 세로줄마다 다른 속도로 돌립니다. 위아래 방향의 phase 차이는 내내 그대로입니다.',
+    '<strong>One line of k-space is done:</strong> ky = {0}. For the next line the sequence starts again with another strength of Gy.':
+        '<strong>k-space 한 줄 완성:</strong> ky = {0}. 다음 줄을 채우려면 Gy의 세기를 바꿔 sequence를 처음부터 다시 시작합니다.',
+
+    // Step 4: filling k-space
+    'How many measurements does an image need?':
+        '영상 한 장을 만들려면 몇 번 측정해야 할까요?',
+    'The coil never sees single voxels, only their sum. At every moment this sum is one number, and it is stored as one point of k-space. One readout fills one line. Then the next phase-encoding step follows.':
+        'Coil은 voxel을 하나씩 구별하지 못하고 그 합만 받습니다. 매 순간의 합은 숫자 하나이고, 이 숫자가 k-space의 점 하나로 저장됩니다. Readout 한 번이 한 줄을 채우면 다음 phase encoding 단계로 넘어갑니다.',
+    'An image has 16 × 16 pixels. How often must the sequence be repeated?':
+        '영상이 16 × 16 pixel입니다. Sequence를 몇 번 반복해야 할까요?',
+    'Once':
+        '한 번',
+    '16 times':
+        '16번',
+    '256 times':
+        '256번',
+    'One readout delivers a whole line of 16 samples. The number of phase-encoding steps sets the scan time: TR × steps × averages.':
+        'Readout 한 번으로 sample 16개, 곧 한 줄 전체를 얻습니다. Scan time은 phase encoding 단계 수가 정합니다: TR × 단계 수 × average.',
+    'Start the scan':
+        '검사 시작',
+    'Letter L':
+        '글자 L',
+    'Two blocks':
+        '블록 두 개',
+    'Single voxel':
+        'Voxel 하나',
+    'Disc':
+        '원판',
+    'Vertical bar':
+        '세로 막대',
+    'Every voxel the same':
+        '모든 voxel이 같음',
+    'Samples: <strong>{0}</strong> of {1} · readouts finished: <strong>{2}</strong> of {3}':
+        'Sample: {1}개 중 <strong>{0}</strong>개 · 끝난 readout: {3}번 중 <strong>{2}</strong>번',
+    'Receiver noise per sample':
+        'Sample당 receiver noise',
+    '<b>Every sample contains every voxel.</b> A point of k-space is not a pixel. It says how well the object matches one stripe pattern.':
+        '<b>모든 sample에는 모든 voxel이 들어 있습니다.</b> k-space의 점은 pixel이 아닙니다. 물체가 한 줄무늬 패턴과 얼마나 잘 맞는지를 나타냅니다.',
+    '<b>Why the centre is bright.</b> At kx = 0, ky = 0 the effects of the gradients cancel out (this is the echo), so all arrows line up and the sum is largest. Farther out the arrows point in many directions and nearly cancel.':
+        '<b>중심이 밝은 이유.</b> kx = 0, ky = 0에서는 gradient의 효과가 서로 상쇄되어(echo) 모든 화살표가 나란하고 합이 가장 큽니다. 중심에서 멀어질수록 화살표가 제각각의 방향을 향해 거의 상쇄됩니다.',
+    '<b>Scan time</b> = TR × phase-encoding steps × averages. With a TR of 500 ms, 256 steps take about 2 minutes.':
+        '<b>Scan time</b> = TR × phase encoding 단계 수 × average. TR이 500 ms이면 256단계에 약 2분이 걸립니다.',
+    '<b>Try this.</b> Choose <b>Single voxel</b>: every point of k-space is equally bright, only the phase differs. A single point contains all stripe patterns.':
+        '<b>직접 해 보기.</b> <b>Voxel 하나</b>를 골라 보세요. k-space의 모든 점이 똑같이 밝고 phase만 다릅니다. 점 하나에는 모든 줄무늬 패턴이 들어 있기 때문입니다.',
+    'The scan starts slowly and then speeds up. k-space is shown on a logarithmic scale.':
+        '검사는 천천히 시작했다가 점점 빨라집니다. k-space는 로그 눈금으로 표시했습니다.',
+    '1. Each voxel has its own phase':
+        '1. Voxel마다 다른 phase',
+    '2. The coil adds them up':
+        '2. Coil이 모두 더함',
+    '3. One sample in k-space':
+        '3. k-space의 sample 하나',
+    'Gy changes from line to line':
+        '줄마다 Gy가 바뀜',
+    'Signal of this readout':
+        '이번 readout의 signal',
+    'the scale changes from line to line':
+        '세로축 눈금은 줄마다 다름',
+    'shown ×{0}':
+        '×{0} 확대',
+    'Signal = {0}% (shown ×{1})':
+        'Signal = {0}% (×{1} 확대)',
+    'All in step':
+        '모두 나란함',
+    'Time within one TR (schematic)':
+        '한 TR 안의 시간 (모식도)',
+    'kx (= time during the readout)':
+        'kx (= readout 동안의 시간)',
+    '<strong>Before the scan</strong> k-space is empty. Every arrow is one voxel that contains tissue.':
+        '<strong>검사 전</strong>에는 k-space가 비어 있습니다. 화살표 하나는 조직이 있는 voxel 하나입니다.',
+    '<strong>First line, sample {0}.</strong> Gy and Gx have turned the arrows to this pattern. The coil adds them up, and the sum goes into one cell.':
+        '<strong>첫째 줄, sample {0}번.</strong> Gy와 Gx가 화살표를 이런 모양으로 돌려 놓았습니다. Coil이 모두 더하고, 그 합이 한 칸에 기록됩니다.',
+    '<strong>First line complete.</strong> The magnetization is excited again, and Gy gets its next strength.':
+        '<strong>첫째 줄 완성.</strong> 다시 excitation시키고 Gy를 다음 세기로 바꿉니다.',
+    '<strong>Central lines.</strong> The closer to the centre of k-space, the less the arrows differ. At the centre they all point the same way, and the sum is largest.':
+        '<strong>중심의 줄.</strong> k-space 중심에 가까울수록 화살표끼리 방향 차이가 작습니다. 정중앙에서는 모두 같은 방향을 가리켜 합한 signal이 가장 큽니다.',
+    '<strong>Line by line.</strong> Each repetition brings a new strength of Gy and fills one more line.':
+        '<strong>한 줄씩.</strong> 반복할 때마다 Gy의 세기가 바뀌고 한 줄이 더 채워집니다.',
+    '<strong>k-space is full:</strong> {0} repetitions with {1} samples each. It does not look like the object, but it contains everything needed for the image.':
+        '<strong>k-space가 다 찼습니다:</strong> {0}번 반복, 한 번에 sample {1}개. 물체처럼 보이지는 않지만, 영상을 만드는 데 필요한 정보가 모두 들어 있습니다.',
+
+    // Step 5: image
+    'How do these numbers become a picture?':
+        '이 숫자들이 어떻게 영상이 될까요?',
+    'Each value in k-space tells how strongly one stripe pattern is contained in the object, and where its stripes lie. Draw all these patterns with the right strength and add them up. This is the inverse Fourier transform.':
+        'k-space의 값 하나는 한 줄무늬 패턴이 물체에 얼마나 강하게 들어 있는지, 그 줄무늬가 어디에 놓이는지를 알려 줍니다. 모든 패턴을 알맞은 세기로 그려 더하면 됩니다. 이것이 inverse Fourier transform입니다.',
+    'The receiver adds a little noise to every sample of k-space. Where does it show up in the image?':
+        'Receiver에서 k-space의 모든 sample에 noise가 조금씩 더해집니다. 영상에서는 어디에 나타날까요?',
+    'Only where there is tissue':
+        '조직이 있는 곳에만',
+    'Evenly everywhere, even in the air':
+        '공기까지 포함해 어디에나 고르게',
+    'Only at the edges':
+        '가장자리에만',
+    'Every sample becomes a stripe pattern across the whole image, so its noise is spread over all pixels. That is why SNR is measured against the air around the patient.':
+        'Sample 하나는 영상 전체를 덮는 줄무늬 패턴이 되므로, 그 noise도 모든 pixel에 퍼집니다. 그래서 SNR을 잴 때 환자 주변 공기의 noise를 기준으로 삼습니다.',
+    'Add the patterns':
+        '패턴 더하기',
+    'Averages (NEX)':
+        'Average (NEX)',
+    'No noise: the image is exact':
+        'Noise 없음: 물체와 똑같은 영상',
+    'Expected SNR of the finished image: <strong>{0}</strong>':
+        '완성된 영상의 예상 SNR: <strong>{0}</strong>',
+    'Order of adding':
+        '더하는 순서',
+    'centre first':
+        '중심부터',
+    'line by line':
+        '한 줄씩',
+    '<b>In a formula.</b> ρ(x, y) = (1/N²) · Σ S(kx, ky) · e<sup>+i2π(kx·x + ky·y)</sup>. Each term is one stripe pattern.':
+        '<b>수식으로 쓰면.</b> ρ(x, y) = (1/N²) · Σ S(kx, ky) · e<sup>+i2π(kx·x + ky·y)</sup>. 항 하나가 줄무늬 패턴 하나입니다.',
+    '<b>Coarse and fine.</b> Points near the centre of k-space are coarse stripes: they give shape and contrast. Points far out are fine stripes: they give edges and detail.':
+        '<b>굵은 줄무늬와 촘촘한 줄무늬.</b> k-space 중심에 가까운 점은 굵은 줄무늬로, 모양과 contrast를 만듭니다. 중심에서 먼 점은 촘촘한 줄무늬로, 윤곽과 작은 구조를 만듭니다.',
+    '<b>The order does not matter</b> for the final image, because a sum does not depend on order. A scanner calculates it all at once with a fast Fourier transform (FFT). Choose <b>line by line</b> under More controls to compare.':
+        '<b>더하는 순서는</b> 최종 영상에 영향을 주지 않습니다. 합은 순서와 상관없기 때문입니다. 스캐너는 fast Fourier transform(FFT)으로 한 번에 계산합니다. 추가 설정에서 <b>한 줄씩</b>을 골라 비교해 보세요.',
+    '<b>Averages.</b> SNR grows with √NEX: four averages double it, but the scan takes four times as long. In this model SNR = N · √NEX / σ for a voxel of signal 1. The signal per voxel stays the same when the matrix changes; in a real scan smaller voxels give less signal (Part 4).':
+        '<b>Average.</b> SNR은 √NEX에 비례합니다. 네 번 평균하면 SNR이 두 배가 되지만 scan time은 네 배로 늘어납니다. 이 모델에서 signal이 1인 voxel의 SNR = N · √NEX / σ입니다. 여기서는 matrix를 바꿔도 voxel당 signal이 그대로지만, 실제 검사에서는 voxel이 작아지면 signal도 줄어듭니다(Part 4).',
+    '<b>A common misconception:</b> a point of k-space is a pixel. Each sample contains signal from every voxel, and each pixel is built from every sample.':
+        '<b>흔한 오해:</b> k-space의 점은 pixel이다. 그렇지 않습니다. 모든 sample에는 모든 voxel의 signal이 들어 있고, 모든 pixel은 모든 sample로 만들어집니다.',
+    'Continue: k-space geometry →':
+        '이어서: k-space geometry →',
+    'used so far':
+        '지금까지 쓴 부분',
+    'The pattern being added':
+        '지금 더하는 패턴',
+    'Sum so far':
+        '지금까지의 합',
+    'Brightness along one row of the image':
+        '영상 한 줄의 밝기',
+    'the row marked in yellow':
+        '노란색으로 표시한 줄',
+    'Position x (pixels)':
+        '위치 x (pixel)',
+    'Brightness':
+        '밝기',
+    '<strong>k-space is full, the image is still empty.</strong> Now each sample is turned back into its stripe pattern.':
+        '<strong>k-space는 다 찼지만 영상은 아직 비어 있습니다.</strong> 이제 sample을 하나씩 줄무늬 패턴으로 되돌립니다.',
+    '<strong>Image complete.</strong> The noise of all samples is spread evenly over the whole picture, over tissue and air alike.':
+        '<strong>영상 완성.</strong> 모든 sample의 noise가 조직과 공기를 가리지 않고 영상 전체에 고르게 퍼집니다.',
+    '<strong>Image complete.</strong> Without noise the sum is exactly the object.':
+        '<strong>영상 완성.</strong> Noise가 없으면 합이 물체와 정확히 같습니다.',
+    '<strong>Outer lines first.</strong> They hold only fine stripes, so the picture stays dark, with only faint horizontal edges.':
+        '<strong>바깥쪽 줄부터.</strong> 촘촘한 줄무늬만 들어 있어서 영상은 아직 어둡고 가로 윤곽만 희미하게 나타납니다.',
+    '<strong>Now the central lines.</strong> They bring the large areas and the contrast.':
+        '<strong>이제 중심의 줄.</strong> 넓은 영역과 contrast가 채워집니다.',
+    '<strong>The outer lines on the other side.</strong> The shape is already there. These lines only sharpen the horizontal edges.':
+        '<strong>반대쪽 바깥 줄.</strong> 모양은 이미 나타났습니다. 이 줄들은 가로 방향의 윤곽을 더 선명하게 할 뿐입니다.',
+    '<strong>The centre of k-space</strong> has no stripes at all: it is the average brightness.':
+        '<strong>k-space의 중심</strong>에는 줄무늬가 없습니다. 영상의 평균 밝기를 나타냅니다.',
+    '<strong>Coarse stripes first.</strong> {0} of {1} patterns added: so far only broad bright and dark areas.':
+        '<strong>굵은 줄무늬부터.</strong> 패턴 {1}개 중 {0}개를 더했습니다. 아직은 넓은 영역의 밝고 어두움만 보입니다.',
+    '<strong>Coarse stripes first.</strong> After {0} of {1} patterns the shape is already there, but blurred.':
+        '<strong>굵은 줄무늬부터.</strong> 패턴 {1}개 중 {0}개만 더해도 흐릿하지만 모양이 보입니다.',
+    '<strong>Fine stripes.</strong> They sharpen the edges.':
+        '<strong>촘촘한 줄무늬.</strong> 윤곽을 선명하게 만듭니다.'
 }, [
     '<span class="highlight">Gradient</span> Encoding',
-    '<b>1</b> Slice selection',
-    '<b>2</b> Frequency encoding',
-    '<b>3</b> Phase &amp; frequency gradients',
-    'Phase Gradient (G<sub>y</sub>)',
-    'Frequency Gradient (G<sub>x</sub>)',
-    'Averages (NEX)',
-    'Slice Gradient G<sub>z</sub> (mT/m)',
-    'Readout Gradient G<sub>x</sub> (mT/m)',
-    'Receiver Bandwidth BW = 1/Δt (kHz)',
+    'Slice selection',
+    'Frequency encoding',
+    'Phase encoding',
+    'Pulse sequence',
+    'Slice profile',
+    'Protons',
+    'slice {0}',
+    'Frequency − f₀ (kHz)',
+    'Readout gradient Gx',
+    'Receiver bandwidth',
     'Receiver noise',
-    'Encoding Geometry',
-    'T<sub>acq</sub>',
-    'Jinhee Jang, MD, PhD',
-    "Department of Radiology, Seoul St. Mary's Hospital",
-    'Pulse Sequence',
-    'Rotating Frame',
-    'Cartesian',
-    'Readout',
-    'Inverse FT',
-    'Signal → FFT → Profile',
-    'Slice Select',
-    'RF Pulse ↔ Slice Profile',
-    'Fourier Pair',
-    'Slice Geometry',
-    'Gx={0} (Frequency Encoding)',
-    'Gy={0} (Phase Encoding)',
-    'Gradient Encoding',
-    'Gx + Gy: 2D phase encoding',
-    'kx={0} (readout)',
-    '● Real',
-    '● Imag',
-    '0 (echo, t = TE)',
-    'ky = {0} (phase encode)',
-    '(magnitude + phase)',
-    '+ receiver noise',
-    'K-space (log |S|)',
-    'noise SD ≈ {0}',
-    'weight |S|/N² = {0} · phase {1}',
-    'RF band: Δf_c ± BW/2 (BW = {0} kHz)',
-    'Excited slice: Δz = {0} mm',
-    'Slice Selection',
-    'RF envelope B₁(t)',
-    'Profile = |FT{B₁}|',
-    'Excitation profile (|Fourier transform|)',
-    'T = {0} ms, TBW = {1}',
-    't = 0 (echo)',
-    'Frequency Encoding (1D)',
-    '0 (echo)',
-    'FFT → spectrum = profile',
-    'Aliasing (wrap)',
-    '← READOUT SIGNAL →',
-    'k = ({0}, {1}), |k| = {2}',
-    'N·√NEX/σ ≈ {0}',
-    'ρ̄·N·√NEX/σ ≈ {0}'
+    'Signal = {0}%',
+    'Signal (%)',
+    'Real part',
+    'Imaginary part',
+    'Samples',
+    'Matrix',
+    'x: frequency encoding →',
+    'k-space'
 ]);

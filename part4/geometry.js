@@ -53,7 +53,7 @@ function drawOnePoint(l) {
 
     // Phasor sum, row by row
     const { ctx, w, h } = Plot.prepare(l.canvas.sum);
-    const r = Math.min(w, h) * 0.4, cx = w / 2, cy = h / 2 - 8;
+    const r = Math.max(10, Math.min(w * 0.4, h * 0.4, (h - 48) / 2)), cx = w / 2, cy = h / 2 - 2;        // room for one line above and below
     ctx.strokeStyle = C.axis; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r); ctx.stroke();
     const mag = Math.hypot(re, im) / total;
@@ -63,8 +63,8 @@ function drawOnePoint(l) {
     path.forEach(([a, b], i) => { if (i) ctx.lineTo(cx + a * q, cy - b * q); else ctx.moveTo(cx, cy); });
     ctx.stroke();
     if (mag * zoom > 0.05) Plot.arrow(ctx, cx, cy, cx + re / total * q, cy - im / total * q, '#fff', 4);
-    ctx.fillStyle = C.ink; ctx.font = `600 13px ${Plot.FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(say`|S| = ${pct(mag)} of the maximum`, cx, Math.min(h - 9, cy + r + 16));
+    ctx.fillStyle = C.ink; ctx.textBaseline = 'middle';
+    Plot.fitText(ctx, say`|S| = ${pct(mag)} of the maximum`, cx, Math.min(h - 9, cy + r + 16));
     ctx.fillStyle = C.muted; ctx.font = `12px ${Plot.FONT}`;
     if (zoom > 1) ctx.fillText(say`magnified ×${zoom}`, cx, Math.max(9, cy - r - 12));
 

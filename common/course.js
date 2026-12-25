@@ -6,7 +6,7 @@
  */
 const COURSE = [
     { n: 1, title: 'Signal', lessons: [['part1/index.html', 'NMR signal']] },
-    { n: 2, title: 'Contrast', lessons: [['part2/index.html', 'Tissue contrast']] },
+    { n: 2, title: 'Contrast', lessons: [['part2/weighting.html', 'Image weighting'], ['part2/index.html', 'Tissue contrast']] },
     { n: 3, title: 'Encoding', lessons: [['part3/fourier.html', 'Fourier transform'], ['part3/index.html', 'Gradient encoding']] },
     { n: 4, title: 'k-Space', lessons: [['part4/geometry.html', 'k-space geometry'], ['part4/index.html', 'Image quality & artifacts']] },
     { n: 5, title: 'Susceptibility', lessons: [['part5/index.html', 'Field maps & QSM']] },
