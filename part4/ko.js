@@ -62,9 +62,9 @@ I18N.add({
     'k-space is cut off early, so the finest waves needed for a sharp edge are missing (truncation).':
         'k-space를 일찍 잘라서, 뚜렷한 경계를 만드는 데 필요한 가장 촘촘한 파동이 빠졌습니다(truncation).',
     'Larger matrix or a smoothing filter. In the spinal cord it can imitate a syrinx.':
-        'Matrix를 늘리거나 smoothing filter를 씁니다. Spinal cord에서는 syrinx처럼 보일 수 있습니다.',
+        'Matrix를 늘리거나 smoothing filter를 씁니다. 이 artifact는 spinal cord에서 syrinx처럼 보일 수 있습니다.',
     'Scalp fat is displaced along the frequency direction: the dark gap widens on one side, and on the other the fat moves onto the tissue inside it. With a larger shift the overlap looks bright.':
-        'Scalp fat이 frequency 방향으로 밀려나 한쪽에는 어두운 틈이 넓어지고, 반대쪽에서는 fat이 안쪽 조직 쪽으로 다가붙습니다. 더 크게 밀리면 겹친 부분이 밝게 보입니다.',
+        'Scalp fat이 frequency 방향으로 밀려나 한쪽에서는 어두운 틈이 넓어지고, 반대쪽에서는 fat이 안쪽 조직 쪽으로 다가붙습니다. 더 크게 밀리면 겹친 부분이 밝게 보입니다.',
     'Fat precesses 440 Hz slower than water at 3 T, and the scanner reads frequency as position.':
         '3 T에서 fat은 물보다 440 Hz 느리게 precession합니다. 스캐너는 frequency를 위치로 읽으므로 그만큼 어긋나 보입니다.',
     'Higher bandwidth, fat saturation, or swap the frequency direction.':

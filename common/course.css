@@ -36,3 +36,10 @@
     .course-bar { gap: 2px; }
     .course-bar a, .course-bar .lang-switch { padding: 6px; }
 }
+@media (max-width: 700px) {
+    .course-bar .course-next { display: none; }
+}
+@media (max-width: 340px) {
+    .course-parts a.active span { display: none; }
+    .course-parts a.active b { margin-right: 0; }
+}

@@ -165,12 +165,12 @@ const steps = [
                 x: { min: 0, max: 12, label: 'Test frequency (Hz)', ticks: [0, 2, 5, 9, 12] }, y: { min: 0, max: 1.15, label: 'Match', ticks: [0, 0.5, 1] },
                 series: [{ name: 'Match', color: C.yellow, width: 2.5, fill: true, end: true, xs: full.xs.slice(0, cut), ys: full.ys.slice(0, cut) }]
             });
-            const hit = TONES.find(([tf, key]) => Math.abs(tf - f) < 0.35 && S[key] > 0.05);
+            const hit = TONES.find(([tf, key]) => Math.abs(tf - f) < 0.35 && S[key] > 0.05 && 2 * r.mag > 0.75 * S[key]);
             const time = `${f.toFixed(1)} Hz`;
             if (u === 0) return ['<strong>Test tone 0 Hz.</strong> No winding yet. The average of the signal itself is close to zero.', time];
-            if (hit) return [say`<strong>Match at ${hit[0]} Hz.</strong> The wound signal leans to one side, so its average is far from the centre.`, time];
+            if (hit) return [say`<strong>Match at ${hit[0]} Hz.</strong> The wound signal leans to one side, so its average moves away from the centre.`, time];
             if (u >= 1) return ['<strong>Done.</strong> The peaks list every tone in the signal, and their heights are its amounts.', time];
-            if (2 * r.mag > 0.2 && TONES.some(([tf, key]) => Math.abs(tf - f) < 1 && S[key] > 0.05)) return ['<strong>Close to a tone.</strong> The wound signal is lopsided, so the average sits off the centre.', time];
+            if (2 * r.mag > 0.2) return ['<strong>Not quite a match.</strong> The wound signal is lopsided, so the average sits off the centre.', time];
             return ['<strong>No match.</strong> The wound signal is spread all around, so the average stays near the centre.', time];
         }
     },
@@ -218,9 +218,9 @@ const steps = [
                 hlines: [{ y: peak / 2 }]
             });
             return S.t2s < 25
-                ? '<strong>Fast decay, broad line.</strong> The signal is gone before it has oscillated more than once or twice, so its frequency is poorly defined.'
+                ? '<strong>Fast decay, broad line.</strong> The signal is gone too soon to tell nearby frequencies apart, so its frequency is poorly defined.'
                 : S.t2s > 100
-                    ? '<strong>Slow decay, sharp line.</strong> Many oscillations pin the frequency down precisely.'
+                    ? '<strong>Slow decay, sharp line.</strong> The signal lasts long enough to tell even close frequencies apart.'
                     : say`<strong>T2* = ${S.t2s} ms gives a line ${dw.toFixed(1)} Hz wide.</strong> Move the slider and watch both sides change together.`;
         }
     },
@@ -270,6 +270,7 @@ const steps = [
                 vlines: [{ x: sig, color: C.blue, dash: [6, 4] }],
                 points: [{ x: sig, y: 0.93, color: C.blue, label: 'true' }, ...(wraps ? [{ x: seen, y: 1, color: C.orange, dy: 4, label: say`seen at ${hz(seen)}` }] : [])]
             });
+            if (Math.abs(sig) === fs / 2) return say`<strong>Exactly at the limit.</strong> +${fs / 2} Hz and −${fs / 2} Hz give the same samples, so the tone appears at both ends of the band.`;
             return wraps
                 ? say`<strong>Aliasing.</strong> ${hz(sig)} lies outside ±${fs / 2} Hz, so it appears at ${hz(seen)}. The samples alone cannot tell the two apart.`
                 : say`<strong>Sampled well.</strong> ${hz(sig)} lies inside ±${fs / 2} Hz, so it appears where it should.`;

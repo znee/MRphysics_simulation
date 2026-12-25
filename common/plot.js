@@ -162,7 +162,8 @@ const Plot = (() => {
         (spec.points || []).forEach((p, i, all) => {
             if (p.x < x0 || p.x > x1) return;
             // Two points close together: the label of the lower one goes below it, or the upper one moves up
-            const gap = q => Y(p.y) - Y(q.y), near = all.filter(q => q !== p && Math.abs(X(q.x) - X(p.x)) < 40 && Math.abs(gap(q)) < fs + 12);
+            const wide = q => q.label ? ctx.measureText(say(q.label)).width : 0;
+            const gap = q => Y(p.y) - Y(q.y), near = all.filter(q => q !== p && Math.abs(X(q.x) - X(p.x)) < Math.max(40, wide(p), wide(q)) && Math.abs(gap(q)) < fs + 12);
             const below = y => y + 11 + fs / 2 < m.t + ph;
             const upper = near.find(q => gap(q) > 0 || (gap(q) === 0 && all.indexOf(q) < i)), lower = near.find(q => q !== upper);
             const dy = p.dy ?? (upper && below(Y(p.y)) ? 11 : lower && !below(Y(lower.y)) ? Y(lower.y) - Y(p.y) - 12 - fs : -9);
@@ -171,7 +172,9 @@ const Plot = (() => {
             if (p.label) {
                 const text = say(p.label);
                 ctx.fillStyle = C.ink; ctx.textBaseline = 'middle';
-                const right = X(p.x) + 10 + ctx.measureText(text).width < m.l + pw;
+                const tw = ctx.measureText(text).width, x = X(p.x);
+                const hit = all.some(q => X(q.x) > x && X(q.x) < x + 14 + tw && Math.abs(Y(q.y) - Y(p.y) - dy) < fs);      // would run over the next point
+                const right = x + 10 + tw < m.l + pw && !(hit && x - 12 - tw > m.l);
                 ctx.textAlign = right ? 'left' : 'right';
                 ctx.fillText(text, X(p.x) + (right ? 9 : -9), Y(p.y) + dy);
             }
@@ -250,7 +253,7 @@ const Plot = (() => {
         ctx.beginPath(); ctx.moveTo(px, map.m.t); ctx.lineTo(px, map.m.t + map.ph); ctx.stroke();
         const bw = Math.max(ctx.measureText(head).width, ...lines.map(l => ctx.measureText(l.text).width + 14)) + 16;
         const bh = (lines.length + 1) * (fs + 5) + 9;
-        const bx = px + 10 + bw > w ? px - 10 - bw : px + 10;
+        const bx = Math.max(2, px + 10 + bw > w ? px - 10 - bw : px + 10);
         const by = Math.max(2, Math.min(h - bh - 2, map.m.t + 6));
         ctx.fillStyle = 'rgba(15, 23, 42, 0.94)'; ctx.strokeStyle = C.axis;
         ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.fill(); ctx.stroke();

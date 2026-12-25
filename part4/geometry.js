@@ -406,13 +406,13 @@ const steps = [
             if (mode !== 'all') { ctx.strokeStyle = C.yellow; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2 * radius / 100, 0, 2 * Math.PI); ctx.stroke(); }
             Plot.image(l.canvas.img, mode === 'edge' ? r.img.map(Math.abs) : r.img, M, { max: mode === 'edge' ? 0.5 : 1, smooth: true });
             // Below this radius the caption of the mode would not fit the picture
-            if (radius < { centre: 4, edge: 5, t2in: 6, t1in: 11, all: 0 }[mode]) return '<strong>The centre is too small.</strong> Contrast information reaches beyond this circle, so the edge still carries part of it.';
+            if (radius < { centre: 8, edge: 10, t2in: 10, t1in: 11, all: 0 }[mode]) return '<strong>The centre is too small.</strong> Contrast information reaches beyond this circle, so the edge still carries part of it.';
             return {
                 centre: '<strong>Centre only.</strong> Contrast is right, but the image is blurred.',
                 edge: '<strong>Edge only.</strong> Sharp outlines without any contrast between the tissues (shown brighter).',
                 all: '<strong>All of k-space.</strong> Contrast and detail together.',
                 t2in: '<strong>T2w centre with T1w edge.</strong> CSF is bright: the centre decides the contrast.',
-                t1in: '<strong>T1w centre with T2w edge.</strong> CSF is dark, although most of the samples are T2-weighted.'
+                t1in: '<strong>T1w centre with T2w edge.</strong> The ventricles are dark, although most of the samples are T2-weighted. The thin CSF spaces count as detail and stay bright.'
             }[mode];
         }
     }

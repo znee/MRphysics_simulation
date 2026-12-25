@@ -108,9 +108,9 @@ I18N.add({
     'Match':
         '일치도',
     '<strong>Test tone 0 Hz.</strong> No winding yet. The average of the signal itself is close to zero.':
-        '<strong>비교음 0 Hz.</strong> 아직 감지 않은 상태입니다. Signal 자체의 평균은 0에 가깝습니다.',
-    '<strong>Match at {0} Hz.</strong> The wound signal leans to one side, so its average is far from the centre.':
-        '<strong>{0} Hz에서 일치.</strong> 감긴 signal이 한쪽으로 쏠려 평균이 중심에서 멀리 벗어납니다.',
+        '<strong>비교음 0 Hz.</strong> 아직 원에 감기 전입니다. Signal 자체의 평균은 0에 가깝습니다.',
+    '<strong>Match at {0} Hz.</strong> The wound signal leans to one side, so its average moves away from the centre.':
+        '<strong>{0} Hz에서 일치.</strong> 감긴 signal이 한쪽으로 쏠려 평균이 중심에서 벗어납니다.',
     '<strong>Done.</strong> The peaks list every tone in the signal, and their heights are its amounts.':
         '<strong>완료.</strong> Peak를 보면 signal에 든 음을 모두 알 수 있고, peak의 높이가 곧 그 음의 크기입니다.',
     '<strong>No match.</strong> The wound signal is spread all around, so the average stays near the centre.':
@@ -139,10 +139,10 @@ I18N.add({
         '이 signal의 spectrum',
     'width at half height: {0} Hz':
         '절반 높이에서 잰 폭: {0} Hz',
-    '<strong>Fast decay, broad line.</strong> The signal is gone before it has oscillated more than once or twice, so its frequency is poorly defined.':
-        '<strong>빠른 decay, 넓은 peak.</strong> Signal이 한두 번 진동하기도 전에 사라지므로 frequency가 뚜렷하게 정해지지 않습니다.',
-    '<strong>Slow decay, sharp line.</strong> Many oscillations pin the frequency down precisely.':
-        '<strong>느린 decay, 좁은 peak.</strong> 여러 번 진동하므로 frequency가 정밀하게 정해집니다.',
+    '<strong>Fast decay, broad line.</strong> The signal is gone too soon to tell nearby frequencies apart, so its frequency is poorly defined.':
+        '<strong>빠른 decay, 넓은 peak.</strong> Signal이 너무 빨리 사라져 가까운 frequency를 구별할 수 없으므로 frequency가 뚜렷하게 정해지지 않습니다.',
+    '<strong>Slow decay, sharp line.</strong> The signal lasts long enough to tell even close frequencies apart.':
+        '<strong>느린 decay, 좁은 peak.</strong> Signal이 오래 남아 서로 가까운 frequency도 구별할 수 있습니다.',
     '<strong>T2* = {0} ms gives a line {1} Hz wide.</strong> Move the slider and watch both sides change together.':
         '<strong>T2* = {0} ms이면 peak의 폭은 {1} Hz입니다.</strong> 슬라이더를 움직여 양쪽이 함께 변하는 모습을 보세요.',
     'How fast and how long must we sample?':
@@ -227,8 +227,10 @@ I18N.add({
         '<strong>점점 더 촘촘한 줄무늬.</strong> Contrast는 거의 그대로이고 윤곽이 선명해집니다.',
     '<strong>All waves added.</strong> The image is complete. MRI measures exactly this recipe, k-space.':
         '<strong>모든 파동을 더했습니다.</strong> 영상이 완성되었습니다. MRI가 측정하는 것이 바로 이 성분표인 k-space입니다.',
-    '<strong>Close to a tone.</strong> The wound signal is lopsided, so the average sits off the centre.':
-        '<strong>음에 가까운 frequency.</strong> 감긴 signal이 한쪽으로 치우쳐 평균이 중심에서 벗어납니다.'
+    '<strong>Not quite a match.</strong> The wound signal is lopsided, so the average sits off the centre.':
+        '<strong>정확히 일치하지는 않음.</strong> 감긴 signal이 한쪽으로 치우쳐 평균이 중심에서 벗어납니다.',
+    '<strong>Exactly at the limit.</strong> +{0} Hz and −{1} Hz give the same samples, so the tone appears at both ends of the band.':
+        '<strong>정확히 한계에 걸린 경우.</strong> +{0} Hz와 −{1} Hz는 sample이 똑같아서 범위의 양쪽 끝에 모두 나타납니다.'
 }, [
     '<span class="highlight">Fourier</span> Transform',
     'Spectrum',

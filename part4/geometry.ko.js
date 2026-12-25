@@ -225,8 +225,8 @@ I18N.add({
         '<strong>k-space 전체.</strong> Contrast와 세부가 모두 있습니다.',
     '<strong>T2w centre with T1w edge.</strong> CSF is bright: the centre decides the contrast.':
         '<strong>T2w 중심과 T1w 가장자리.</strong> CSF가 밝습니다. Contrast는 중심이 결정합니다.',
-    '<strong>T1w centre with T2w edge.</strong> CSF is dark, although most of the samples are T2-weighted.':
-        '<strong>T1w 중심과 T2w 가장자리.</strong> Sample은 대부분 T2-weighted인데도 CSF가 어둡습니다.',
+    '<strong>T1w centre with T2w edge.</strong> The ventricles are dark, although most of the samples are T2-weighted. The thin CSF spaces count as detail and stay bright.':
+        '<strong>T1w 중심과 T2w 가장자리.</strong> Sample은 대부분 T2-weighted인데도 뇌실이 어둡습니다. 좁은 CSF 공간은 세부에 해당하므로 밝게 남습니다.',
     '<strong>A small dot.</strong> A few neighbouring voxels cannot cancel completely: {0} of the maximum is left.':
         '<strong>작은 점.</strong> 이웃한 voxel 몇 개만으로는 완전히 상쇄될 수 없습니다. Signal은 최댓값의 {0}입니다.',
     "<strong>A match.</strong> The pattern lines up with the disc's own stripes: {0} of the maximum.":

@@ -150,7 +150,7 @@ I18N.add({
     '<strong>The normal pattern at TE 144 ms.</strong> NAA is the tallest peak; choline and creatine are lower and close together.':
         '<strong>TE 144 ms에서 보는 정상 양상입니다.</strong> NAA가 가장 높습니다. Choline과 creatine은 그보다 낮고 서로 가까이 붙어 있습니다.',
     'Good or bad?':
-        '좋은 spectrum일까?',
+        '좋은 spectrum일까요?',
     'What makes a spectrum readable?':
         'Spectrum을 제대로 읽으려면 무엇이 필요할까요?',
     'Metabolites are present in millimoles, water in tens of moles. Without water suppression, a good shim and enough signal, there is nothing to read.':
@@ -209,8 +209,8 @@ I18N.add({
         '<strong>Short TE.</strong> 모두 보이지만, lactate와 lipid가 1.3 ppm에서 겹쳐 구별할 수 없습니다.',
     '<strong>Lactate is upside down.</strong> The downward doublet at 1.3 ppm identifies lactate; lipid has mostly decayed.':
         '<strong>Lactate가 뒤집혔습니다.</strong> 1.3 ppm에서 아래로 향한 doublet이 보이면 lactate입니다. Lipid signal은 대부분 decay로 사라졌습니다.',
-    '<strong>Lactate is neither up nor down.</strong> Parts of its doublet point up and parts point down, so its area is close to zero. That is why this TE is not used.':
-        '<strong>Lactate가 위도 아래도 아닙니다.</strong> Doublet의 일부는 위로, 일부는 아래로 향해 면적이 거의 0이 됩니다. 그래서 이 TE는 쓰지 않습니다.',
+    '<strong>Lactate is neither up nor down.</strong> The middle of its doublet points one way and the flanks point the other. That is why this TE is not used.':
+        '<strong>Lactate가 위도 아래도 아닙니다.</strong> Doublet의 가운데와 양옆이 서로 반대쪽을 향합니다. 그래서 이 TE는 쓰지 않습니다.',
     '<strong>Lactate is upright again.</strong> Only long-T2 metabolites are left and the signal is lower.':
         '<strong>Lactate가 다시 위를 향합니다.</strong> T2가 긴 metabolite만 남았고 signal은 더 낮습니다.',
     'Read a spectrum':

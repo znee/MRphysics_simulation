@@ -518,13 +518,17 @@ function init3D() {
     container.addEventListener('contextmenu', (e) => e.preventDefault()); // Disable right-click menu
 
     container.style.touchAction = 'pan-y';     // on a phone: drag sideways to rotate, up and down to scroll
+    let turnedAt = null;                       // to undo the first movement when the browser takes over to scroll
     container.addEventListener('pointerdown', (e) => {
+        if (!e.isPrimary) return;               // second finger
+        turnedAt = scene.rotation.clone();
         if (e.button === 0) isDragging = true;  // Left click
         if (e.button === 2) isPanning = true;   // Right click
         previousMousePosition = { x: e.offsetX, y: e.offsetY };
     });
 
     container.addEventListener('pointermove', (e) => {
+        if (!e.isPrimary) return;
         const deltaMove = { x: e.offsetX - previousMousePosition.x, y: e.offsetY - previousMousePosition.y };
 
         if (isDragging) {
@@ -540,7 +544,9 @@ function init3D() {
         previousMousePosition = { x: e.offsetX, y: e.offsetY };
     });
 
-    ['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, () => {
+    ['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, (e) => {
+        if (!e.isPrimary) return;
+        if (type === 'pointercancel' && isDragging) scene.rotation.copy(turnedAt);
         isDragging = false;
         isPanning = false;
     }));

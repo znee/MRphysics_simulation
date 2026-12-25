@@ -306,10 +306,12 @@ const steps = [
                 vlines: [{ x: S.te, label: `TE = ${S.te} ms` }]
             });
             const lac = Math.cos(Math.PI * J_LAC * S.te / 1000);
-            if (S.te < 70) return '<strong>Short TE.</strong> Everything is visible, but lactate and lipid overlap at 1.3 ppm and cannot be told apart.';
-            if (lac < -0.7) return '<strong>Lactate is upside down.</strong> The downward doublet at 1.3 ppm identifies lactate; lipid has mostly decayed.';
-            if (Math.abs(lac) < 0.35) return '<strong>Lactate is neither up nor down.</strong> Parts of its doublet point up and parts point down, so its area is close to zero. That is why this TE is not used.';
-            if (lac < 0) return '<strong>Lactate is only partly inverted,</strong> so its doublet is distorted. The inversion is complete at 144 ms.';
+            // In between, the doublet has parts of both signs (limits read off the drawn spectrum)
+            if (S.te < 45) return '<strong>Short TE.</strong> Everything is visible, but lactate and lipid overlap at 1.3 ppm and cannot be told apart.';
+            if (S.te < 85 || (S.te > 195 && S.te < 225)) return '<strong>Lactate is neither up nor down.</strong> The middle of its doublet points one way and the flanks point the other. That is why this TE is not used.';
+            if (S.te <= 195) return lac < -0.7
+                ? '<strong>Lactate is upside down.</strong> The downward doublet at 1.3 ppm identifies lactate; lipid has mostly decayed.'
+                : '<strong>Lactate is only partly inverted,</strong> so its doublet is distorted. The inversion is complete at 144 ms.';
             return '<strong>Lactate is upright again.</strong> Only long-T2 metabolites are left and the signal is lower.';
         }
     },

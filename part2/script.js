@@ -149,6 +149,7 @@ class MRPhysics {
         const b0Slider = document.getElementById('b0Field');
         b0Slider.addEventListener('input', (e) => {
             this.params.b0 = parseFloat(e.target.value);
+            if (document.getElementById('preset-stir').classList.contains('active')) this.clearPreset();   // its TI nulls fat at one field only
             document.getElementById('b0Value').textContent = `${this.params.b0} T`;
             this.updateB0Frequency();
             this.updateSimulation();
@@ -161,6 +162,7 @@ class MRPhysics {
         inhoSlider.value = this.params.r2prime;
         inhoSlider.addEventListener('input', (e) => {
             this.params.r2prime = parseFloat(e.target.value);
+            this.clearPreset();
             document.getElementById('inhomogeneityValue').textContent = `${this.params.r2prime} s⁻¹`;
             this.updateSimulation();
         });

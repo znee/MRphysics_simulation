@@ -69,13 +69,13 @@ function steadySignal(seq, fa, TR, T1, T2) {
         ? Math.sin(a) * (1 - E1) / (1 - (E1 - E2) * Math.cos(a) - E1 * E2)
         : Math.sin(a) * (1 - E1) / (1 - Math.cos(a) * E1);
 }
-/** Pulses needed until less than 1% of the initial deviation from the steady state is left */
+/** Pulses shown: until the signal stays within 2% of the steady state */
 function pulsesNeeded() {
-    const a = S.faSS * DEG;
-    const rate = S.seq === 'bssfp'
-        ? S.trSS * (Math.cos(a / 2) ** 2 / S.T1ss + Math.sin(a / 2) ** 2 / S.T2ss)
-        : S.trSS / S.T1ss - Math.log(Math.max(0.05, Math.cos(a)));
-    return clamp(Math.ceil(5 / rate), 12, 400);
+    const { seq, faSS, trSS, T1ss, T2ss } = S, target = steadySignal(seq, faSS, trSS, T1ss, T2ss);
+    const train = steadyState(seq, faSS, trSS, T1ss, T2ss, 3000);
+    let n = train.length;
+    while (n > 12 && Math.abs(train[n - 2].y / target - 1) < 0.02) n--;
+    return n;
 }
 
 const PULSE_MS = 1, B1_HZ = 250;     // 1 ms hard pulse, 250 Hz = 5.9 µT → 90° on resonance
@@ -495,7 +495,7 @@ const steps = [
             });
             const time = u ? say`pulse ${i + 1} of ${n}` : '';
             if (u === 0) return ['<strong>Full magnetization</strong> before the first pulse.', time];
-            if (Math.abs(p.y / steadySignal(seq, faSS, trSS, T1ss, T2ss) - 1) > 0.15) return ['<strong>Approach.</strong> Each pulse uses up part of M and T1 restores only a little before the next one.', time];
+            if (Math.abs(p.y / steadySignal(seq, faSS, trSS, T1ss, T2ss) - 1) > 0.05) return ['<strong>Approach.</strong> Each pulse uses up part of M and T1 restores only a little before the next one.', time];
             return [say`<strong>Steady state.</strong> What each pulse removes, relaxation now restores: signal ${steadySignal(seq, faSS, trSS, T1ss, T2ss).toFixed(3)}.`, time];
         }
     },
