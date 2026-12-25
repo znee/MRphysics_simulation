@@ -183,4 +183,5 @@ summary { padding: 10px 14px; cursor: pointer; font-size: 0.88rem; font-weight: 
 
 @media (max-width: 900px) {
     .step-btn:not(.active) .step-name { display: none; }
+    .step-btn.active { flex: 2.4; }
 }
