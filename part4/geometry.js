@@ -63,8 +63,8 @@ function drawOnePoint(l) {
     path.forEach(([a, b], i) => { if (i) ctx.lineTo(cx + a * q, cy - b * q); else ctx.moveTo(cx, cy); });
     ctx.stroke();
     if (mag * zoom > 0.05) Plot.arrow(ctx, cx, cy, cx + re / total * q, cy - im / total * q, '#fff', 4);
-    ctx.fillStyle = C.ink; ctx.font = `600 13px ${Plot.FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(say`|S| = ${pct(mag)} of the maximum`, cx, Math.min(h - 9, cy + r + 16));
+    ctx.fillStyle = C.ink; ctx.textBaseline = 'middle';
+    Plot.fitText(ctx, say`|S| = ${pct(mag)} of the maximum`, cx, Math.min(h - 9, cy + r + 16));
     ctx.fillStyle = C.muted; ctx.font = `12px ${Plot.FONT}`;
     if (zoom > 1) ctx.fillText(say`magnified ×${zoom}`, cx, Math.max(9, cy - r - 12));
 

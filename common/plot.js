@@ -118,13 +118,6 @@ const Plot = (() => {
             if (b.label) label(ctx, b.label, (a + z) / 2, m.t - 9, w, m);
         });
 
-        (spec.hbands || []).forEach(b => {
-            const top = Y(Math.min(y1, Math.max(b.y0, b.y1))), end = Y(Math.max(y0, Math.min(b.y0, b.y1)));
-            if (end <= top) return;
-            const tall = Math.max(6, end - top);        // a very narrow band stays visible
-            ctx.globalAlpha = 0.55; ctx.fillStyle = b.color || C.yellow; ctx.fillRect(m.l, (top + end - tall) / 2, pw, tall); ctx.globalAlpha = 1;
-        });
-
         // Grid and ticks
         ctx.lineWidth = 1; ctx.strokeStyle = C.grid; ctx.fillStyle = C.muted;
         const xFmt = spec.x.fmt || defaultFmt;
@@ -134,6 +127,14 @@ const Plot = (() => {
             ctx.strokeStyle = v === 0 ? C.axis : C.grid;
             ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke();
             if (!spec.y.hideTicks) ctx.fillText(yFmt(v), m.l - 6, y);
+        });
+        (spec.hbands || []).forEach(b => {              // on top of the grid lines; true height, a thin band is more opaque
+            const top = Y(Math.min(y1, Math.max(b.y0, b.y1))), end = Y(Math.max(y0, Math.min(b.y0, b.y1)));
+            if (end <= top) return;
+            const tall = Math.max(2, end - top);
+            ctx.globalAlpha = Math.max(0.55, 1.1 - 0.1 * tall); ctx.fillStyle = b.color || C.yellow;
+            ctx.fillRect(m.l, (top + end - tall) / 2, pw, tall);
+            ctx.globalAlpha = 1; ctx.fillStyle = C.muted;
         });
         const xTicks = spec.x.ticks || niceTicks(x0, x1, Math.max(2, Math.floor(pw / 78)));
         ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.strokeStyle = C.axis;
@@ -331,6 +332,14 @@ const Plot = (() => {
         ctx.closePath(); ctx.fill();
     }
 
+    /** Centred text at (x, y), in a smaller font when it would be wider than the canvas */
+    function fitText(ctx, text, x, y, px = 13, weight = 600) {
+        ctx.font = `${weight} ${px}px ${FONT}`; ctx.textAlign = 'center';
+        const room = ctx.canvas.clientWidth - 8, wide = ctx.measureText(text).width;
+        if (wide > room) ctx.font = `${weight} ${px * room / wide}px ${FONT}`;
+        ctx.fillText(text, x, y);
+    }
+
     /** Paint an n×n array as a grey image, letterboxed into the canvas. Returns its rectangle. */
     function image(canvas, data, n, { min = 0, max = 1, smooth = false } = {}) {
         const { ctx, w, h } = prepare(canvas);
@@ -350,5 +359,5 @@ const Plot = (() => {
         return { ctx, x, y, size, w, h };
     }
 
-    return { C, FONT, speed, draw, prepare, curve, arrow, image };
+    return { C, FONT, speed, draw, prepare, curve, arrow, fitText, image };
 })();

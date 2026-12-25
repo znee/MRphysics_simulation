@@ -244,6 +244,7 @@ class Lesson extends Controls {
         pause.textContent = say(state === 'paused' ? 'Resume' : 'Pause');
         pause.disabled = state === 'idle' || state === 'done';
         reset.disabled = state === 'idle';
+        if (state === 'idle') { run.style.minHeight = ''; run.style.minHeight = `${run.offsetHeight}px`; }       // "Run again" may be a line shorter: the controls below stay in place
     }
 
     // ---------- Side panel ----------

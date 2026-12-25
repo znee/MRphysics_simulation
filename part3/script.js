@@ -217,9 +217,11 @@ function drawSequence(canvas, { T, label, ticks, lanes, now }) {
             { color, width: 2, fill, base: base(i), ...curve(t => base(i) + f(t), 0, T, points) }
         ]),
         vlines: now === undefined ? [] : [{ x: now, color: C.ink }],
-        after(ctx, { Y }) {
+        after(ctx, { X, Y }) {
             ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
             lanes.forEach(({ name, color }, i) => { ctx.fillStyle = color; ctx.fillText(say(name), 52, Y(base(i))); });
+            ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillStyle = C.muted;
+            lanes.forEach(({ zoom = 1 }, i) => { if (zoom >= 1.5) ctx.fillText(say`shown ×${Math.round(zoom)}`, X(0) + 6, Y(base(i)) - 3); });
         }
     });
 }
@@ -260,8 +262,8 @@ function drawSum(canvas, parts, full, note, zoom = 1) {
         x = nx; y = ny; re += p.re; im += p.im;
     });
     Plot.arrow(ctx, cx, cy, x, y, '#ffffff', 5);
-    ctx.font = `600 13px ${Plot.FONT}`; ctx.textBaseline = 'middle';
-    text(ctx, note(Math.hypot(re, im) / full), cx, Math.min(h - 12, cy + R + 20), C.ink);
+    ctx.fillStyle = C.ink; ctx.textBaseline = 'middle';
+    Plot.fitText(ctx, say(note(Math.hypot(re, im) / full)), cx, Math.min(h - 12, cy + R + 20));
 }
 
 /** Grey-scale map of k-space (log scale), ky up. show(i) = brightness factor of sample i */
@@ -400,7 +402,7 @@ const steps = [
             <p><b>Pixel size.</b> Δx = FOV / N. More samples mean a longer readout and finer detail.</p>
             <p><b>A common misconception:</b> more bandwidth gives more resolution. It does not. At the same FOV and matrix it shortens the readout, so there is less time to average the noise (SNR falls with √BW). In return, chemical shift and distortion get smaller.</p>
             <p><b>Try this.</b> Turn the noise on, tick <b>Keep the field of view</b> and lower the bandwidth: the noise floor drops.</p>
-            <p>As in Part 1, the arrows are drawn in the rotating frame. The receiver has two channels, which look at the white arrow from two sides: the real part shows how far it points up, the imaginary part how far it points sideways. Relaxation is left out here.</p>`,
+            <p>As in Part 1, the arrows are drawn in the rotating frame. The receiver has two channels, which look at the white arrow from two sides: the real part shows how far it points up, the imaginary part how far it points sideways. Relaxation is left out here. The animation slows down around the echo; the gradient and the precession speeds stay the same.</p>`,
         views: [{ id: 'object', title: 'The object while the gradient is on', cls: 'wide' }, { id: 'sum', title: 'What the coil receives', sub: 'all tubes added up' }],
         plots: [{ id: 'signal', title: 'Received signal' }, { id: 'spec', title: 'Its Fourier transform', sub: '= the object along x' }],
         change(key, l) {
@@ -440,7 +442,7 @@ const steps = [
             });
             const time = u === 0 ? '' : `${signed(t, 2)} ms`, wraps = tubes.some(([a, b]) => a < -g.fov / 2 || b > g.fov / 2);
             if (u === 0) return ['<strong>Ready to read.</strong> A short reversed gradient has already spread the arrows. The readout gradient will now bring them back together.', time];
-            const now = at(t), strong = Math.hypot(now.re, now.im) > 0.7 * full;
+            const strong = Math.abs(k) * (tubes[tubes.length - 1][1] - tubes[0][0]) < 0.3;       // less than 0.3 turns between the outermost arrows
             if (u < 0.5 && !strong) return ['<strong>The gradient is on.</strong> The faster arrows on the right turn clockwise, the slower ones on the left turn the other way. They are coming back together.', time];
             if (strong) return ['<strong>Echo.</strong> For a moment all arrows point the same way and the signal is largest.', time];
             if (u < 1) return ['<strong>Spreading again.</strong> Every new sample makes the Fourier transform sharper.', time];
@@ -481,7 +483,7 @@ const steps = [
             const echo = x => inside(x, PE.read) ? signal(-n / 2 + n * phase(x, ...PE.read), S.step, n).re / max : 0;
             const wave = memo('echo', `${S.object}/${S.step}`, () => {                 // drawn relative to its own peak: most lines are weak
                 const { ys } = curve(echo, 0, PE.end, 600), top = Math.max(0.01, ...ys.map(Math.abs));
-                return ys.map(v => 0.9 * v / top);
+                return { ys: ys.map(v => 0.9 * v / top), zoom: 1 / top };
             });
             drawSequence(l.canvas.seq, {
                 T: PE.end, label: 'Time (schematic)', ticks: [], now: u > 0 ? t : undefined,
@@ -489,7 +491,7 @@ const steps = [
                     { name: 'RF', color: C.orange, f: x => inside(x, PE.rf) ? Math.cos(Math.PI * (phase(x, ...PE.rf) - 0.5)) * Math.sin(6 * Math.PI * (phase(x, ...PE.rf) - 0.5) + 1e-9) / (6 * Math.PI * (phase(x, ...PE.rf) - 0.5) + 1e-9) : 0, points: 600 },
                     { name: 'Gy', color: C.aqua, f: x => lobe(x, ...PE.gy, S.step / 8), ghosts: [-8, -6, -4, -2, 2, 4, 6].map(s => x => lobe(x, ...PE.gy, s / 8)) },
                     { name: 'Gx', color: C.violet, f: x => lobe(x, ...PE.read, 0.5) - lobe(x, ...PE.pre, 1) },
-                    { name: 'Signal', color: '#ffffff', fill: false, f: x => wave[Math.round(x / PE.end * 600)], points: 600 }
+                    { name: 'Signal', color: '#ffffff', fill: false, zoom: wave.zoom, f: x => wave.ys[Math.round(x / PE.end * 600)], points: 600 }
                 ]
             });
             const label = t < PE.gy[0] ? '' : `ky = ${num(+ky.toFixed(1))}`;
@@ -524,7 +526,7 @@ const steps = [
             <p><b>Scan time</b> = TR × phase-encoding steps × averages. With a TR of 500 ms, 256 steps take about 2 minutes.</p>
             <p><b>Try this.</b> Choose <b>Single voxel</b>: every point of k-space is equally bright, only the phase differs. A single point contains all stripe patterns.</p>
             <p>The scan starts slowly and then speeds up. k-space is shown on a logarithmic scale.</p>`,
-        views: [{ id: 'voxels', title: '1. Each voxel has its own phase' }, { id: 'sum', title: '2. The coil adds them up' }, { id: 'k', title: '3. One sample in k-space' }],
+        views: [{ id: 'voxels', title: '1. Each voxel has its own phase', cls: 'large' }, { id: 'sum', title: '2. The coil adds them up' }, { id: 'k', title: '3. One sample in k-space' }],
         plots: [{ id: 'seq', title: 'Pulse sequence', sub: 'Gy changes from line to line' }, { id: 'line', title: 'Signal of this readout', sub: 'the scale changes from line to line' }],
         draw(u, l) {
             const n = S.n, count = scanCount(u), i = Math.max(0, count - 1), samples = cleanKspace(), { kx, ky } = samples[i], rho = density(n), full = total(n), line = Math.floor(i / n);
@@ -554,7 +556,7 @@ const steps = [
                     { name: 'Gz', color: C.green, f: x => lobe(x, 0.3, 2.1, 0.8) - lobe(x, 2.1, 3, 0.8) },
                     { name: 'Gy', color: C.aqua, f: x => lobe(x, 2.3, 3.9, count ? step : 0), ghosts: [-1, -0.75, -0.5, -0.25, 0.25, 0.5, 0.75].map(v => x => lobe(x, 2.3, 3.9, v)) },
                     { name: 'Gx', color: C.violet, f: x => lobe(x, ...read, 0.6) - lobe(x, 2.3, 3.9, 0.9) },
-                    { name: 'Signal', color: '#ffffff', fill: false, points: 500, f: x => count && inside(x, read) ? 0.9 * smooth[Math.round(phase(x, ...read) * 200)].re / peak : 0 }
+                    { name: 'Signal', color: '#ffffff', fill: false, zoom: count ? full / peak : 1, points: 500, f: x => count && inside(x, read) ? 0.9 * smooth[Math.round(phase(x, ...read) * 200)].re / peak : 0 }
                 ]
             });
             const got = count ? samples.slice(line * n, i + 1) : [], xs = Array.from({ length: 201 }, (_, j) => -n / 2 + j / 200 * (n - 1));
@@ -621,7 +623,7 @@ const steps = [
             const where = count ? `kx ${num(s.kx)}, ky ${num(s.ky)}` : '';
             if (!count) return ['<strong>k-space is full, the image is still empty.</strong> Now each sample is turned back into its stripe pattern.', where];
             if (count === all) return [noisy ? '<strong>Image complete.</strong> The noise of all samples is spread evenly over the whole picture, over tissue and air alike.' : '<strong>Image complete.</strong> Without noise the sum is exactly the object.', where];
-            if (S.order === 'scan') return [s.ky < -n / 8 ? '<strong>Outer lines first.</strong> They hold only fine horizontal stripes, so at first only horizontal edges appear.'
+            if (S.order === 'scan') return [s.ky < -n / 8 ? '<strong>Outer lines first.</strong> They hold only fine stripes, so the picture stays dark, with only faint horizontal edges.'
                 : s.ky <= n / 8 ? '<strong>Now the central lines.</strong> They bring the large areas and the contrast.'
                 : '<strong>The outer lines on the other side.</strong> The shape is already there. These lines only sharpen the horizontal edges.', where];
             if (count === 1) return ['<strong>The centre of k-space</strong> has no stripes at all: it is the average brightness.', where];
@@ -686,11 +688,11 @@ function drawPatient(ctx, X, left, zc, top, bottom, tipping) {
     ctx.beginPath(); ctx.arc(a + half, mid, half, Math.PI / 2, 1.5 * Math.PI); ctx.arc(b - half, mid, half, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted; ctx.textAlign = 'right';
     ctx.fillText(say('Protons'), left - 6, mid);
-    const n = 2 * clamp(Math.floor((b - a) / 26), 7, 30) + 1, step = 2 * Z / n, nearest = Math.floor((zc + Z) / step);       // odd: one arrow stands at z = 0
+    const n = 2 * clamp(Math.floor((b - a) / 26), 7, 30) + 1, step = 2 * Z / n, nearest = clamp(Math.floor((zc + Z) / step), 0, n - 1);       // odd: one arrow stands at z = 0
     for (let i = 0; i < n; i++) {
-        const z = -Z + (i + 0.5) * step, tip = clamp(tipping(i === nearest ? zc : z)), angle = tip * Math.PI / 2, x = X(z), len = half * 1.25;
+        const z = -Z + (i + 0.5) * step, tip = clamp(tipping(i === nearest ? clamp(zc, -Z, Z) : z)), angle = tip * Math.PI / 2, x = X(z), len = half * 1.25;
         const dx = Math.sin(angle) * Math.min(len, (b - a) / n * 0.95), dy = Math.cos(angle) * len;      // tipped toward the viewer: seen shortened
-        if (x < a + half * 0.5 || x > b - half * 0.5) continue;
+        if (i !== nearest && (x < a + half * 0.5 || x > b - half * 0.5)) continue;
         Plot.arrow(ctx, x - dx / 2, mid + dy / 2, x + dx / 2, mid - dy / 2, tip > 0.15 ? C.green : C.muted, tip > 0.15 ? 3 : 1.5);
     }
 }

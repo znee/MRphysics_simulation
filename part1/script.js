@@ -38,6 +38,13 @@ const SPREAD = {
 };
 const offsets = n => [...SPREAD[n].map(a => -a).reverse(), 0, ...SPREAD[n]].map(a => a * S.df);      // Hz, slow to fast
 
+/** Step 6 allows less field inhomogeneity than steps 4 and 5; going back there brings the wider spread back */
+let wider = null;
+function limitSpread(max) {
+    if (S.df > max) { wider = { from: S.df, to: max }; S.df = max; }
+    else if (wider && wider.from <= max) { if (S.df === wider.to) S.df = wider.from; wider = null; }
+}
+
 /** Both echo steps: the 180° pulse, or the reversal of the gradient, takes a tenth of TE around TE/2 */
 const HALF_EVENT = 0.05;
 const FLIP_A = 0.36, FLIP_B = 0.5;            // the same event in the animation, slowed down
@@ -367,7 +374,7 @@ const steps = [
                 x: { min: 0, max: END, label: 'Time (ms)', ticks: [0, 1, 2, 3] }, y: { min: -1.1, max: 1.1, label: 'M along y or y′', ticks: [-1, 0, 1] },
                 bands: [{ x0: 0, x1: PULSE_MS, label: 'RF pulse on', color: C.orange }],
                 series: [
-                    { name: 'From the room: turning with M', color: C.muted, width: 1.5, ...curve(x => room(x)[1], 0, upto, 600) },
+                    { name: 'From the room: M keeps turning', color: C.muted, width: 1.5, ...curve(x => room(x)[1], 0, upto, 600) },
                     { name: 'From the turntable', color: '#ffffff', width: 3, end: u > 0, ...curve(x => rotatingFrame(x, S.ride)[1], 0, upto, 400) }
                 ]
             });
@@ -403,7 +410,7 @@ const steps = [
             <p><b>About the picture.</b> Only the tiny surplus from step 1 is drawn; all other protons still cancel. The thin curve is the received signal as an oscillation, drawn at a far lower frequency than the real one. The spread is a Lorentzian line with half-width Δf, so 1/T2′ = 2πΔf.</p>`,
         views: [{ id: 'spin', title: 'All groups: the arrows spread', sub: 'rotating frame, from above' }, { id: 'inside', title: 'Inside arrow A: it gets shorter', sub: 'protons of one group' }],
         plots: [{ id: 'fid', title: 'Free induction decay (FID)' }],
-        setup: l => makeViews(l, { spin: 'top', inside: 'top' }),
+        setup(l) { limitSpread(20); makeViews(l, { spin: 'top', inside: 'top' }); },
         draw(u, l) {
             const T = clamp(5 * t2star(), 30, 300), t = u * T;
             const e2 = Math.exp(-t / S.T2), sig = Math.exp(-t / t2star());
@@ -465,7 +472,7 @@ const steps = [
             <p>The readout gradient is left out here, so only the effect of field inhomogeneity is visible.</p>`,
         views: [{ id: 'spin', title: 'All groups from above', sub: 'rotating frame' }, { id: 'race', title: 'Who is ahead, who is behind?' }],
         plots: [{ id: 'echo', title: 'Signal of the spin echo' }],
-        setup: l => makeViews(l, { spin: 'top' }),
+        setup(l) { limitSpread(20); makeViews(l, { spin: 'top' }); },
         draw(u, l) {
             const { TE } = S, { t, flip } = echoTime(u), range = 2 * S.df, groups = offsets(13), FAST = 10, SLOW = 2;
             const a = TE * (0.5 - HALF_EVENT), b = TE - a, end = 1.5 * TE;         // the 180° pulse lasts from a to b
@@ -550,7 +557,7 @@ const steps = [
         views: [{ id: 'spin', title: 'Arrows of all places, from above', sub: 'rotating frame' }, { id: 'row', title: 'The same arrows in order of position', sub: 'colour = speed right now' }],
         plots: [{ id: 'echo', title: 'Signal of the gradient echo' }],
         link: { label: 'Continue: Part 2, Contrast →', href: '../part2/weighting.html' },
-        setup(l) { S.df = Math.min(S.df, 5); makeViews(l, { spin: 'top' }); },       // nine arrows stand for the formula only up to ±5 Hz
+        setup(l) { limitSpread(5); makeViews(l, { spin: 'top' }); },       // nine arrows stand for the formula only up to ±5 Hz
         draw(u, l) {
             const { TE } = S, { t } = echoTime(u), m = gradMoment(t, TE), edge = gradientEdge(TE), range = Math.max(edge, 2.7 * S.df);
             const e2 = Math.exp(-t / S.T2), sig = gradientEchoSignal(t, TE), end = 1.5 * TE;

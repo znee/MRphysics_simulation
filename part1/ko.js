@@ -169,7 +169,7 @@ I18N.add({
         'M의 transverse 성분 (한 축 방향)',
     'M along y or y′':
         'y 또는 y′ 성분',
-    'From the room: turning with M':
+    'From the room: M keeps turning':
         '검사실에서 본 M: 계속 회전',
     'From the turntable':
         '회전판에서 본 M',
@@ -352,7 +352,7 @@ I18N.add({
     '<strong>Gradient on.</strong> Protons on the right precess faster, those on the left slower. The arrows wind up along the row and their sum vanishes.':
         '<strong>Gradient를 켠 상태.</strong> 오른쪽 proton은 빠르게, 왼쪽 proton은 느리게 precession합니다. 위치를 따라 화살표가 차례로 꼬이면서 합이 0에 가까워집니다.',
     '<strong>The gradient is reversed.</strong> The reversal itself turns no arrow, but the fast side becomes the slow side. The field inhomogeneity stays as it is.':
-        '<strong>Gradient를 뒤집는 순간.</strong> 화살표의 방향은 그대로이지만 빠르던 쪽이 느려집니다. 자기장 불균일은 바뀌지 않습니다.',
+        '<strong>Gradient를 뒤집는 순간.</strong> 뒤집는 것 자체로는 화살표가 돌지 않지만 빠르던 쪽이 느려집니다. 자기장 불균일은 바뀌지 않습니다.',
     '<strong>Coming back.</strong> Those who ran ahead are now slower, and the others catch up. The winding along the row undoes itself.':
         '<strong>다시 모이는 중.</strong> 앞서가던 쪽이 이제 느려져 따라잡힙니다. 위치를 따라 꼬였던 화살표가 풀립니다.',
     '<strong>Echo.</strong> In a perfect field the gradient echo is as high as the spin echo: only T2 is lost.':

@@ -153,6 +153,9 @@ summary { padding: 10px 14px; cursor: pointer; font-size: 0.88rem; font-weight: 
     .views.stack-mobile:has(> :nth-child(3)):not(:has(> .wide)) { display: grid; grid-template-columns: 1fr 1fr; }
     .views.stack-mobile:has(> :nth-child(3)):not(:has(> .wide)) > .panel { height: 190px; }
     .views.stack-mobile:has(> :nth-child(3)):not(:has(> .wide)) > :nth-child(3) { grid-column: 1 / -1; height: 230px; }
+    /* ... or the first picture on top when it needs the room (class large) */
+    .views.stack-mobile:has(> .large):has(> :nth-child(3)) > .panel { grid-column: auto; height: 200px; }
+    .views.stack-mobile:has(> .large):has(> :nth-child(3)) > .large { grid-column: 1 / -1; height: 250px; }
     .plots { flex-direction: column; height: auto; }
     .plots > .panel { flex: none; height: 230px; width: auto; }
     #caption-text { font-size: 0.92rem; }

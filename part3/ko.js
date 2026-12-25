@@ -137,8 +137,8 @@ I18N.add({
         '<b>흔한 오해:</b> Bandwidth를 넓히면 resolution이 좋아진다. 그렇지 않습니다. FOV와 matrix가 같으면 readout이 짧아질 뿐입니다. Noise를 평균할 시간이 줄어 SNR은 √BW에 반비례해 낮아집니다. 대신 chemical shift와 distortion은 작아집니다.',
     '<b>Try this.</b> Turn the noise on, tick <b>Keep the field of view</b> and lower the bandwidth: the noise floor drops.':
         '<b>직접 해 보기.</b> Noise를 켜고 <b>FOV 고정</b>을 선택한 다음 bandwidth를 낮춰 보세요. 바닥에 깔린 noise가 줄어듭니다.',
-    'As in Part 1, the arrows are drawn in the rotating frame. The receiver has two channels, which look at the white arrow from two sides: the real part shows how far it points up, the imaginary part how far it points sideways. Relaxation is left out here.':
-        '화살표는 Part 1처럼 rotating frame에서 본 모습입니다. Receiver에는 흰색 화살표를 서로 다른 두 방향에서 보는 channel이 두 개 있습니다. Real part는 화살표가 위로 향한 정도, imaginary part는 옆으로 향한 정도입니다. 여기서는 relaxation을 생략했습니다.',
+    'As in Part 1, the arrows are drawn in the rotating frame. The receiver has two channels, which look at the white arrow from two sides: the real part shows how far it points up, the imaginary part how far it points sideways. Relaxation is left out here. The animation slows down around the echo; the gradient and the precession speeds stay the same.':
+        '화살표는 Part 1처럼 rotating frame에서 본 모습입니다. Receiver에는 흰색 화살표를 서로 다른 두 방향에서 보는 channel이 두 개 있습니다. Real part는 화살표가 위로 향한 정도, imaginary part는 옆으로 향한 정도입니다. 여기서는 relaxation을 생략했습니다. 애니메이션은 echo 부근에서 느려지지만, gradient의 세기와 precession 속도는 그대로입니다.',
     'The object while the gradient is on':
         'Gradient가 켜진 동안의 물체',
     'What the coil receives':
@@ -178,7 +178,7 @@ I18N.add({
     '<strong>Spreading again.</strong> Every new sample makes the Fourier transform sharper.':
         '<strong>다시 벌어지는 중.</strong> Sample이 하나씩 늘 때마다 Fourier transform이 선명해집니다.',
     '<strong>Wrap-around.</strong> Tissue outside the field of view appears on the opposite side. Real scanners filter it out in this direction (see Explain more).':
-        '<strong>Wrap-around.</strong> FOV 밖의 조직이 반대편에 나타납니다. 실제 스캐너는 이 방향의 signal을 filter로 걸러 냅니다(자세히 보기 참고).',
+        '<strong>Wrap-around.</strong> FOV 밖의 조직이 반대편에 나타납니다. 실제 스캐너는 이 방향에서 FOV 밖의 signal을 filter로 걸러 냅니다(자세히 보기 참고).',
     '<strong>Done.</strong> The spectrum shows how much of the object lies at each position x. Everything above and below is added together; the next step separates it.':
         '<strong>완료.</strong> Spectrum은 물체가 x축의 어디에 얼마나 있는지 보여 줍니다. 위아래는 아직 합쳐져 있고, 다음 단계에서 나눕니다.',
 
@@ -307,6 +307,8 @@ I18N.add({
         '이번 readout의 signal',
     'the scale changes from line to line':
         '세로축 눈금은 줄마다 다름',
+    'shown ×{0}':
+        '×{0} 확대',
     'Signal = {0}% (shown ×{1})':
         'Signal = {0}% (×{1} 확대)',
     'All in step':
@@ -389,8 +391,8 @@ I18N.add({
         '<strong>영상 완성.</strong> 모든 sample의 noise가 조직과 공기를 가리지 않고 영상 전체에 고르게 퍼집니다.',
     '<strong>Image complete.</strong> Without noise the sum is exactly the object.':
         '<strong>영상 완성.</strong> Noise가 없으면 합이 물체와 정확히 같습니다.',
-    '<strong>Outer lines first.</strong> They hold only fine horizontal stripes, so at first only horizontal edges appear.':
-        '<strong>바깥쪽 줄부터.</strong> 여기에는 촘촘한 가로 줄무늬만 들어 있어서 처음에는 가로 방향의 윤곽만 나타납니다.',
+    '<strong>Outer lines first.</strong> They hold only fine stripes, so the picture stays dark, with only faint horizontal edges.':
+        '<strong>바깥쪽 줄부터.</strong> 촘촘한 줄무늬만 들어 있어서 영상은 아직 어둡고 가로 윤곽만 희미하게 나타납니다.',
     '<strong>Now the central lines.</strong> They bring the large areas and the contrast.':
         '<strong>이제 중심의 줄.</strong> 넓은 영역과 contrast가 채워집니다.',
     '<strong>The outer lines on the other side.</strong> The shape is already there. These lines only sharpen the horizontal edges.':
