@@ -1,0 +1,308 @@
+/**
+ * Minimal canvas line plots for the lessons: crisp on high-DPI screens, with a
+ * legend, event lines, markers and a hover read-out.
+ *
+ * Plot.draw(canvas, {
+ *   x: { min, max, label, ticks?, reverse?, fmt? },
+ *   y: { min, max, label, ticks?, fmt?, hideTicks? },
+ *   series: [{ name, color, xs, ys, width?, dash?, fill?, dots?, stems?, legend?, end?, alpha? }],
+ *   vlines: [{ x, label, color?, dash?, row? }], hlines: [{ y, label, color? }],
+ *   points: [{ x, y, label, color }], bands: [{ x0, x1, label, color }], rug: [x...]
+ * })
+ */
+const Plot = (() => {
+    // Categorical colours, checked for colour-vision deficiency on the dark panel
+    const C = {
+        blue: '#338ced', orange: '#e76624', aqua: '#00a888', yellow: '#d28e05',
+        magenta: '#e24d8b', green: '#0aac23', violet: '#9887ef',
+        ink: '#f1f5f9', muted: '#a3b1c6', grid: '#263449', axis: '#475569', surface: '#0b1324'
+    };
+    const FONT = 'Inter, system-ui, sans-serif';
+
+    /** Size the backing store to the element and return a context in CSS pixels */
+    function prepare(canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        return { ctx, w, h };
+    }
+
+    function niceTicks(min, max, count) {
+        const raw = (max - min) / Math.max(1, count);
+        const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+        const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw * 0.999);
+        const ticks = [];
+        for (let v = Math.ceil(min / step - 1e-9) * step; v <= max + step * 1e-6; v += step) {
+            ticks.push(Math.abs(v) < step * 1e-6 ? 0 : v);
+        }
+        return ticks;
+    }
+
+    const defaultFmt = v => (Math.abs(v) >= 1000 ? v.toLocaleString('en-US') : String(+v.toFixed(3))).replace('-', '−');
+
+    function draw(canvas, spec) {
+        canvas._spec = spec;
+        attachHover(canvas);
+        const { ctx, w, h } = prepare(canvas);
+        if (w < 40 || h < 40) return;
+        const fs = w < 360 ? 11 : 12;
+        ctx.font = `${fs}px ${FONT}`;
+
+        // Legend rows (only when there is something to tell apart)
+        const items = spec.series.filter(s => s.name && s.legend !== false && s.xs.length);
+        const rows = [[]];
+        if (items.length > 1) {
+            let used = 0;
+            items.forEach(s => {
+                const width = ctx.measureText(s.name).width + 34;
+                if (used + width > w - 50 && rows[rows.length - 1].length) { rows.push([]); used = 0; }
+                rows[rows.length - 1].push({ s, width });
+                used += width;
+            });
+        }
+        const legendH = items.length > 1 ? rows.length * (fs + 7) : 0;
+        const topLabels = (spec.vlines || []).some(v => v.label) || (spec.bands || []).some(b => b.label);
+        const rowsUp = Math.max(0, ...(spec.vlines || []).map(v => v.row || 0));   // staggered labels
+        const m = {
+            l: spec.y.hideTicks ? 22 : 46, r: spec.rightPad || 14,
+            t: 6 + legendH + (topLabels ? fs + 8 : 4) + rowsUp * (fs + 3), b: spec.x.label ? 38 : 22
+        };
+        const pw = w - m.l - m.r, ph = h - m.t - m.b;
+        if (pw < 20 || ph < 20) return;
+        const { min: x0, max: x1, reverse } = spec.x;
+        const { min: y0, max: y1 } = spec.y;
+        const X = v => m.l + (reverse ? (x1 - v) : (v - x0)) / (x1 - x0) * pw;
+        const Y = v => m.t + (y1 - v) / (y1 - y0) * ph;
+        canvas._map = { m, pw, ph, x0, x1, reverse, X, Y };
+
+        let ly = 6 + fs / 2;
+        if (legendH) rows.forEach(row => {
+            let lx = m.l;
+            row.forEach(({ s, width }) => {
+                ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 2; ctx.globalAlpha = s.alpha || 1;
+                ctx.setLineDash(s.dash || []);
+                ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 18, ly); ctx.stroke();
+                ctx.setLineDash([]); ctx.globalAlpha = 1;
+                ctx.fillStyle = C.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+                ctx.fillText(s.name, lx + 23, ly);
+                lx += width;
+            });
+            ly += fs + 7;
+        });
+
+        (spec.bands || []).forEach(b => {
+            const a = X(b.x0), z = X(b.x1);
+            ctx.globalAlpha = 0.16; ctx.fillStyle = b.color || C.yellow;
+            ctx.fillRect(Math.min(a, z), m.t, Math.abs(z - a), ph);
+            ctx.globalAlpha = 1;
+            if (b.label) label(ctx, b.label, (a + z) / 2, m.t - 9, w, m);
+        });
+
+        // Grid and ticks
+        ctx.lineWidth = 1; ctx.strokeStyle = C.grid; ctx.fillStyle = C.muted;
+        const yFmt = spec.y.fmt || defaultFmt, xFmt = spec.x.fmt || defaultFmt;
+        const yTicks = spec.y.ticks || niceTicks(y0, y1, Math.max(2, Math.min(6, Math.floor(ph / 42))));
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        yTicks.forEach(v => {
+            const y = Math.round(Y(v)) + 0.5;
+            ctx.strokeStyle = v === 0 ? C.axis : C.grid;
+            ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke();
+            if (!spec.y.hideTicks) ctx.fillText(yFmt(v), m.l - 6, y);
+        });
+        const xTicks = spec.x.ticks || niceTicks(x0, x1, Math.max(2, Math.floor(pw / 78)));
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.strokeStyle = C.axis;
+        ctx.beginPath(); ctx.moveTo(m.l, m.t + ph + 0.5); ctx.lineTo(m.l + pw, m.t + ph + 0.5); ctx.stroke();
+        xTicks.forEach(v => {
+            const x = X(v);
+            ctx.beginPath(); ctx.moveTo(x, m.t + ph); ctx.lineTo(x, m.t + ph + 4); ctx.stroke();
+            const text = xFmt(v), half = ctx.measureText(text).width / 2;
+            ctx.fillText(text, Math.min(x, w - half - 2), m.t + ph + 7);
+        });
+        if (spec.x.label) ctx.fillText(spec.x.label, m.l + pw / 2, h - fs - 2);
+        if (spec.y.label) {
+            ctx.save();
+            ctx.translate(9, m.t + ph / 2); ctx.rotate(-Math.PI / 2);
+            ctx.textBaseline = 'middle'; ctx.fillText(spec.y.label, 0, 0);
+            ctx.restore();
+        }
+
+        (spec.rug || []).forEach(v => {
+            ctx.strokeStyle = C.yellow; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(X(v), m.t + ph); ctx.lineTo(X(v), m.t + ph - 7); ctx.stroke();
+        });
+
+        ctx.save();
+        ctx.beginPath(); ctx.rect(m.l - 1, m.t - 3, pw + 2, ph + 6); ctx.clip();
+        (spec.hlines || []).forEach(l => {
+            ctx.strokeStyle = l.color || C.muted; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+            ctx.beginPath(); ctx.moveTo(m.l, Y(l.y)); ctx.lineTo(m.l + pw, Y(l.y)); ctx.stroke(); ctx.setLineDash([]);
+            if (l.label) {
+                const below = Y(l.y) - m.t < fs + 6;
+                ctx.fillStyle = C.ink; ctx.textAlign = 'right'; ctx.textBaseline = below ? 'top' : 'bottom';
+                ctx.fillText(l.label, m.l + pw - 4, Y(l.y) + (below ? 5 : -4));
+            }
+        });
+        spec.series.forEach(s => drawSeries(ctx, s, X, Y));
+        ctx.restore();
+
+        (spec.vlines || []).forEach(l => {
+            if (l.x < x0 || l.x > x1) return;
+            ctx.strokeStyle = l.color || C.muted; ctx.lineWidth = 1.5; ctx.setLineDash(l.dash || []);
+            const up = (l.row || 0) * (fs + 3);
+            ctx.beginPath(); ctx.moveTo(X(l.x), m.t - 2 - up); ctx.lineTo(X(l.x), m.t + ph); ctx.stroke(); ctx.setLineDash([]);
+            if (l.label) label(ctx, l.label, X(l.x), m.t - 9 - up, w, m);
+        });
+        (spec.points || []).forEach(p => {
+            if (p.x < x0 || p.x > x1) return;
+            ctx.fillStyle = p.color || C.ink; ctx.strokeStyle = C.surface; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+            if (p.label) {
+                ctx.fillStyle = C.ink; ctx.textBaseline = 'middle';
+                const right = X(p.x) + 10 + ctx.measureText(p.label).width < m.l + pw;
+                ctx.textAlign = right ? 'left' : 'right';
+                ctx.fillText(p.label, X(p.x) + (right ? 9 : -9), Y(p.y) + (p.dy ?? -9));
+            }
+        });
+        drawHover(canvas, ctx, spec, w, h, fs, xFmt, yFmt);
+    }
+
+    function label(ctx, text, x, y, w, m) {
+        const half = ctx.measureText(text).width / 2;
+        ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, Math.max(m.l + half, Math.min(w - half - 4, x)), y);
+    }
+
+    function drawSeries(ctx, s, X, Y) {
+        const n = s.xs.length;
+        if (!n) return;
+        ctx.globalAlpha = s.alpha || 1;
+        ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 2;
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash(s.dash || []);
+        if (s.stems) {
+            for (let i = 0; i < n; i++) {
+                ctx.beginPath(); ctx.moveTo(X(s.xs[i]), Y(0)); ctx.lineTo(X(s.xs[i]), Y(s.ys[i])); ctx.stroke();
+            }
+        } else if (!s.dots) {
+            ctx.beginPath();
+            for (let i = 0; i < n; i++) {
+                const x = X(s.xs[i]), y = Y(s.ys[i]);
+                if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+            }
+            ctx.stroke();
+            if (s.fill) {
+                ctx.lineTo(X(s.xs[n - 1]), Y(0)); ctx.lineTo(X(s.xs[0]), Y(0)); ctx.closePath();
+                ctx.globalAlpha = 0.12; ctx.fillStyle = s.color; ctx.fill();
+            }
+        }
+        ctx.setLineDash([]);
+        if (s.dots || s.stems) {
+            ctx.fillStyle = s.color;
+            for (let i = 0; i < n; i++) {
+                ctx.beginPath(); ctx.arc(X(s.xs[i]), Y(s.ys[i]), s.dotR || 4, 0, 2 * Math.PI); ctx.fill();
+            }
+        }
+        if (s.end) {
+            ctx.globalAlpha = 1; ctx.fillStyle = s.color; ctx.strokeStyle = C.surface; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(X(s.xs[n - 1]), Y(s.ys[n - 1]), 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    /** Index of the sample nearest to x (xs ascending) */
+    function nearest(xs, x) {
+        let lo = 0, hi = xs.length - 1;
+        while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (xs[mid] < x) lo = mid; else hi = mid; }
+        return Math.abs(xs[lo] - x) <= Math.abs(xs[hi] - x) ? lo : hi;
+    }
+
+    function drawHover(canvas, ctx, spec, w, h, fs, xFmt, yFmt) {
+        const map = canvas._map;
+        if (canvas._hoverX == null || spec.hover === false) return;
+        const f = (canvas._hoverX - map.m.l) / map.pw;
+        if (f < 0 || f > 1) return;
+        const xv = map.reverse ? map.x1 - f * (map.x1 - map.x0) : map.x0 + f * (map.x1 - map.x0);
+        const lines = [];
+        spec.series.forEach(s => {
+            if (!s.name || !s.xs.length || s.legend === false) return;
+            const first = s.xs[0], last = s.xs[s.xs.length - 1];
+            const slack = (map.x1 - map.x0) * 0.02;
+            if (xv < Math.min(first, last) - slack || xv > Math.max(first, last) + slack) return;
+            lines.push({ color: s.color, text: `${s.name}: ${yFmt(+s.ys[nearest(s.xs, xv)].toPrecision(3))}` });
+        });
+        if (!lines.length) return;
+        const head = `${spec.x.short || spec.x.label || 'x'}: ${xFmt(+xv.toPrecision(4))}`;
+        const px = canvas._hoverX;
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(px, map.m.t); ctx.lineTo(px, map.m.t + map.ph); ctx.stroke();
+        const bw = Math.max(ctx.measureText(head).width, ...lines.map(l => ctx.measureText(l.text).width + 14)) + 16;
+        const bh = (lines.length + 1) * (fs + 5) + 9;
+        const bx = px + 10 + bw > w ? px - 10 - bw : px + 10;
+        const by = Math.max(2, Math.min(h - bh - 2, map.m.t + 6));
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.94)'; ctx.strokeStyle = C.axis;
+        ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
+        ctx.fillText(head, bx + 8, by + 6 + fs / 2);
+        lines.forEach((l, i) => {
+            const y = by + 6 + fs / 2 + (i + 1) * (fs + 5);
+            ctx.fillStyle = l.color; ctx.fillRect(bx + 8, y - 4, 8, 8);
+            ctx.fillStyle = C.ink; ctx.fillText(l.text, bx + 22, y);
+        });
+    }
+
+    function attachHover(canvas) {
+        if (canvas._hoverBound) return;
+        canvas._hoverBound = true;
+        canvas.addEventListener('pointermove', e => {
+            canvas._hoverX = e.clientX - canvas.getBoundingClientRect().left;
+            draw(canvas, canvas._spec);
+        });
+        canvas.addEventListener('pointerleave', () => { canvas._hoverX = null; draw(canvas, canvas._spec); });
+    }
+
+    /** Sample y = f(x) for a theory curve */
+    function curve(f, min, max, n = 240) {
+        const xs = new Float64Array(n + 1), ys = new Float64Array(n + 1);
+        for (let i = 0; i <= n; i++) { xs[i] = min + (max - min) * i / n; ys[i] = f(xs[i]); }
+        return { xs, ys };
+    }
+
+    /** Arrow from (x0, y0) to (x1, y1) in canvas pixels */
+    function arrow(ctx, x0, y0, x1, y1, color, width = 2) {
+        const a = Math.atan2(y1 - y0, x1 - x0), len = Math.hypot(x1 - x0, y1 - y0);
+        const head = Math.min(4 + width * 2.4, len * 0.6);
+        ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = width; ctx.lineCap = 'butt';
+        ctx.beginPath(); ctx.moveTo(x0, y0);
+        ctx.lineTo(x1 - Math.cos(a) * head * 0.8, y1 - Math.sin(a) * head * 0.8); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 - head * Math.cos(a - 0.45), y1 - head * Math.sin(a - 0.45));
+        ctx.lineTo(x1 - head * Math.cos(a + 0.45), y1 - head * Math.sin(a + 0.45));
+        ctx.closePath(); ctx.fill();
+    }
+
+    /** Paint an n×n array as a grey image, letterboxed into the canvas. Returns its rectangle. */
+    function image(canvas, data, n, { min = 0, max = 1, smooth = false } = {}) {
+        const { ctx, w, h } = prepare(canvas);
+        const off = canvas._off || (canvas._off = document.createElement('canvas'));
+        if (off.width !== n) { off.width = n; off.height = n; }
+        const octx = off.getContext('2d');
+        const img = octx.createImageData(n, n);
+        for (let i = 0; i < n * n; i++) {
+            const g = Math.max(0, Math.min(255, (data[i] - min) / (max - min) * 255));
+            img.data[4 * i] = img.data[4 * i + 1] = img.data[4 * i + 2] = g;
+            img.data[4 * i + 3] = 255;
+        }
+        octx.putImageData(img, 0, 0);
+        const size = Math.min(w, h), x = (w - size) / 2, y = (h - size) / 2;
+        ctx.imageSmoothingEnabled = smooth;
+        ctx.drawImage(off, x, y, size, size);
+        return { ctx, x, y, size, w, h };
+    }
+
+    return { C, FONT, draw, prepare, curve, arrow, image };
+})();
