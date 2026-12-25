@@ -220,7 +220,7 @@ Visit the [Live Demo](https://znee.github.io/MRphysics_simulation/) and start wi
 3. Navigate directly to a lesson, for example `part1/index.html` or `part4/geometry.html`
 
 ### Language
-The site is available in English and Korean. The Korean text explains in Korean and keeps the technical terms in English, as they are used in the reading room. A browser set to Korean opens the Korean version; the button in the course bar switches, and the choice is remembered. Add `?lang=ko` or `?lang=en` to any address to share a page in one language.
+The site is available in English and Korean. The Korean text explains in Korean and keeps the technical terms in English, as they are used in the reading room. A browser set to Korean opens the Korean version; the button in the course bar switches, and the choice is remembered, separately for each browser tab. Add `?lang=ko` or `?lang=en` to any address to share a page in one language.
 
 ### Editing the Korean text
 The pages and scripts are written in English. The Korean is in the `ko.js` files next to them (`common/ko.js` for the course bar and buttons, `part1/ko.js`, `part3/fourier.ko.js` and so on), as pairs of the English text and its Korean.
