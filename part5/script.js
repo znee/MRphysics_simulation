@@ -517,13 +517,14 @@ function init3D() {
 
     container.addEventListener('contextmenu', (e) => e.preventDefault()); // Disable right-click menu
 
-    container.addEventListener('mousedown', (e) => {
+    container.style.touchAction = 'pan-y';     // on a phone: drag sideways to rotate, up and down to scroll
+    container.addEventListener('pointerdown', (e) => {
         if (e.button === 0) isDragging = true;  // Left click
         if (e.button === 2) isPanning = true;   // Right click
         previousMousePosition = { x: e.offsetX, y: e.offsetY };
     });
 
-    container.addEventListener('mousemove', (e) => {
+    container.addEventListener('pointermove', (e) => {
         const deltaMove = { x: e.offsetX - previousMousePosition.x, y: e.offsetY - previousMousePosition.y };
 
         if (isDragging) {
@@ -539,10 +540,10 @@ function init3D() {
         previousMousePosition = { x: e.offsetX, y: e.offsetY };
     });
 
-    document.addEventListener('mouseup', () => {
+    ['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, () => {
         isDragging = false;
         isPanning = false;
-    });
+    }));
     window.addEventListener('resize', () => {
         const w = container.clientWidth;
         const h = container.clientHeight;
@@ -769,8 +770,8 @@ function setupEventListeners() {
         const lambdaTitle = document.getElementById('reg-lambda-label');
         if (lambdaTitle) {
             lambdaTitle.textContent = CONFIG.reconMethod === 'tkd'
-                ? 'TKD threshold (|D| < threshold is clamped; typical 0.1-0.2)'
-                : 'Regularization λ';
+                ? say('TKD threshold (|D| < threshold is clamped; typical 0.1-0.2)')
+                : say('Regularization λ');
         }
         // Only inverse recalc needed - keeps same noise for fair comparison
         needsInverseRecalc = true;
@@ -784,8 +785,8 @@ function setupEventListeners() {
             const angle = parseInt(e.target.value);
             const absAngle = Math.abs(angle);
             let label = `${angle}°`;
-            if (angle === 0) label += " (Standard: B₀ ∥ Z)";
-            else if (absAngle >= 53 && absAngle <= 57) label += " (Z-oriented structures at the magic angle)";
+            if (angle === 0) label += say(" (Standard: B₀ ∥ Z)");
+            else if (absAngle >= 53 && absAngle <= 57) label += say(" (Z-oriented structures at the magic angle)");
             else if (absAngle === 90) label += " (B₀ ⊥ Z)";
             b0AngleLabel.innerText = label;
             // Update B0 arrow in real-time
@@ -810,8 +811,8 @@ function setupEventListeners() {
     objChiSlider.addEventListener('input', (e) => {
         const val = parseFloat(e.target.value);
         let text = `${val.toFixed(1)} ppm`;
-        if (val > 0) text += " (Para)";
-        else if (val < 0) text += " (Dia)";
+        if (val > 0) text += say(" (Para)");
+        else if (val < 0) text += say(" (Dia)");
         else text += " (0)";
         objChiVal.innerText = text;
     });

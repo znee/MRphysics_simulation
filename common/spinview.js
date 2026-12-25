@@ -97,6 +97,7 @@ class SpinView {
 
     text(t, x, y, color, align = 'left', weight = 600) {
         const { ctx } = this;
+        t = say(t);
         ctx.font = `${weight} ${this.fs}px ${Plot.FONT}`;
         ctx.textAlign = align; ctx.textBaseline = 'middle';
         ctx.lineWidth = 4; ctx.strokeStyle = Plot.C.surface; ctx.lineJoin = 'round';
@@ -128,7 +129,7 @@ class SpinView {
             ctx.strokeStyle = C.axis; ctx.lineWidth = 1;
             ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
             const t = this.project(v.map(c => c * 1.22));
-            this.text(name, t.x, t.y, C.muted, 'center', 500);
+            this.text(name, t.x - (name === 'z' ? 14 : 0), t.y, C.muted, 'center', 500);     // M often points along z
         };
         axis([1, 0, 0], 'x' + prime); axis([0, 1, 0], 'y' + prime);
         if (this.view !== 'top') axis([0, 0, 1], 'z');

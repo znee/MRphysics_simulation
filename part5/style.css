@@ -594,3 +594,7 @@ select {
         font-size: 0.8rem;
     }
 }
+
+#obj-shape { margin-bottom: 12px; }
+.maps-control-bar label { white-space: nowrap; flex-shrink: 0; }
+html[lang="ko"] .control-group em { font-style: normal; }     /* slanted Hangul is hard to read */

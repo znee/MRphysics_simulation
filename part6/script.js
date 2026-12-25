@@ -39,7 +39,7 @@ const PEAKS = {
 const NORMAL = {};
 const TUMOUR = { NAA: 0.3, Cr: 0.6, Cho: 2.2, mI: 0.9, Glx: 0.8, Lac: 5, Lip: 0.6 };
 const CASES = {
-    a: { label: 'Case A', levels: TUMOUR, dx: 'High-grade glioma', why: 'Choline is up (membrane turnover), NAA is down (neurons lost), and lactate with lipid points to hypoxia and necrosis.' },
+    a: { label: 'Case A', levels: TUMOUR, dx: 'High-grade glioma', why: 'Choline is up (membrane turnover) and NAA is down (neurons lost). Lactate points to hypoxia; lipid, visible at short TE, points to necrosis.' },
     b: { label: 'Case B', levels: { NAA: 0.35, Cr: 0.65, Cho: 0.8, mI: 0.7, Glx: 0.6, Lac: 14 }, dx: 'Recent infarct', why: 'A large lactate doublet from anaerobic metabolism and low NAA, while choline is not raised.' },
     c: { label: 'Case C', levels: { NAA: 2, Cr: 0.75, Cho: 0.65 }, dx: 'Canavan disease', why: 'The enzyme that breaks down NAA is missing, so NAA accumulates. A markedly raised NAA is almost specific for it.' },
     d: { label: 'Case D', levels: { NAA: 0.03, Cr: 0.05, Cho: 0.1, mI: 0.05, Glx: 0.05, Lac: 10, Ace: 8, Suc: 5, Ala: 4, AA: 8 }, dx: 'Pyogenic abscess', why: 'No normal brain metabolites. Amino acids (0.9 ppm), acetate and succinate come from bacteria and pus, together with lactate.' }
@@ -144,10 +144,10 @@ function drawShielding(canvas, tMs) {
         Plot.arrow(ctx, cx, cy, cx + Math.cos(a) * r * 0.8, cy - Math.sin(a) * r * 0.8, g.color, 4);
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 2 * Math.PI); ctx.fill();
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = C.ink; ctx.font = `600 14px ${Plot.FONT}`; ctx.fillText(`${g.name}, ${g.group}`, cx, cy - r * 1.25 - 12);
+        ctx.fillStyle = C.ink; ctx.font = `600 14px ${Plot.FONT}`; ctx.fillText(`${say(g.name)}, ${g.group}`, cx, cy - r * 1.25 - 12);
         ctx.fillStyle = C.muted; ctx.font = `12px ${Plot.FONT}`;
-        ctx.fillText(['least shielded', 'more shielded', 'most shielded'][i], cx, cy + r * 1.25 + 8);
-        ctx.fillText(i ? `${Math.abs(Math.round(f))} Hz slower` : 'reference', cx, cy + r * 1.25 + 25);
+        ctx.fillText(say(['least shielded', 'more shielded', 'most shielded'][i]), cx, cy + r * 1.25 + 8);
+        ctx.fillText(i ? say`${Math.abs(Math.round(f))} Hz slower` : say('reference'), cx, cy + r * 1.25 + 25);
     });
 }
 
@@ -167,7 +167,7 @@ const steps = [
         run: 'Let them precess', duration: 9000,
         controls: [
             { type: 'presets', label: 'Field strength', items: [{ label: '1.5 T', set: { B0: 1.5 } }, { label: '3 T', set: { B0: 3 } }, { label: '7 T', set: { B0: 7 } }] },
-            { type: 'readout', html: s => `1 ppm = <strong>${hzPerPpm(s.B0).toFixed(0)} Hz</strong>. NAA lies <strong>${((WATER - 2.01) * hzPerPpm(s.B0)).toFixed(0)} Hz</strong> below water` }
+            { type: 'readout', html: s => say`1 ppm = <strong>${hzPerPpm(s.B0).toFixed(0)} Hz</strong>. NAA lies <strong>${((WATER - 2.01) * hzPerPpm(s.B0)).toFixed(0)} Hz</strong> below water` }
         ],
         explain: `
             <p><b>ppm</b> = frequency difference ÷ scanner frequency × 10⁶. Water sits at 4.7 ppm. The axis runs from right to left by tradition: less shielded protons are on the left.</p>
@@ -230,7 +230,7 @@ const steps = [
             if (t < 30) return ['<strong>Too short.</strong> The peaks are broad humps that run into each other.', time];
             if (t < 90) return ['<strong>Getting sharper.</strong> Creatine and choline start to separate.', time];
             if (u < 1) return ['<strong>Three clear peaks:</strong> choline, creatine and NAA. Longer recording adds little once the signal has decayed.', time];
-            return ['<strong>The normal pattern at long TE.</strong> NAA is the tallest peak; choline and creatine are lower and close together.', time];
+            return ['<strong>The normal pattern at TE 144 ms.</strong> NAA is the tallest peak; choline and creatine are lower and close together.', time];
         }
     },
     {
@@ -248,7 +248,7 @@ const steps = [
             { type: 'range', key: 'lw', label: 'Linewidth after shimming', min: 2, max: 30, step: 1, fmt: v => `${v} Hz` },
             { type: 'range', key: 'vox', label: 'Voxel side', min: 8, max: 25, step: 1, fmt: v => `${v} mm (${(v ** 3 / 1000).toFixed(1)} mL)` },
             { type: 'range', key: 'nsa', label: 'Averages', min: 8, max: 256, step: 8, fmt: v => `${v}` },
-            { type: 'readout', html: s => `Relative SNR <strong>${relSNR().toFixed(2)}×</strong> · scan time <strong>${mmss(s.nsa * 2)}</strong> (TR 2 s)` }
+            { type: 'readout', html: s => say`Relative SNR <strong>${relSNR().toFixed(2)}×</strong> · scan time <strong>${mmss(s.nsa * 2)}</strong> (TR 2 s)` }
         ],
         explain: `
             <p><b>Water suppression.</b> Narrow-band pulses saturate water just before the measurement (CHESS and similar).</p>
@@ -289,7 +289,7 @@ const steps = [
         explain: `
             <ul>
                 <li><b>Short TE (about 30 ms):</b> also shows myo-inositol, glutamate/glutamine and lipids. High signal, but a crowded baseline.</li>
-                <li><b>Intermediate TE (about 144 ms):</b> lactate is inverted, so it stands out from lipid. Clean baseline.</li>
+                <li><b>Intermediate TE (about 144 ms):</b> with PRESS lactate is inverted, so it stands out from lipid. Clean baseline.</li>
                 <li><b>Long TE (about 288 ms):</b> lactate upright, only long-T2 metabolites remain, lowest signal.</li>
             </ul>
             <p>At 3 T part of the inverted lactate signal can be lost with PRESS because its slices are shifted between the coupled protons, so a small or missing doublet does not exclude lactate.</p>`,
@@ -308,7 +308,8 @@ const steps = [
             const lac = Math.cos(Math.PI * J_LAC * S.te / 1000);
             if (S.te < 70) return '<strong>Short TE.</strong> Everything is visible, but lactate and lipid overlap at 1.3 ppm and cannot be told apart.';
             if (lac < -0.7) return '<strong>Lactate is upside down.</strong> The downward doublet at 1.3 ppm identifies lactate; lipid has mostly decayed.';
-            if (Math.abs(lac) < 0.35) return '<strong>Lactate nearly vanishes</strong> at this TE, although it is present. That is why this TE is not used.';
+            if (Math.abs(lac) < 0.35) return '<strong>Lactate is neither up nor down.</strong> Parts of its doublet point up and parts point down, so its area is close to zero. That is why this TE is not used.';
+            if (lac < 0) return '<strong>Lactate is only partly inverted,</strong> so its doublet is distorted. The inversion is complete at 144 ms.';
             return '<strong>Lactate is upright again.</strong> Only long-T2 metabolites are left and the signal is lower.';
         }
     },
@@ -330,13 +331,13 @@ const steps = [
                 type: 'readout', html: s => {
                     const lv = CASES[s.kase].levels, a = k => amplitude(k, lv) * Math.exp(-s.teRead / PEAKS[k].T2), n = k => amplitude(k, NORMAL) * Math.exp(-s.teRead / PEAKS[k].T2);
                     if ((lv.Cr ?? 1) < 0.1) return 'Creatine is too low to form ratios';
-                    return `NAA/Cr <strong>${(a('NAA') / a('Cr')).toFixed(1)}</strong> (normal ${(n('NAA') / n('Cr')).toFixed(1)}) · Cho/Cr <strong>${(a('Cho') / a('Cr')).toFixed(1)}</strong> (normal ${(n('Cho') / n('Cr')).toFixed(1)})`;
+                    return say`NAA/Cr <strong>${(a('NAA') / a('Cr')).toFixed(1)}</strong> (normal ${(n('NAA') / n('Cr')).toFixed(1)}) · Cho/Cr <strong>${(a('Cho') / a('Cr')).toFixed(1)}</strong> (normal ${(n('Cho') / n('Cr')).toFixed(1)})`;
                 }
             }
         ],
         advanced: [{ type: 'select', key: 'teRead', label: 'TE', options: [[35, '35 ms'], [144, '144 ms'], [288, '288 ms']] }],
         explain: `
-            <ul>${Object.values(PEAKS).filter(p => p.role).map(p => `<li><b>${p.name}</b>, ${p.ppm} ppm: ${p.role}</li>`).join('')}</ul>
+            <ul>${Object.values(PEAKS).filter(p => p.role).map(p => `<li><b>${say(p.name)}</b>, ${p.ppm} ppm: ${say(p.role)}</li>`).join('')}</ul>
             <p><b>Hunter's angle.</b> In normal adult white matter the peaks rise from choline and creatine to NAA. A slope that falls instead is a quick warning sign.</p>
             <p><b>Caution.</b> These are simulated textbook patterns. Real spectra vary with age, region, TE and field strength, and different diseases can look alike. Spectroscopy supports a diagnosis; it does not replace imaging or histology.</p>`,
         views: [{ id: 'spec', title: 'Patient spectrum' }],
@@ -345,11 +346,11 @@ const steps = [
         draw(u, l) {
             const c = CASES[S.kase], te = S.teRead;
             const s = spectrum({ te, levels: c.levels, sigma: 1 }), n = spectrum({ te });
-            const extra = S.kase === 'd' ? [[1.92, 'Acetate'], [2.4, 'Succinate'], [0.9, 'Amino acids'], [1.47, 'Ala', 1]] : [];
-            const series = [{ name: `Patient (${c.label})`, color: C.aqua, width: 2.5, ...s }];
+            const extra = S.kase === 'd' ? [[1.92, 'Acetate'], [2.4, 'Succinate', 1], [0.9, 'Amino acids', 1], [1.47, 'Ala', 1]] : [];
+            const series = [{ name: say`Patient (${say(c.label)})`, color: C.aqua, width: 2.5, ...s }];
             if (S.ref) series.unshift({ name: 'Normal white matter', color: C.muted, width: 1.5, dash: [5, 4], alpha: 0.8, ...n });
             drawSpectrum(l.canvas.spec, series, { vlines: peakLabels(c.levels, te, extra) });
-            return S.answer ? `<strong>${c.dx}.</strong> ${c.why}` : `<strong>${c.label}.</strong> Which peaks are higher or lower than normal? Decide first, then show the diagnosis.`;
+            return S.answer ? `<strong>${say(c.dx)}.</strong> ${say(c.why)}` : say`<strong>${say(c.label)}.</strong> Which peaks are higher or lower than normal? Decide first, then show the diagnosis.`;
         }
     }
 ];

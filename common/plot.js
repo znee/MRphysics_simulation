@@ -9,6 +9,7 @@
  *   vlines: [{ x, label, color?, dash?, row? }], hlines: [{ y, label, color? }],
  *   points: [{ x, y, label, color }], bands: [{ x0, x1, label, color }], rug: [x...]
  * })
+ * Names and labels are translated here (see i18n.js).
  */
 const Plot = (() => {
     // Categorical colours, checked for colour-vision deficiency on the dark panel
@@ -60,7 +61,7 @@ const Plot = (() => {
         if (items.length > 1) {
             let used = 0;
             items.forEach(s => {
-                const width = ctx.measureText(s.name).width + 34;
+                const width = ctx.measureText(say(s.name)).width + 34;
                 if (used + width > w - 50 && rows[rows.length - 1].length) { rows.push([]); used = 0; }
                 rows[rows.length - 1].push({ s, width });
                 used += width;
@@ -70,7 +71,7 @@ const Plot = (() => {
         const topLabels = (spec.vlines || []).some(v => v.label) || (spec.bands || []).some(b => b.label);
         const rowsUp = Math.max(0, ...(spec.vlines || []).map(v => v.row || 0));   // staggered labels
         const m = {
-            l: spec.y.hideTicks ? 22 : 46, r: spec.rightPad || 14,
+            l: spec.y.hideTicks ? 22 : 50, r: spec.rightPad || 14,
             t: 6 + legendH + (topLabels ? fs + 8 : 4) + rowsUp * (fs + 3), b: spec.x.label ? 38 : 22
         };
         const pw = w - m.l - m.r, ph = h - m.t - m.b;
@@ -90,7 +91,7 @@ const Plot = (() => {
                 ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 18, ly); ctx.stroke();
                 ctx.setLineDash([]); ctx.globalAlpha = 1;
                 ctx.fillStyle = C.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-                ctx.fillText(s.name, lx + 23, ly);
+                ctx.fillText(say(s.name), lx + 23, ly);
                 lx += width;
             });
             ly += fs + 7;
@@ -124,11 +125,11 @@ const Plot = (() => {
             const text = xFmt(v), half = ctx.measureText(text).width / 2;
             ctx.fillText(text, Math.min(x, w - half - 2), m.t + ph + 7);
         });
-        if (spec.x.label) ctx.fillText(spec.x.label, m.l + pw / 2, h - fs - 2);
+        if (spec.x.label) ctx.fillText(say(spec.x.label), m.l + pw / 2, h - fs - 2);
         if (spec.y.label) {
             ctx.save();
             ctx.translate(9, m.t + ph / 2); ctx.rotate(-Math.PI / 2);
-            ctx.textBaseline = 'middle'; ctx.fillText(spec.y.label, 0, 0);
+            ctx.textBaseline = 'middle'; ctx.fillText(say(spec.y.label), 0, 0);
             ctx.restore();
         }
 
@@ -145,7 +146,7 @@ const Plot = (() => {
             if (l.label) {
                 const below = Y(l.y) - m.t < fs + 6;
                 ctx.fillStyle = C.ink; ctx.textAlign = 'right'; ctx.textBaseline = below ? 'top' : 'bottom';
-                ctx.fillText(l.label, m.l + pw - 4, Y(l.y) + (below ? 5 : -4));
+                ctx.fillText(say(l.label), m.l + pw - 4, Y(l.y) + (below ? 5 : -4));
             }
         });
         spec.series.forEach(s => drawSeries(ctx, s, X, Y));
@@ -155,24 +156,31 @@ const Plot = (() => {
             if (l.x < x0 || l.x > x1) return;
             ctx.strokeStyle = l.color || C.muted; ctx.lineWidth = 1.5; ctx.setLineDash(l.dash || []);
             const up = (l.row || 0) * (fs + 3);
-            ctx.beginPath(); ctx.moveTo(X(l.x), m.t - 2 - up); ctx.lineTo(X(l.x), m.t + ph); ctx.stroke(); ctx.setLineDash([]);
+            ctx.beginPath(); ctx.moveTo(X(l.x), m.t - up); ctx.lineTo(X(l.x), m.t + ph); ctx.stroke(); ctx.setLineDash([]);
             if (l.label) label(ctx, l.label, X(l.x), m.t - 9 - up, w, m);
         });
-        (spec.points || []).forEach(p => {
+        (spec.points || []).forEach((p, i, all) => {
             if (p.x < x0 || p.x > x1) return;
+            // Two points close together: the label of the lower one goes below it, or the upper one moves up
+            const gap = q => Y(p.y) - Y(q.y), near = all.filter(q => q !== p && Math.abs(X(q.x) - X(p.x)) < 40 && Math.abs(gap(q)) < fs + 12);
+            const below = y => y + 11 + fs / 2 < m.t + ph;
+            const upper = near.find(q => gap(q) > 0 || (gap(q) === 0 && all.indexOf(q) < i)), lower = near.find(q => q !== upper);
+            const dy = p.dy ?? (upper && below(Y(p.y)) ? 11 : lower && !below(Y(lower.y)) ? Y(lower.y) - Y(p.y) - 12 - fs : -9);
             ctx.fillStyle = p.color || C.ink; ctx.strokeStyle = C.surface; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
             if (p.label) {
+                const text = say(p.label);
                 ctx.fillStyle = C.ink; ctx.textBaseline = 'middle';
-                const right = X(p.x) + 10 + ctx.measureText(p.label).width < m.l + pw;
+                const right = X(p.x) + 10 + ctx.measureText(text).width < m.l + pw;
                 ctx.textAlign = right ? 'left' : 'right';
-                ctx.fillText(p.label, X(p.x) + (right ? 9 : -9), Y(p.y) + (p.dy ?? -9));
+                ctx.fillText(text, X(p.x) + (right ? 9 : -9), Y(p.y) + dy);
             }
         });
         drawHover(canvas, ctx, spec, w, h, fs, xFmt, yFmt);
     }
 
     function label(ctx, text, x, y, w, m) {
+        text = say(text);
         const half = ctx.measureText(text).width / 2;
         ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(text, Math.max(m.l + half, Math.min(w - half - 4, x)), y);
@@ -233,10 +241,10 @@ const Plot = (() => {
             const first = s.xs[0], last = s.xs[s.xs.length - 1];
             const slack = (map.x1 - map.x0) * 0.02;
             if (xv < Math.min(first, last) - slack || xv > Math.max(first, last) + slack) return;
-            lines.push({ color: s.color, text: `${s.name}: ${yFmt(+s.ys[nearest(s.xs, xv)].toPrecision(3))}` });
+            lines.push({ color: s.color, text: `${say(s.name)}: ${yFmt(+s.ys[nearest(s.xs, xv)].toPrecision(3))}` });
         });
         if (!lines.length) return;
-        const head = `${spec.x.short || spec.x.label || 'x'}: ${xFmt(+xv.toPrecision(4))}`;
+        const head = `${say(spec.x.short || spec.x.label || 'x')}: ${xFmt(+xv.toPrecision(4))}`;
         const px = canvas._hoverX;
         ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(px, map.m.t); ctx.lineTo(px, map.m.t + map.ph); ctx.stroke();

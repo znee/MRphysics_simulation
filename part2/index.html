@@ -13,6 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.4"></script>
+    <script src="../common/i18n.js"></script>
 </head>
 
 <body>
@@ -141,11 +142,11 @@
                     <div class="parameter-dependency-grid">
                         <div class="chart-container" id="container-tr">
                             <h3>Signal vs TR</h3>
-                            <canvas id="chartTR"></canvas>
+                            <div class="chart-box"><canvas id="chartTR"></canvas></div>
                         </div>
                         <div class="chart-container" id="container-te">
                             <h3>Signal vs TE</h3>
-                            <canvas id="chartTE"></canvas>
+                            <div class="chart-box"><canvas id="chartTE"></canvas></div>
                         </div>
                         <div class="chart-container" id="container-ti">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -154,11 +155,11 @@
                                     <input type="checkbox" id="signedSignalToggle"> Show Signed
                                 </label>
                             </div>
-                            <canvas id="chartTI"></canvas>
+                            <div class="chart-box"><canvas id="chartTI"></canvas></div>
                         </div>
                         <div class="chart-container" id="container-fa">
                             <h3>Signal vs Flip Angle</h3>
-                            <canvas id="chartFA"></canvas>
+                            <div class="chart-box"><canvas id="chartFA"></canvas></div>
                         </div>
                     </div>
                 </div>
@@ -232,7 +233,7 @@
                     <ul>
                         <li><strong>X-axis:</strong> The parameter being varied (TR, TE, TI, or FA)</li>
                         <li><strong>Y-axis:</strong> Resulting signal intensity</li>
-                        <li><strong>Dashed line:</strong> Your current parameter value</li>
+                        <li><strong>Red dashed line:</strong> Your current parameter value</li>
                         <li><strong>Colored curves:</strong> Different tissue types</li>
                     </ul>
                     <p>Maximize tissue contrast by finding where curves are most separated.</p>
@@ -252,6 +253,8 @@
             </div>
         </div>
     </div>
+    <script src="../common/ko.js"></script>
+    <script src="ko.js"></script>
     <script src="../common/brain_seg_data.js"></script>
     <script src="../common/course.js"></script>
     <script src="script.js"></script>

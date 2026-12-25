@@ -195,6 +195,7 @@ class SpatialEncodingSimulator {
     init() {
         this.setupCanvases();
         this.setupEventListeners();
+        this.updateReconNoiseLabel();
         this.switchModule(this.currentModule);
     }
 
@@ -450,7 +451,7 @@ class SpatialEncodingSimulator {
                 const gx = this.freq.bwKHz * 1000 / (GAMMA_BAR_HZ_PER_MT_M_MM * this.freq.fovLock);
                 this.freq.gx = Math.max(0.5, Math.min(20, gx));
                 document.getElementById('freq-gx').value = this.freq.gx;
-                document.getElementById('freq-gx-val').textContent = `${this.freq.gx.toFixed(2)} mT/m (auto)`;
+                document.getElementById('freq-gx-val').textContent = say`${this.freq.gx.toFixed(2)} mT/m (auto)`;
             }
             this.render();
         });
@@ -534,16 +535,16 @@ class SpatialEncodingSimulator {
         const legendBadge = document.getElementById('legend-badge');
 
         const titles = {
-            A: { spin: '2D Spin Array', legend: 'Cartesian' },
+            A: { spin: say('2D Spin Array'), legend: say('Cartesian') },
             C: this.recon.stage === 'acquire'
-                ? { spin: 'Voxel Signals → Σ (Coil)', spinBadge: 'Stage 1: Acquire', legend: 'Readout',
-                    kspace: 'Summed Readout → K-Space', kspaceBadge: 'One sample per Σ', object: 'Phasor Sum = S(kx, ky)' }
-                : { spin: 'Reconstructed Image', spinBadge: 'Stage 2: Decompose', legend: 'Done',
-                    kspace: 'K-Space → Spatial-Frequency Patterns', kspaceBadge: 'Inverse FT', object: 'Component Weight' },
-            D: { spin: 'Object & Spin Phase', spinBadge: 'f(x) = γ̄·Gx·x', legend: 'Readout',
-                 kspace: 'Signal → FFT → Profile', kspaceBadge: '1D Imaging', object: 'Phasor Sum' },
-            E: { spin: 'Resonance vs Position', spinBadge: 'f(z) = γ̄·Gz·z', legend: 'Slice Select',
-                 kspace: 'RF Pulse ↔ Slice Profile', kspaceBadge: 'Fourier Pair', object: 'Slice Geometry' }
+                ? { spin: say('Voxel Signals → Σ (Coil)'), spinBadge: say('Stage 1: Acquire'), legend: say('Readout'),
+                    kspace: say('Summed Readout → K-Space'), kspaceBadge: say('One sample per Σ'), object: say('Phasor Sum = S(kx, ky)') }
+                : { spin: say('Reconstructed Image'), spinBadge: say('Stage 2: Decompose'), legend: say('Done'),
+                    kspace: say('K-Space → Spatial-Frequency Patterns'), kspaceBadge: say('Inverse FT'), object: say('Component Weight') },
+            D: { spin: say('Object & Spin Phase'), spinBadge: 'f(x) = γ̄·Gx·x', legend: say('Readout'),
+                 kspace: say('Signal → FFT → Profile'), kspaceBadge: say('1D Imaging'), object: say('Phasor Sum') },
+            E: { spin: say('Resonance vs Position'), spinBadge: 'f(z) = γ̄·Gz·z', legend: say('Slice Select'),
+                 kspace: say('RF Pulse ↔ Slice Profile'), kspaceBadge: say('Fourier Pair'), object: say('Slice Geometry') }
         }[this.currentModule];
         if (spinTitle) spinTitle.textContent = titles.spin;
         if (legendBadge) legendBadge.textContent = titles.legend;
@@ -556,10 +557,10 @@ class SpatialEncodingSimulator {
             return;
         }
 
-        if (kspaceTitle) kspaceTitle.textContent = 'Phase Pattern (1D View)';
-        if (kspaceBadge) kspaceBadge.textContent = 'Gradient Effect';
-        if (objectTitle) objectTitle.textContent = 'Vector Sum';
-        if (spinBadge) spinBadge.textContent = 'Phase Spheres';
+        if (kspaceTitle) kspaceTitle.textContent = say('Phase Pattern (1D View)');
+        if (kspaceBadge) kspaceBadge.textContent = say('Gradient Effect');
+        if (objectTitle) objectTitle.textContent = say('Vector Sum');
+        if (spinBadge) spinBadge.textContent = say('Phase Spheres');
     }
 
     updateExplanation() {
@@ -568,20 +569,16 @@ class SpatialEncodingSimulator {
 
         if (!this.gxEnabled && !this.gyEnabled) {
             explanation.innerHTML =
-                '<strong>No gradient:</strong> All spheres show the same phase (full moon = phase 0). ' +
-                'Toggle gradients to see position-dependent phase encoding.';
+                say('<strong>No gradient:</strong> All spheres show the same phase (full moon = phase 0). Toggle gradients to see position-dependent phase encoding.');
         } else if (this.gxEnabled && !this.gyEnabled) {
             explanation.innerHTML =
-                '<strong>Gx (Frequency) active:</strong> Phase varies with x-position. ' +
-                'Toggle "Animate Readout" to see phases evolve as kx sweeps during signal acquisition.';
+                say('<strong>Gx (Frequency) active:</strong> Phase varies with x-position. Toggle "Animate Readout" to see phases evolve as kx sweeps during signal acquisition.');
         } else if (!this.gxEnabled && this.gyEnabled) {
             explanation.innerHTML =
-                '<strong>Gy (Phase) active:</strong> Each row gets a fixed phase offset (applied before readout). ' +
-                'This creates horizontal stripe patterns - different ky lines in k-space.';
+                say('<strong>Gy (Phase) active:</strong> Each row gets a fixed phase offset (applied before readout). This creates horizontal stripe patterns - different ky lines in k-space.');
         } else {
             explanation.innerHTML =
-                '<strong>Both gradients:</strong> Gy sets the ky line (phase encode step), ' +
-                'Gx creates x-dependent phase during readout. Together they fill 2D k-space.';
+                say('<strong>Both gradients:</strong> Gy sets the ky line (phase encode step), Gx creates x-dependent phase during readout. Together they fill 2D k-space.');
         }
     }
 
@@ -906,13 +903,13 @@ class SpatialEncodingSimulator {
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f59e0b';
 
-        let status = 'No gradient active';
+        let status = say('No gradient active');
         if (this.gxEnabled && this.gyEnabled) {
             status = `Gx=${this.gxStrength}, Gy=${this.gyStrength}`;
         } else if (this.gxEnabled) {
-            status = `Gx=${this.gxStrength} (Frequency Encoding)`;
+            status = say`Gx=${this.gxStrength} (Frequency Encoding)`;
         } else if (this.gyEnabled) {
-            status = `Gy=${this.gyStrength} (Phase Encoding)`;
+            status = say`Gy=${this.gyStrength} (Phase Encoding)`;
         }
         ctx.fillText(status, 10, 18);
 
@@ -922,13 +919,13 @@ class SpatialEncodingSimulator {
         ctx.fillStyle = '#94a3b8';
 
         // X-axis label
-        ctx.fillText('X (Frequency Direction)', offsetX + gridWidth / 2, h - 10);
+        ctx.fillText(say('X (Frequency Direction)'), offsetX + gridWidth / 2, h - 10);
 
         // Y-axis label (rotated)
         ctx.save();
         ctx.translate(15, offsetY + gridWidth / 2);
         ctx.rotate(-Math.PI / 2);
-        ctx.fillText('Y (Phase Direction)', 0, 0);
+        ctx.fillText(say('Y (Phase Direction)'), 0, 0);
         ctx.restore();
 
         // Position markers at corners
@@ -960,7 +957,7 @@ class SpatialEncodingSimulator {
             ctx.fillStyle = '#22d3ee';
             ctx.font = 'bold 9px Inter';
             ctx.textAlign = 'right';
-            ctx.fillText(`▶ ANIMATING (${(this.animationTime * 100).toFixed(0)}%)`, w - 5, 12);
+            ctx.fillText(say`▶ ANIMATING (${(this.animationTime * 100).toFixed(0)}%)`, w - 5, 12);
         }
 
         // Margins and layout
@@ -1172,7 +1169,7 @@ class SpatialEncodingSimulator {
         ctx.font = '8px Inter';
         ctx.fillStyle = '#64748b';
         ctx.textAlign = 'center';
-        ctx.fillText('time', margin.left + plotW - 15, h - 3);
+        ctx.fillText(say('time'), margin.left + plotW - 15, h - 3);
 
         // TE marker (at center of readout = echo position)
         const teX = readoutStart + readoutWidth / 2;
@@ -1186,7 +1183,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 8px Inter';
         ctx.fillStyle = '#94a3b8';
         ctx.textAlign = 'left';
-        ctx.fillText('Gradient Encoding', margin.left, margin.top - 8);
+        ctx.fillText(say('Gradient Encoding'), margin.left, margin.top - 8);
     }
 
     // Helper: Draw RF pulse (sinc-like)
@@ -1269,15 +1266,15 @@ class SpatialEncodingSimulator {
         ctx.fillStyle = '#f59e0b';
         ctx.textAlign = 'left';
 
-        let title = '1D Phase Pattern (middle row)';
+        let title = say('1D Phase Pattern (middle row)');
         if (!this.gxEnabled && !this.gyEnabled) {
-            title = 'No gradient - all spins aligned';
+            title = say('No gradient - all spins aligned');
         } else if (this.gxEnabled && !this.gyEnabled) {
-            title = 'Gx creates x-dependent phase';
+            title = say('Gx creates x-dependent phase');
         } else if (!this.gxEnabled && this.gyEnabled) {
-            title = 'Gy creates y-dependent phase (rows)';
+            title = say('Gy creates y-dependent phase (rows)');
         } else {
-            title = 'Gx + Gy: 2D phase encoding';
+            title = say('Gx + Gy: 2D phase encoding');
         }
         ctx.fillText(title, margin.left, 25);
 
@@ -1299,8 +1296,8 @@ class SpatialEncodingSimulator {
         ctx.font = '9px Inter';
         ctx.fillStyle = '#64748b';
         ctx.textAlign = 'center';
-        ctx.fillText('-x', margin.left + sphereSpacing * 0.5, sphereY + sphereRadius + 15);
-        ctx.fillText('+x', margin.left + sphereSpacing * (n - 0.5), sphereY + sphereRadius + 15);
+        ctx.fillText('-x', margin.left - 8, sphereY + 3);
+        ctx.fillText('+x', margin.left + plotW + 9, sphereY + 3);
 
         // Draw signal graph below (sum of all spins vs k-space position)
         const graphY = margin.top + plotH * 0.6;
@@ -1375,7 +1372,7 @@ class SpatialEncodingSimulator {
             ctx.font = '7px Inter';
             ctx.fillStyle = '#f59e0b';
             ctx.textAlign = 'right';
-            ctx.fillText('(scaled ×' + (realScale/imagScale).toFixed(0) + ')', margin.left + plotW, graphY + graphH/2 - 2);
+            ctx.fillText(say`(scaled ×${(realScale / imagScale).toFixed(0)})`, margin.left + plotW, graphY + graphH/2 - 2);
         }
 
         // Draw animated kx position marker ONLY during animation
@@ -1410,7 +1407,7 @@ class SpatialEncodingSimulator {
             ctx.font = 'bold 9px Inter';
             ctx.fillStyle = '#22d3ee';
             ctx.textAlign = 'center';
-            ctx.fillText(`kx=${currentKx.toFixed(1)} (readout)`, markerX, graphY - graphH / 2 - 5);
+            ctx.fillText(say`kx=${currentKx.toFixed(1)} (readout)`, markerX, graphY - graphH / 2 - 5);
         }
 
         // When NOT animating but Gx is on, show informative text
@@ -1418,28 +1415,28 @@ class SpatialEncodingSimulator {
             ctx.font = '9px Inter';
             ctx.fillStyle = '#64748b';
             ctx.textAlign = 'center';
-            ctx.fillText('Toggle "Animate Readout" to sweep kx →', margin.left + plotW / 2, graphY - graphH / 2 - 5);
+            ctx.fillText(say('Toggle "Animate Readout" to sweep kx →'), margin.left + plotW / 2, graphY - graphH / 2 - 5);
         }
 
         // Legend
         ctx.font = '9px Inter';
         ctx.textAlign = 'left';
         ctx.fillStyle = '#10b981';
-        ctx.fillText('● Real', margin.left + plotW - 75, graphY - graphH / 2 + 12);
+        ctx.fillText(say('● Real'), margin.left + plotW - 75, graphY - graphH / 2 + 12);
         ctx.fillStyle = '#f59e0b';
-        ctx.fillText('● Imag', margin.left + plotW - 35, graphY - graphH / 2 + 12);
+        ctx.fillText(say('● Imag'), margin.left + plotW - 35, graphY - graphH / 2 + 12);
 
         // Readout label (prominent)
         ctx.font = 'bold 10px Inter';
         ctx.fillStyle = '#a855f7';
         ctx.textAlign = 'left';
-        ctx.fillText('← READOUT SIGNAL →', margin.left, graphY - graphH / 2 - 8);
+        ctx.fillText(say('← READOUT SIGNAL →'), margin.left, graphY + graphH / 2 + 26);
 
         // Axis labels
         ctx.fillStyle = '#94a3b8';
         ctx.font = '10px Inter';
         ctx.textAlign = 'center';
-        ctx.fillText('kx (time during readout)', margin.left + plotW / 2, h - 10);
+        ctx.fillText(say('kx (time during readout)'), margin.left + plotW / 2, h - 10);
 
         // K-space extremes of the axis (the sweep reaches them at Gx = 10)
         ctx.font = '8px Inter';
@@ -1449,14 +1446,14 @@ class SpatialEncodingSimulator {
         ctx.textAlign = 'right';
         ctx.fillText(`kx = +${kxMax}`, margin.left + plotW, graphY + graphH / 2 + 12);
         ctx.textAlign = 'center';
-        ctx.fillText('0 (echo, t = TE)', margin.left + plotW / 2, graphY + graphH / 2 + 12);
+        ctx.fillText(say('0 (echo, t = TE)'), margin.left + plotW / 2, graphY + graphH / 2 + 12);
 
         // Show ky value if Gy is active
         if (this.gyEnabled) {
             ctx.font = '9px Inter';
             ctx.fillStyle = '#ef4444';
             ctx.textAlign = 'right';
-            ctx.fillText(`ky = ${kyValue.toFixed(1)} (phase encode)`, margin.left + plotW, 25);
+            ctx.fillText(say`ky = ${kyValue.toFixed(1)} (phase encode)`, margin.left + plotW, 25);
         }
     }
 
@@ -1508,7 +1505,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 10px Inter';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#f59e0b';
-        ctx.fillText('Why Signal Changes', w / 2, 14);
+        ctx.fillText(say('Why Signal Changes'), w / 2, 14);
 
         // Draw spin arrows showing phase spread
         const arrowCx = w / 2;
@@ -1523,19 +1520,21 @@ class SpatialEncodingSimulator {
         ctx.arc(arrowCx, arrowCy, arrowRadius * 0.85, 0, 2 * Math.PI);
         ctx.stroke();
 
-        // One arrow per voxel of the middle row (sampling fewer voxels would alias at high k:
-        // arrows would look aligned while their true sum cancels)
-        const midRow = Math.floor(n / 2);
-        for (let ix = 0; ix < n; ix++) {
-            if (density[midRow][ix] < 0.01) continue;
-            const phase = this.kPhase(currentKx, kyValue, ix, midRow, n);
+        // One arrow per voxel of the middle row, or of the middle column when the phase changes mostly
+        // along y (sampling fewer voxels would alias at high k: arrows would look aligned while their
+        // true sum cancels)
+        const mid = Math.floor(n / 2), alongY = Math.abs(kyValue) > Math.abs(currentKx);
+        for (let i = 0; i < n; i++) {
+            const ix = alongY ? mid : i, iy = alongY ? i : mid;
+            if (density[iy][ix] < 0.01) continue;
+            const phase = this.kPhase(currentKx, kyValue, ix, iy, n);
 
             // Screen y points down: spin phasor e^(-iφ) drawn with Im up → dy = +sin(φ)
             const dx = Math.cos(phase) * arrowLength * 0.4;
             const dy = Math.sin(phase) * arrowLength * 0.4;
 
-            // Arrow color based on position (left=cyan, right=orange)
-            const t = ix / (n - 1);
+            // Arrow color based on position (from cyan to orange)
+            const t = i / (n - 1);
             const r = Math.floor(80 + t * 175);
             const g = Math.floor(200 - t * 50);
             const b = Math.floor(220 - t * 150);
@@ -1612,7 +1611,7 @@ class SpatialEncodingSimulator {
         ctx.font = '9px Inter';
         ctx.fillStyle = '#94a3b8';
         ctx.textAlign = 'center';
-        ctx.fillText('Signal Strength', w / 2, h - 5);
+        ctx.fillText(say('Signal Strength'), w / 2, h - 5);
 
         // Explanation text
         ctx.font = '8px Inter';
@@ -1620,12 +1619,12 @@ class SpatialEncodingSimulator {
         ctx.textAlign = 'center';
         if (signalPercent > 70) {
             ctx.fillStyle = '#10b981';
-            ctx.fillText('Arrows aligned → Strong signal', w / 2, barY - 5);
+            ctx.fillText(say('Arrows aligned → Strong signal'), w / 2, barY - 5);
         } else if (signalPercent < 30) {
             ctx.fillStyle = '#ef4444';
-            ctx.fillText('Arrows spread → Weak signal (cancel)', w / 2, barY - 5);
+            ctx.fillText(say('Arrows spread → Weak signal (cancel)'), w / 2, barY - 5);
         } else {
-            ctx.fillText('Partial alignment → Medium signal', w / 2, barY - 5);
+            ctx.fillText(say('Partial alignment → Medium signal'), w / 2, barY - 5);
         }
 
         // Show kx value during animation
@@ -1701,7 +1700,7 @@ class SpatialEncodingSimulator {
         ctx.font = '8px Inter';
         ctx.fillStyle = '#64748b';
         ctx.textAlign = 'center';
-        ctx.fillText('time', margin.left + plotW - 15, h - 3);
+        ctx.fillText(say('time'), margin.left + plotW - 15, h - 3);
 
         ctx.font = 'bold 8px Inter';
         ctx.fillStyle = '#94a3b8';
@@ -1824,8 +1823,8 @@ class SpatialEncodingSimulator {
         if (!label) return;
         const r = this.recon;
         label.innerHTML = r.noiseSigma === 0
-            ? 'σ = 0 → noiseless (black background)'
-            : `σ = ${r.noiseSigma.toFixed(2)}${r.nex > 1 ? ` / √${r.nex}` : ''} → expected image SNR ≈ ${this.getReconExpectedSNR().toFixed(0)} (ρ = 1)`;
+            ? say('σ = 0 → noiseless (black background)')
+            : say`σ = ${r.noiseSigma.toFixed(2)}${r.nex > 1 ? ` / √${r.nex}` : ''} → expected image SNR ≈ ${this.getReconExpectedSNR().toFixed(0)} (ρ = 1)`;
     }
 
     // One coil sample: S(kx, ky) = Σ ρ·e^(-iφ) (same convention as signalAt)
@@ -1966,7 +1965,7 @@ class SpatialEncodingSimulator {
         r.lastTime = performance.now();
         r.accumulator = 0;
         const btn = document.getElementById('recon-play');
-        if (btn) btn.innerHTML = '&#10074;&#10074; Pause';
+        if (btn) btn.innerHTML = `&#10074;&#10074; ${say('Pause')}`;
         const loop = (now) => {
             if (!r.playing) return;
             const dt = Math.min(0.1, (now - r.lastTime) / 1000);
@@ -2002,7 +2001,7 @@ class SpatialEncodingSimulator {
             r.animationId = null;
         }
         const btn = document.getElementById('recon-play');
-        if (btn) btn.innerHTML = r.stage === 'done' ? '&#8635; Replay' : '&#9654; Play';
+        if (btn) btn.innerHTML = r.stage === 'done' ? `&#8635; ${say('Replay')}` : `&#9654; ${say('Play')}`;
     }
 
     updateReconStageText() {
@@ -2010,25 +2009,24 @@ class SpatialEncodingSimulator {
         if (!el) return;
         const r = this.recon;
         const n = r.n;
-        const ff = this.isReconFastForward() && r.playing ? ' <em>&#9193; fast-forward</em>' : '';
+        const ff = this.isReconFastForward() && r.playing ? ` <em>&#9193; ${say('fast-forward')}</em>` : '';
         const { kx, ky } = this.getReconCursorK();
         if (r.stage === 'acquire') {
             if (r.sample < 0 && r.line === 0) {
-                el.innerHTML = `Ready: press Play to acquire line k<sub>y</sub> = ${-n / 2}`;
+                el.innerHTML = say`Ready: press Play to acquire line k<sub>y</sub> = ${-n / 2}`;
             } else if (this.isAcquisitionComplete()) {
-                el.innerHTML = `K-space full: ${n * n} samples from ${n} readouts. Next: decompose`;
+                el.innerHTML = say`K-space full: ${n * n} samples from ${n} readouts. Next: decompose`;
             } else {
-                el.innerHTML = `Acquiring line k<sub>y</sub> = ${ky} (${r.line + 1}/${n})<br>` +
-                    `sample k<sub>x</sub> = ${kx} (${r.sample + 1}/${n})${ff}`;
+                el.innerHTML = say`Acquiring line k<sub>y</sub> = ${ky} (${r.line + 1}/${n})<br>sample k<sub>x</sub> = ${kx} (${r.sample + 1}/${n})${ff}`;
             }
         } else if (r.stage === 'decompose') {
             const c = r.order[Math.max(0, r.compIndex - 1)];
-            const mode = r.orderMode === 'centre' ? 'centre-out' : 'scan order';
+            const mode = r.orderMode === 'centre' ? say('centre-out') : say('scan order');
             el.innerHTML = r.compIndex === 0
-                ? `Decomposing (${mode}): inverse FT, 0 / ${n * n} components`
-                : `Decomposing (${mode}): ${r.compIndex} / ${n * n} components<br>adding k = (${c.kx}, ${c.ky})${ff}`;
+                ? say`Decomposing (${mode}): inverse FT, 0 / ${n * n} components`
+                : say`Decomposing (${mode}): ${r.compIndex} / ${n * n} components<br>adding k = (${c.kx}, ${c.ky})${ff}`;
         } else {
-            el.innerHTML = `Done: image rebuilt from all ${n * n} k-space components &#10003;`;
+            el.innerHTML = say`&#10003; Done: image rebuilt from all ${n * n} k-space components`;
         }
     }
 
@@ -2063,15 +2061,15 @@ class SpatialEncodingSimulator {
         const cap2 = document.getElementById('recon-row2-caption');
         if (cap1) {
             cap1.textContent = acquiring
-                ? 'every voxel\'s signal is summed by the coil; each sum is one k-space sample'
-                : 'scan finished ✓ (frozen: full k-space, last readout line, last phasor sum)';
+                ? say('every voxel\'s signal is summed by the coil; each sum is one k-space sample')
+                : say('scan finished ✓ (frozen: full k-space, last readout line, last phasor sum)');
         }
         if (cap2) {
             cap2.textContent = acquiring
-                ? 'starts when k-space is full'
+                ? say('starts when k-space is full')
                 : r.orderMode === 'centre'
-                    ? 'the k-space filled above is decomposed here, centre first (ring above = component being added)'
-                    : 'the k-space filled above is decomposed here, line by line in scan order (ring above = component being added)';
+                    ? say('the k-space filled above is decomposed here, centre first (ring above = component being added)')
+                    : say('the k-space filled above is decomposed here, line by line in scan order (ring above = component being added)');
         }
     }
 
@@ -2082,10 +2080,10 @@ class SpatialEncodingSimulator {
         const n = r.n;
         const acquired = r.line * n + (r.sample + 1);
         const lines = {
-            decompose: ['Reconstruction starts when k-space is full', 'each k-space sample will become', 'one stripe pattern (spatial frequency)'],
-            image: ['The image is rebuilt here', 'by adding the stripe patterns',
-                    r.orderMode === 'centre' ? 'centre of k-space first' : 'line by line, in scan order'],
-            weight: ['Each pattern\'s weight', '= one k-space value', '(magnitude + phase)']
+            decompose: [say('Reconstruction starts when k-space is full'), say('each k-space sample will become'), say('one stripe pattern (spatial frequency)')],
+            image: [say('The image is rebuilt here'), say('by adding the stripe patterns'),
+                    r.orderMode === 'centre' ? say('centre of k-space first') : say('line by line, in scan order')],
+            weight: [say('Each pattern\'s weight'), say('= one k-space value'), say('(magnitude + phase)')]
         }[kind];
         ctx.textAlign = 'center';
         ctx.font = 'bold 11px Inter';
@@ -2105,7 +2103,7 @@ class SpatialEncodingSimulator {
         ctx.fillRect(barX, barY, barW * acquired / (n * n), 6);
         ctx.font = '9px Inter';
         ctx.fillStyle = '#64748b';
-        ctx.fillText(`k-space: ${acquired} / ${n * n} samples acquired`, w / 2, barY + 20);
+        ctx.fillText(say`k-space: ${acquired} / ${n * n} samples acquired`, w / 2, barY + 20);
 
         // The target the reconstruction should reach (faint)
         if (kind === 'image') {
@@ -2122,7 +2120,7 @@ class SpatialEncodingSimulator {
                 }
                 ctx.font = '8px Inter';
                 ctx.fillStyle = '#475569';
-                ctx.fillText('target (true object)', w / 2, ty - 4);
+                ctx.fillText(say('target (true object)'), w / 2, ty - 4);
             }
         }
     }
@@ -2196,7 +2194,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 11px Inter';
         ctx.fillStyle = '#f59e0b';
         ctx.textAlign = 'left';
-        ctx.fillText(w < 640 ? `Each voxel's signal (ky = ${ky})` : `Each voxel's own signal during this readout (Re part), line ky = ${ky}`, 14, 18);
+        ctx.fillText(w < 640 ? say`Each voxel's signal (ky = ${ky})` : say`Each voxel's own signal during this readout (Re part), line ky = ${ky}`, 14, 18);
 
         const gridTop = 30;
         const gridSize = Math.min(h - gridTop - 26, w * 0.6);
@@ -2279,23 +2277,23 @@ class SpatialEncodingSimulator {
             ctx.font = 'bold 9px Inter';
             ctx.fillStyle = '#f472b6';
             ctx.textAlign = 'center';
-            ctx.fillText('+ receiver noise', nodeX, nodeY - 80);
+            ctx.fillText(say('+ receiver noise'), nodeX, nodeY - 80);
             ctx.font = '8px Inter';
-            ctx.fillText(w < 640 ? '(body + coil)' : '(body + electronics, every sample)', nodeX, nodeY - 70);
+            ctx.fillText(w < 640 ? say('(body + coil)') : say('(body + electronics, every sample)'), nodeX, nodeY - 70);
         }
         ctx.font = '9px Inter';
         ctx.fillStyle = '#94a3b8';
         if (w < 640) {
             ctx.textAlign = 'center';
-            ctx.fillText('coil = sum only', nodeX, nodeY + 86);
+            ctx.fillText(say('coil = sum only'), nodeX, nodeY + 86);
         } else {
             ctx.textAlign = 'left';
             // Backing box so the converging voxel lines don't run through the text
             ctx.fillStyle = 'rgba(10, 10, 10, 0.9)';
             ctx.fillRect(nodeX + 23, nodeY - 32, 62, 25);
             ctx.fillStyle = '#94a3b8';
-            ctx.fillText('coil records', nodeX + 26, nodeY - 22);
-            ctx.fillText('only the sum', nodeX + 26, nodeY - 11);
+            ctx.fillText(say('coil records'), nodeX + 26, nodeY - 22);
+            ctx.fillText(say('only the sum'), nodeX + 26, nodeY - 11);
         }
         ctx.textAlign = 'center';
 
@@ -2311,16 +2309,16 @@ class SpatialEncodingSimulator {
             ctx.fillStyle = '#e2e8f0';
             ctx.fillText(`${S.re.toFixed(2)} ${S.im < 0 ? '−' : '+'} ${Math.abs(S.im).toFixed(2)}i`, nodeX, nodeY + 57);
             ctx.fillStyle = '#94a3b8';
-            ctx.fillText(noiseSD > 0 && w >= 640 ? '→ one measured k-space sample' : '→ one k-space sample', nodeX, nodeY + 72);
+            ctx.fillText(noiseSD > 0 && w >= 640 ? say('→ one measured k-space sample') : say('→ one k-space sample'), nodeX, nodeY + 72);
         } else {
-            ctx.fillText('press Play', nodeX, nodeY + 44);
+            ctx.fillText(say('press Play'), nodeX, nodeY + 44);
         }
 
         ctx.font = '9px Inter';
         ctx.fillStyle = '#64748b';
         ctx.textAlign = 'left';
-        ctx.fillText(w < 640 ? 'traces: clean voxel signals (noise is added at Σ)'
-                             : '−x … +x: frequency ∝ x · starting phase ∝ ky·y · amplitude ∝ ρ · traces are noise-free (noise is added at Σ)',
+        ctx.fillText(w < 640 ? say('traces: clean voxel signals (noise is added at Σ)')
+                             : say('−x … +x: frequency ∝ x · starting phase ∝ ky·y · amplitude ∝ ρ · traces are noise-free (noise is added at Σ)'),
                      gridLeft, h - 8);
     }
 
@@ -2330,7 +2328,7 @@ class SpatialEncodingSimulator {
         const n = r.n;
         const half = n / 2;
         const acquiring = r.stage === 'acquire';
-        const { margin, plotW, rows } = this.drawSequenceChannels(ctx, w, h, '2D Cartesian Acquisition',
+        const { margin, plotW, rows } = this.drawSequenceChannels(ctx, w, h, say('2D Cartesian Acquisition'),
             acquiring ? ['RF', 'Gz', 'Gy', 'Gx', 'Signal'] : []);
         if (!acquiring) ctx.globalAlpha = 0.25;
         const xStart = margin.left;
@@ -2401,8 +2399,8 @@ class SpatialEncodingSimulator {
             ctx.font = 'bold 9px Inter';
             ctx.fillStyle = '#10b981';
             ctx.textAlign = 'center';
-            ctx.fillText('Scan done: the computer runs', w / 2 + 10, h / 2 - 5);
-            ctx.fillText('the inverse Fourier transform', w / 2 + 10, h / 2 + 8);
+            ctx.fillText(say('Scan done: the computer runs'), w / 2 + 10, h / 2 - 5);
+            ctx.fillText(say('the inverse Fourier transform'), w / 2 + 10, h / 2 + 8);
         }
     }
 
@@ -2427,7 +2425,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 11px Inter';
         ctx.fillStyle = '#f59e0b';
         ctx.textAlign = 'left';
-        ctx.fillText(narrow ? `Coil signal, line ky = ${ky}` : `Coil signal for line ky = ${ky} = sum of all voxel signals`, left, 18);
+        ctx.fillText(narrow ? say`Coil signal, line ky = ${ky}` : say`Coil signal for line ky = ${ky} = sum of all voxel signals`, left, 18);
 
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 1;
@@ -2472,7 +2470,7 @@ class SpatialEncodingSimulator {
         ctx.textAlign = 'center';
         for (let s = 0; s < n; s += Math.max(1, n / 8)) ctx.fillText(s - half, kxToX(s - half), bottom + 12);
         ctx.fillStyle = '#94a3b8';
-        ctx.fillText(narrow ? 'sample kx (time →)' : 'readout sample kx (time →)', left + sigW / 2, bottom + 26);
+        ctx.fillText(narrow ? say('sample kx (time →)') : say('readout sample kx (time →)'), left + sigW / 2, bottom + 26);
         // Re/Im legend in the left margin, so it stays visible at every panel width
         ctx.font = 'bold 9px Inter';
         ctx.textAlign = 'left';
@@ -2488,7 +2486,7 @@ class SpatialEncodingSimulator {
             ctx.font = '8px Inter';
             ctx.fillStyle = '#f472b6';
             ctx.textAlign = 'left';
-            ctx.fillText(narrow ? 'line: clean · dots: measured' : 'faint line = noiseless sum · dots = measured samples (sum + noise)', left, 32);
+            ctx.fillText(narrow ? say('line: clean · dots: measured') : say('faint line = noiseless sum · dots = measured samples (sum + noise)'), left, 32);
         }
 
         // ---- Right: k-space matrix filling row by row (vertically centred on the signal axis) ----
@@ -2497,7 +2495,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 11px Inter';
         ctx.fillStyle = '#e2e8f0';
         ctx.textAlign = 'center';
-        ctx.fillText('K-space (log |S|)', ksX + ksSize / 2, ksY - 8);
+        ctx.fillText(say('K-space (log |S|)'), ksX + ksSize / 2, ksY - 8);
         const { cell, cellX, cellY } = this.drawReconKSpace(ctx, ksX, ksY, ksSize);
 
         // Frozen after the scan: mirror the component currently being added in row ②
@@ -2514,7 +2512,7 @@ class SpatialEncodingSimulator {
             ctx.font = 'bold 9px Inter';
             ctx.fillStyle = '#22d3ee';
             ctx.textAlign = 'center';
-            ctx.fillText(c ? `↓ decomposed below: k = (${c.kx}, ${c.ky})` : '↓ decomposed below', ksX + ksSize / 2, ksY + ksSize + 26);
+            ctx.fillText(c ? say`↓ decomposed below: k = (${c.kx}, ${c.ky})` : say('↓ decomposed below'), ksX + ksSize / 2, ksY + ksSize + 26);
             this.drawArrow(ctx, left + sigW + 12, mid, ksX - 18, mid, 'rgba(34, 211, 238, 0.4)', 1.5, 6);
             return;
         }
@@ -2539,7 +2537,7 @@ class SpatialEncodingSimulator {
         ctx.font = '8px Inter';
         ctx.fillStyle = '#22d3ee';
         ctx.textAlign = 'center';
-        ctx.fillText('write', (left + sigW + ksX) / 2 - 3, mid - 6);
+        ctx.fillText(say('write'), (left + sigW + ksX) / 2 - 3, mid - 6);
     }
 
     renderReconPhasors(ctx) {
@@ -2552,7 +2550,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 10px Inter';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#f59e0b';
-        ctx.fillText('Σ voxel phasors (head-to-tail)', w / 2, 14);
+        ctx.fillText(say('Σ voxel phasors (head-to-tail)'), w / 2, 14);
 
         const compact = h < 230;
         const R = compact ? Math.min((h - 34) / 2, w * 0.27) : Math.min(w / 2 - 16, (h - 110) / 2);
@@ -2614,39 +2612,39 @@ class SpatialEncodingSimulator {
         if (compact) {
             // Text block to the right of the circle
             const tx = cx + R + 16;
-            let ty = cy - 30;
+            let ty = Math.max(cy - 30, 27);
             ctx.textAlign = 'left';
             ctx.font = 'bold 10px Inter';
             ctx.fillStyle = pctColor;
             ctx.fillText(`|S(${kx}, ${ky})|`, tx, ty);
-            ctx.fillText(`= ${pct.toFixed(0)}% of max`, tx, ty + 13);
-            ty += 34;
+            ctx.fillText(say`= ${pct.toFixed(0)}% of max`, tx, ty + 13);
+            ty += 32;
             ctx.font = '9px Inter';
             const legend = noisy
-                ? [['white: Σ voxels', '#94a3b8'], ['magenta: noise', '#f472b6'], ['cyan: measured', '#22d3ee']]
-                : [['white: this k-space', '#94a3b8'], ['value', '#94a3b8'], ['aligned → big |S|', '#94a3b8']];
+                ? [[say('white: Σ voxels'), '#94a3b8'], [say('magenta: noise'), '#f472b6'], [say('cyan: measured'), '#22d3ee']]
+                : [[say('white: this k-space'), '#94a3b8'], [say('value'), '#94a3b8'], [say('aligned → big |S|'), '#94a3b8']];
             legend.forEach(([text, color], i) => {
                 ctx.fillStyle = color;
-                ctx.fillText(text, tx, ty + i * 13);
+                ctx.fillText(text, tx, ty + i * 12);
             });
             return;
         }
         ctx.font = 'bold 11px Inter';
         ctx.textAlign = 'center';
         ctx.fillStyle = pctColor;
-        ctx.fillText(`|S(${kx}, ${ky})| = ${pct.toFixed(0)}% of max`, w / 2, h - 58);
+        ctx.fillText(say`|S(${kx}, ${ky})| = ${pct.toFixed(0)}% of max`, w / 2, h - 58);
         ctx.font = '9px Inter';
         ctx.fillStyle = '#94a3b8';
         if (noisy) {
-            ctx.fillText('white = Σ voxels (clean)', w / 2, h - 42);
+            ctx.fillText(say('white = Σ voxels (clean)'), w / 2, h - 42);
             ctx.fillStyle = '#f472b6';
-            ctx.fillText('magenta = noise', w / 2, h - 28);
+            ctx.fillText(say('magenta = noise'), w / 2, h - 28);
             ctx.fillStyle = '#22d3ee';
-            ctx.fillText('cyan = measured k-space value', w / 2, h - 15);
+            ctx.fillText(say('cyan = measured k-space value'), w / 2, h - 15);
         } else {
-            ctx.fillText(r.sample >= 0 ? 'white arrow = this k-space value' : 'cursor at the start of the readout', w / 2, h - 42);
-            ctx.fillText('aligned phasors → big |S|', w / 2, h - 28);
-            ctx.fillText('spread phasors → they cancel', w / 2, h - 15);
+            ctx.fillText(r.sample >= 0 ? say('white arrow = this k-space value') : say('cursor at the start of the readout'), w / 2, h - 42);
+            ctx.fillText(say('aligned phasors → big |S|'), w / 2, h - 28);
+            ctx.fillText(say('spread phasors → they cancel'), w / 2, h - 15);
         }
     }
 
@@ -2659,8 +2657,8 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 11px Inter';
         ctx.fillStyle = '#10b981';
         ctx.textAlign = 'left';
-        ctx.fillText(narrow ? 'Image = Σ weight × pattern'
-                            : `Image = Σ (k-space weight × stripe pattern), added ${r.orderMode === 'centre' ? 'centre-first' : 'in scan order'}`, 14, 18);
+        ctx.fillText(narrow ? say('Image = Σ weight × pattern')
+                            : r.orderMode === 'centre' ? say('Image = Σ (k-space weight × stripe pattern), added centre-first') : say('Image = Σ (k-space weight × stripe pattern), added in scan order'), 14, 18);
 
         const gridTop = 30;
         const size = Math.min(h - gridTop - 30, w * 0.55);
@@ -2682,7 +2680,7 @@ class SpatialEncodingSimulator {
         ctx.strokeRect(gridLeft, gridTop, size, size);
         ctx.font = '8px Inter';
         ctx.fillStyle = '#64748b';
-        ctx.fillText(noisy ? 'display: real part, window −0.3 … 1.2 (0 = dark grey)' : 'display: real part, 0 = black',
+        ctx.fillText(noisy ? say('display: real part, window −0.3 … 1.2 (0 = dark grey)') : say('display: real part, 0 = black'),
                      gridLeft, gridTop + size + 12);
 
         // Object / background statistics of the current image (real part)
@@ -2706,7 +2704,7 @@ class SpatialEncodingSimulator {
         ctx.font = '9px Inter';
         ctx.fillStyle = '#94a3b8';
         ctx.textAlign = 'left';
-        ctx.fillText('True object', sideX, gridTop + 8);
+        ctx.fillText(say('True object'), sideX, gridTop + 8);
         const oc = objSize / n;
         for (let iy = 0; iy < n; iy++) {
             for (let ix = 0; ix < n; ix++) {
@@ -2724,20 +2722,20 @@ class SpatialEncodingSimulator {
         ctx.fillText(`${r.compIndex} / ${n * n}`, sideX, y);
         ctx.font = '9px Inter';
         ctx.fillStyle = '#94a3b8';
-        ctx.fillText('components added', sideX, y + 14);
-        y += 34;
+        ctx.fillText(say('components added'), sideX, y + 14);
+        y += 32;
         if (r.compIndex > 0 && r.compIndex < n * n) {
             const c = r.order[r.compIndex - 1];
-            ctx.fillText(`latest k = (${c.kx}, ${c.ky}), |k| = ${Math.sqrt(c.k2).toFixed(1)}`, sideX, y);
+            ctx.fillText(say`latest k = (${c.kx}, ${c.ky}), |k| = ${Math.sqrt(c.k2).toFixed(1)}`, sideX, y);
             y += 14;
             const lowK = Math.sqrt(c.k2) < 0.3 * n;
             ctx.fillStyle = lowK ? '#f59e0b' : '#10b981';
             if (narrow) {
-                ctx.fillText(lowK ? 'low k → shape' : 'high k → edges', sideX, y);
+                ctx.fillText(lowK ? say('low k → shape') : say('high k → edges'), sideX, y);
             } else {
-                ctx.fillText(lowK ? 'low k → overall shape & contrast' : 'high k → edges & fine detail', sideX, y);
+                ctx.fillText(lowK ? say('low k → overall shape & contrast') : say('high k → edges & fine detail'), sideX, y);
             }
-            y += 18;
+            y += 14;
         }
         if (r.stage === 'done' && !noisy) {
             let err = 0;
@@ -2746,10 +2744,10 @@ class SpatialEncodingSimulator {
             }
             ctx.fillStyle = '#10b981';
             ctx.font = 'bold 10px Inter';
-            ctx.fillText('Exact match ✓', sideX, y);
+            ctx.fillText(say('Exact match ✓'), sideX, y);
             ctx.font = '9px Inter';
             ctx.fillStyle = '#94a3b8';
-            ctx.fillText(`max |error| = ${err.toExponential(1)}`, sideX, y + 14);
+            ctx.fillText(say`max |error| = ${err.toExponential(1)}`, sideX, y + 14);
         } else if (r.stage === 'done') {
             const snr = mean(objVals) / Math.max(1e-12, bgSD);
             ctx.fillStyle = '#10b981';
@@ -2757,22 +2755,22 @@ class SpatialEncodingSimulator {
             ctx.fillText(`SNR = ${snr.toFixed(1)}`, sideX, y);
             ctx.font = '9px Inter';
             ctx.fillStyle = '#94a3b8';
-            ctx.fillText(narrow ? 'mean(object) / SD(bkg)' : 'mean(object) / SD(background)', sideX, y + 13);
+            ctx.fillText(narrow ? say('mean(object) / SD(bkg)') : say('mean(object) / SD(background)'), sideX, y + 13);
             // Expected signal = mean ρ over the object voxels (e.g. 0.75 for the two dots with ρ = 1 and 0.5)
             const meanRho = r.total / Math.max(1, objVals.length);
             const expected = this.getReconExpectedSNR(meanRho).toFixed(0);
-            ctx.fillText(Math.abs(meanRho - 1) < 1e-9 ? `expected ≈ ${expected} (N·√NEX/σ)`
-                : (narrow ? `expected ≈ ${expected} (ρ̄ = ${meanRho.toFixed(2)})`
-                          : `expected ≈ ${expected} (ρ̄·N·√NEX/σ, ρ̄ = ${meanRho.toFixed(2)})`), sideX, y + 26);
+            ctx.fillText(Math.abs(meanRho - 1) < 1e-9 ? say`expected ≈ ${expected} (N·√NEX/σ)`
+                : (narrow ? say`expected ≈ ${expected} (ρ̄ = ${meanRho.toFixed(2)})`
+                          : say`expected ≈ ${expected} (ρ̄·N·√NEX/σ, ρ̄ = ${meanRho.toFixed(2)})`), sideX, y + 26);
             const rms = Math.sqrt(sq / (n * n)).toFixed(3);
-            ctx.fillText(narrow ? `RMS err = ${rms}` : `RMS error vs noiseless = ${rms}`, sideX, y + 39);
+            ctx.fillText(narrow ? say`RMS err = ${rms}` : say`RMS error vs noiseless = ${rms}`, sideX, y + 39);
         } else if (noisy && r.compIndex > 0) {
             // Each added component carries independent noise of SD σ/N² into every pixel → σ·√m/N² after m
             const noiseSoFar = this.getReconNoiseSD() * Math.sqrt(r.compIndex) / (n * n);
             ctx.fillStyle = '#f472b6';
-            ctx.fillText(narrow ? `noise SD ≈ ${noiseSoFar.toFixed(3)}` : `noise SD so far ≈ σ√m/N² = ${noiseSoFar.toFixed(3)}`, sideX, y);
+            ctx.fillText(narrow ? say`noise SD ≈ ${noiseSoFar.toFixed(3)}` : say`noise SD so far ≈ σ√m/N² = ${noiseSoFar.toFixed(3)}`, sideX, y);
             ctx.fillStyle = '#94a3b8';
-            ctx.fillText(narrow ? 'grows ∝ √m' : 'every component adds noise everywhere', sideX, y + 13);
+            ctx.fillText(narrow ? say('grows ∝ √m') : say('every component adds noise everywhere'), sideX, y + 13);
         }
     }
 
@@ -2790,7 +2788,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 11px Inter';
         ctx.fillStyle = '#e2e8f0';
         ctx.textAlign = 'center';
-        ctx.fillText(narrow ? 'K-space (used = bright)' : 'K-space: components used so far (bright)', ksX + ksSize / 2, 18);
+        ctx.fillText(narrow ? say('K-space (used = bright)') : say('K-space: components used so far (bright)'), ksX + ksSize / 2, 18);
         const { cell, cellX, cellY } = this.drawReconKSpace(ctx, ksX, ksY, ksSize,
             { dim: (ikx, iky) => !used.has(iky * n + ikx) });
         if (current) {
@@ -2805,12 +2803,12 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 11px Inter';
         ctx.fillStyle = '#f59e0b';
         ctx.textAlign = 'center';
-        ctx.fillText(current ? `Pattern for k = (${current.kx}, ${current.ky})` : 'Pattern', patX + patSize / 2, 18);
+        ctx.fillText(current ? say`Pattern for k = (${current.kx}, ${current.ky})` : say('Pattern'), patX + patSize / 2, 18);
         this.drawArrow(ctx, ksX + ksSize + 14, ksY + ksSize / 2, patX - 14, ksY + ksSize / 2, '#22d3ee', 1.5, 6);
         if (!current) {
             ctx.font = '10px Inter';
             ctx.fillStyle = '#94a3b8';
-            ctx.fillText('press Play or Step', patX + patSize / 2, ksY + patSize / 2);
+            ctx.fillText(say('press Play or Step'), patX + patSize / 2, ksY + patSize / 2);
             return;
         }
         // Re{S·e^(+iφ)} = |S|·cos(φ + ∠S): a 2D cosine grating; ∠S shifts it, |S| scales it (shown normalized)
@@ -2836,13 +2834,13 @@ class SpatialEncodingSimulator {
         ctx.font = '9px Inter';
         ctx.fillStyle = absent ? '#ef4444' : '#94a3b8';
         const phaseText = `${(angle * 180 / Math.PI).toFixed(0)}°`;
-        ctx.fillText(absent ? (narrow ? 'weight ≈ 0 (absent)' : 'weight ≈ 0: this pattern is not in the object')
+        ctx.fillText(absent ? (narrow ? say('weight ≈ 0 (absent)') : say('weight ≈ 0: this pattern is not in the object'))
                             : (narrow ? `|S|/N² ${(magS / (n * n)).toFixed(3)}, ∠${phaseText}`
-                                      : `weight |S|/N² = ${(magS / (n * n)).toFixed(3)} · phase ${phaseText}`),
+                                      : say`weight |S|/N² = ${(magS / (n * n)).toFixed(3)} · phase ${phaseText}`),
                      patX + patSize / 2, ksY + patSize + 13);
         ctx.fillStyle = mostlyNoise ? '#f472b6' : '#94a3b8';
-        ctx.fillText(mostlyNoise ? (narrow ? 'mostly noise here' : 'mostly noise: the object has ~no content at this k')
-                                 : 'image += weight × pattern', patX + patSize / 2, ksY + patSize + 26);
+        ctx.fillText(mostlyNoise ? (narrow ? say('mostly noise here') : say('mostly noise: the object has ~no content at this k'))
+                                 : say('image += weight × pattern'), patX + patSize / 2, ksY + patSize + 26);
     }
 
     renderReconWeight(ctx) {
@@ -2855,7 +2853,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 10px Inter';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#f59e0b';
-        ctx.fillText('Weight of the latest pattern', w / 2, 14);
+        ctx.fillText(say('Weight of the latest pattern'), w / 2, 14);
 
         const cx = w / 2;
         const cy = 30 + (h - 110) / 2;
@@ -2887,21 +2885,21 @@ class SpatialEncodingSimulator {
                 ctx.font = '8px Inter';
                 ctx.fillStyle = '#94a3b8';
                 ctx.textAlign = 'left';
-                ctx.fillText('white: noiseless · cyan: measured', 6, 28);
+                say('white: noiseless · cyan: measured').split(' · ').forEach((part, i) => ctx.fillText(part, 6, 28 + i * 11));
             }
             this.drawArrow(ctx, cx, cy, cx + (S.re / sMax) * R, cy - (S.im / sMax) * R, '#22d3ee', 2.5, 8);
             const magS = Math.sqrt(S.re * S.re + S.im * S.im);
             ctx.font = 'bold 11px Inter';
             ctx.textAlign = 'center';
             ctx.fillStyle = '#22d3ee';
-            ctx.fillText(`S(${current.kx}, ${current.ky}) = ${(magS / sMax * 100).toFixed(0)}% of DC`, w / 2, h - 58);
+            ctx.fillText(say`S(${current.kx}, ${current.ky}) = ${(magS / sMax * 100).toFixed(0)}% of DC`, w / 2, h - 58);
         }
         ctx.font = '9px Inter';
         ctx.fillStyle = '#94a3b8';
         ctx.textAlign = 'center';
-        ctx.fillText('magnitude → contrast of the stripes', w / 2, h - 42);
-        ctx.fillText('phase → where the stripes sit', w / 2, h - 28);
-        ctx.fillText(r.stage === 'done' ? `all ${n * n} patterns added` : 'center of k-space = biggest weights', w / 2, h - 15);
+        ctx.fillText(say('magnitude → contrast of the stripes'), w / 2, h - 42);
+        ctx.fillText(say('phase → where the stripes sit'), w / 2, h - 28);
+        ctx.fillText(r.stage === 'done' ? say`all ${n * n} patterns added` : say('center of k-space = biggest weights'), w / 2, h - 15);
     }
 
     // ===================== MODULE E: SLICE SELECTION =====================
@@ -3045,7 +3043,7 @@ class SpatialEncodingSimulator {
         ctx.fillStyle = '#f59e0b';
         ctx.textAlign = 'left';
         const bandLabelY = Math.min(plotBottom - 6, Math.max(plotTop + 10, bandTop - 4));
-        ctx.fillText(`RF band: Δf_c ± BW/2 (BW = ${(p.bwHz / 1000).toFixed(1)} kHz)`, margin.left + 6, bandLabelY);
+        ctx.fillText(say`RF band: Δf_c ± BW/2 (BW = ${(p.bwHz / 1000).toFixed(1)} kHz)`, margin.left + 6, bandLabelY);
 
         // Resonance line f(z) = γ̄·Gz·z and the slab edges below, clipped to the plot
         ctx.save();
@@ -3085,10 +3083,10 @@ class SpatialEncodingSimulator {
         if (Math.abs(p.zc) <= zMax) {
             ctx.fillStyle = '#10b981';
             const labelX = Math.min(margin.left + plotW - 60, Math.max(margin.left + 60, zToX(p.zc)));
-            ctx.fillText(`Excited slice: Δz = ${p.dz >= 100 ? p.dz.toFixed(0) : p.dz.toFixed(1)} mm`, labelX, plotBottom - 8);
+            ctx.fillText(say`Excited slice: Δz = ${p.dz >= 100 ? p.dz.toFixed(0) : p.dz.toFixed(1)} mm`, labelX, plotBottom - 8);
         } else {
             ctx.fillStyle = '#ef4444';
-            ctx.fillText(`Slice center outside view (z_c = ${p.zc.toFixed(0)} mm)`, margin.left + plotW / 2, plotBottom - 8);
+            ctx.fillText(say`Slice center outside view (z_c = ${p.zc.toFixed(0)} mm)`, margin.left + plotW / 2, plotBottom - 8);
         }
 
         // Title
@@ -3096,8 +3094,8 @@ class SpatialEncodingSimulator {
         ctx.fillStyle = '#f59e0b';
         ctx.textAlign = 'left';
         const narrow = w < 640;
-        ctx.fillText(narrow ? 'Only spins in the RF band are tipped (resonance)'
-                            : 'Only spins whose Larmor frequency matches the RF band are tipped (resonance)', margin.left, 18);
+        ctx.fillText(narrow ? say('Only spins in the RF band are tipped (resonance)')
+                            : say('Only spins whose Larmor frequency matches the RF band are tipped (resonance)'), margin.left, 18);
 
         // ---- Spins along z ----
         const rowY = plotBottom + 52;
@@ -3138,17 +3136,17 @@ class SpatialEncodingSimulator {
         ctx.font = '9px Inter';
         ctx.fillStyle = '#94a3b8';
         ctx.textAlign = 'center';
-        ctx.fillText(narrow ? 'z (mm) — spins tipped only inside the slice'
-                            : 'z (mm) — spins along the patient: tipped only inside the slice (B₀ ↑)', margin.left + plotW / 2, h - 10);
+        ctx.fillText(narrow ? say('z (mm) — spins tipped only inside the slice')
+                            : say('z (mm) — spins along the patient: tipped only inside the slice (arrow up = along B₀)'), margin.left + plotW / 2, h - 10);
         ctx.textAlign = 'right';
         ctx.fillStyle = '#64748b';
         ctx.font = '8px Inter';
-        if (!narrow) ctx.fillText('f₀ = γ̄B₀ ≈ 63.87 MHz at 1.5 T — plotted as offsets', margin.left + plotW, plotTop - 4);
+        if (!narrow) ctx.fillText(say('f₀ = γ̄B₀ ≈ 63.87 MHz at 1.5 T — plotted as offsets'), margin.left + plotW, plotTop - 4);
     }
 
     renderSliceSequence(ctx) {
         const { w, h } = this.beginPanel(ctx);
-        const { margin, plotW, rows } = this.drawSequenceChannels(ctx, w, h, 'Slice Selection', ['RF', 'Gz']);
+        const { margin, plotW, rows } = this.drawSequenceChannels(ctx, w, h, say('Slice Selection'), ['RF', 'Gz']);
         const s = this.slice;
         const xStart = margin.left;
 
@@ -3209,8 +3207,8 @@ class SpatialEncodingSimulator {
         ctx.fillStyle = '#f59e0b';
         ctx.textAlign = 'left';
         const narrow = w < 640;
-        ctx.fillText('RF envelope B₁(t)', leftX, 22);
-        ctx.fillText(narrow ? 'Profile = |FT{B₁}|' : 'Excitation profile (|Fourier transform|)', rightX, 22);
+        ctx.fillText(say('RF envelope B₁(t)'), leftX, 22);
+        ctx.fillText(narrow ? say('Profile = |FT{B₁}|') : say('Excitation profile (|Fourier transform|)'), rightX, 22);
 
         // ---- Left: B1(t) on a fixed ±4 ms axis so pulse length changes are visible ----
         const tMax = 4;  // ms
@@ -3244,10 +3242,10 @@ class SpatialEncodingSimulator {
         ctx.textAlign = 'center';
         [-4, -2, 0, 2, 4].forEach(t => ctx.fillText(t, tToX(t), bottom + 12));
         ctx.fillStyle = '#94a3b8';
-        ctx.fillText('time (ms)', leftX + halfW / 2, bottom + 26);
+        ctx.fillText(say('time (ms)'), leftX + halfW / 2, bottom + 26);
         ctx.fillStyle = '#f59e0b';
         ctx.font = 'bold 9px Inter';
-        ctx.fillText(`T = ${T.toFixed(1)} ms, ${s.tbw} zero crossings`, leftX + halfW / 2, top - 4);
+        ctx.fillText(say`T = ${T.toFixed(1)} ms, TBW = ${s.tbw}`, leftX + halfW / 2, top - 4);
 
         // FT arrow between the halves
         ctx.font = 'bold 12px Inter';
@@ -3317,14 +3315,14 @@ class SpatialEncodingSimulator {
         ctx.font = '8px Inter';
         ctx.fillStyle = '#64748b';
         ctx.textAlign = 'left';
-        ctx.fillText('- - ideal slab', rightX + 4, top + 10);
+        ctx.fillText(say('- - ideal slab'), rightX + 4, top + 10);
 
         // Bottom note
         ctx.font = '9px Inter';
         ctx.fillStyle = '#94a3b8';
         ctx.textAlign = 'center';
-        ctx.fillText(narrow ? 'Shorter pulse → wider BW → thicker slice'
-                            : 'Shorter pulse → wider bandwidth → thicker slice. More lobes → sharper slice edges.', w / 2, h - 6);
+        ctx.fillText(narrow ? say('Shorter pulse → wider BW → thicker slice')
+                            : say('Shorter pulse → wider bandwidth → thicker slice. More lobes → sharper slice edges.'), w / 2, h - 6);
     }
 
     renderSliceSummary(ctx, p) {
@@ -3339,7 +3337,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 10px Inter';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#f59e0b';
-        ctx.fillText('Slice Geometry', w / 2, 16);
+        ctx.fillText(say('Slice Geometry'), w / 2, 16);
 
         let y = 40;
         lines.forEach(([label, value, color]) => {
@@ -3362,13 +3360,13 @@ class SpatialEncodingSimulator {
         ctx.stroke();
 
         const tips = [
-            ['Thinner slice:', '#e2e8f0'],
-            ['  ↑ Gz (steeper f(z) line)', '#22d3ee'],
-            ['  ↓ BW (longer RF pulse)', '#f59e0b'],
-            ['Move the slice:', '#e2e8f0'],
-            ['  shift the RF center frequency', '#10b981'],
-            ['Sharper edges:', '#e2e8f0'],
-            ['  more sinc lobes (higher TBW)', '#f59e0b']
+            [say('Thinner slice:'), '#e2e8f0'],
+            [say('  ↑ Gz (steeper f(z) line)'), '#22d3ee'],
+            [say('  ↓ BW (longer RF pulse)'), '#f59e0b'],
+            [say('Move the slice:'), '#e2e8f0'],
+            [say('  shift the RF center frequency'), '#10b981'],
+            [say('Sharper edges:'), '#e2e8f0'],
+            [say('  more sinc lobes (higher TBW)'), '#f59e0b']
         ];
         tips.forEach(([text, color]) => {
             if (y > h - 6) return;
@@ -3494,7 +3492,7 @@ class SpatialEncodingSimulator {
         if (this.freq.playing) return;
         this.freq.playing = true;
         const btn = document.getElementById('freq-play-btn');
-        if (btn) btn.innerHTML = '&#10074;&#10074; Pause Readout';
+        if (btn) btn.innerHTML = `&#10074;&#10074; ${say('Pause Readout')}`;
         const step = () => {
             if (!this.freq.playing) return;
             this.freq.t += 1 / (60 * 5);  // ~5 s per readout sweep
@@ -3514,7 +3512,7 @@ class SpatialEncodingSimulator {
             this.freq.animationId = null;
         }
         const btn = document.getElementById('freq-play-btn');
-        if (btn) btn.innerHTML = '&#9654; Play Readout';
+        if (btn) btn.innerHTML = `&#9654; ${say('Play Readout')}`;
     }
 
     renderFreqModule() {
@@ -3530,15 +3528,15 @@ class SpatialEncodingSimulator {
         if (snrOut) {
             // Gx is clamped to the slider range (0.5–20 mT/m), so at extreme BW the locked FOV cannot be held
             const lockHeld = Math.abs(p.fov - this.freq.fovLock) < 0.005 * this.freq.fovLock;
-            const lockText = lockHeld ? ` · FOV locked at ${this.freq.fovLock.toFixed(0)} mm`
-                : ` · FOV lock not held: G<sub>x</sub> at its ${this.freq.gx.toFixed(1)} mT/m limit, FOV ${p.fov.toFixed(0)} mm instead of ${this.freq.fovLock.toFixed(0)} mm`;
-            snrOut.innerHTML = `Relative SNR <b>${this.getFreqRelativeSNR(p).toFixed(2)}×</b> (∝ Δx·√T<sub>acq</sub>; ref. 32 kHz, 5 mT/m, N = 64)` +
-                (this.freq.lockFov ? lockText : ' · G<sub>x</sub> fixed');
+            const lockText = lockHeld ? say` · FOV locked at ${this.freq.fovLock.toFixed(0)} mm`
+                : say` · FOV lock not held: G<sub>x</sub> at its ${this.freq.gx.toFixed(1)} mT/m limit, FOV ${p.fov.toFixed(0)} mm instead of ${this.freq.fovLock.toFixed(0)} mm`;
+            snrOut.innerHTML = say`Relative SNR <b>${this.getFreqRelativeSNR(p).toFixed(2)}×</b> (∝ Δx·√T<sub>acq</sub>; ref. 32 kHz, 5 mT/m, N = 64)` +
+                (this.freq.lockFov ? lockText : say(' · G<sub>x</sub> fixed'));
         }
         const tLabel = document.getElementById('freq-time-val');
         if (tLabel) {
             const tms = p.tNow * 1000;
-            tLabel.textContent = Math.abs(this.freq.t) < 0.004 ? 't = 0 (echo)' : `t = ${tms >= 0 ? '+' : ''}${tms.toFixed(2)} ms`;
+            tLabel.textContent = Math.abs(this.freq.t) < 0.004 ? say('t = 0 (echo)') : `t = ${tms >= 0 ? '+' : ''}${tms.toFixed(2)} ms`;
         }
 
         if (this.spinCtx) this.renderFreqObject(this.spinCtx, p, segs, kNow);
@@ -3559,12 +3557,12 @@ class SpatialEncodingSimulator {
         ctx.fillStyle = '#f59e0b';
         ctx.textAlign = 'left';
         const narrow = w < 640;
-        ctx.fillText(narrow ? 'Each position has its own pitch' : 'Each position precesses at its own frequency ("pitch")', margin.left, 18);
+        ctx.fillText(narrow ? say('Each position has its own pitch') : say('Each position precesses at its own frequency ("pitch")'), margin.left, 18);
         ctx.font = 'bold 10px Inter';
         ctx.fillStyle = '#22d3ee';
         ctx.textAlign = 'right';
         const tms = p.tNow * 1000;
-        ctx.fillText(Math.abs(this.freq.t) < 0.004 ? 't = 0 (echo: all in phase)' : `t = ${tms >= 0 ? '+' : ''}${tms.toFixed(2)} ms`, w - margin.right, 18);
+        ctx.fillText(Math.abs(this.freq.t) < 0.004 ? say('t = 0 (echo: all in phase)') : `t = ${tms >= 0 ? '+' : ''}${tms.toFixed(2)} ms`, w - margin.right, 18);
 
         // ---- Object profile ----
         const objTop = 44, objBottom = h * 0.42;
@@ -3611,7 +3609,7 @@ class SpatialEncodingSimulator {
             ctx.stroke();
         });
         ctx.setLineDash([]);
-        const fovText = p.fov / 2 > xView ? `FOV = ${p.fov.toFixed(0)} mm (wider than view)` : `FOV = ${p.fov.toFixed(0)} mm`;
+        const fovText = p.fov / 2 > xView ? say`FOV = ${p.fov.toFixed(0)} mm (wider than view)` : `FOV = ${p.fov.toFixed(0)} mm`;
         ctx.fillText(fovText, xToPx(0), objTop - 10);
         ctx.font = '8px Inter';
         ctx.fillStyle = '#64748b';
@@ -3641,7 +3639,7 @@ class SpatialEncodingSimulator {
         ctx.font = '8px Inter';
         ctx.fillStyle = '#94a3b8';
         ctx.textAlign = 'left';
-        ctx.fillText('spin phase along x (colour = phase; bright where there is tissue)', margin.left, stripTop + stripH + 11);
+        ctx.fillText(say('spin phase along x (colour = phase; bright where there is tissue)'), margin.left, stripTop + stripH + 11);
 
         // ---- One clock per tube: its net phasor (hand) spins at f = γ̄Gx·x_center ----
         const clockY = stripTop + stripH + 26 + (h - (stripTop + stripH + 26) - 30) / 2;
@@ -3685,14 +3683,14 @@ class SpatialEncodingSimulator {
         ctx.font = '9px Inter';
         ctx.fillStyle = '#64748b';
         ctx.textAlign = 'center';
-        ctx.fillText(narrow ? 'thin hand: phase at tube centre · arrow: tube\'s net signal'
-                            : 'Clocks: thin hand = phase at tube centre (its pitch) · arrow = tube\'s net signal (shrinks as the tube dephases)',
+        ctx.fillText(narrow ? say('thin hand: phase at tube centre · arrow: tube\'s net signal')
+                            : say('Clocks: thin hand = phase at tube centre (its pitch) · arrow = tube\'s net signal (shrinks as the tube dephases)'),
                      margin.left + plotW / 2, h - 6);
     }
 
     renderFreqSequence(ctx, p) {
         const { w, h } = this.beginPanel(ctx);
-        const { margin, plotW, rows } = this.drawSequenceChannels(ctx, w, h, 'Frequency Encoding (1D)', ['RF', 'Gz', 'Gx', 'Signal']);
+        const { margin, plotW, rows } = this.drawSequenceChannels(ctx, w, h, say('Frequency Encoding (1D)'), ['RF', 'Gz', 'Gx', 'Signal']);
         const xStart = margin.left;
 
         // Excitation (slice-selective)
@@ -3706,7 +3704,7 @@ class SpatialEncodingSimulator {
         ctx.font = '7px Inter';
         ctx.fillStyle = '#64748b';
         ctx.textAlign = 'center';
-        ctx.fillText('off (1D)', xStart + plotW * 0.35, rows.Gy.y - 4);
+        ctx.fillText(say('off (1D)'), xStart + plotW * 0.35, rows.Gy.y - 4);
 
         // Gx dephaser (−half area) + readout; amplitude ∝ Gx
         const gx = rows.Gx;
@@ -3776,13 +3774,13 @@ class SpatialEncodingSimulator {
         ctx.fillStyle = '#f59e0b';
         ctx.textAlign = 'left';
         const narrow = w < 640;
-        ctx.fillText(narrow ? 'Received signal ("chord")' : 'Received signal = the "chord" of all positions', margin.left, 18);
+        ctx.fillText(narrow ? say('Received signal ("chord")') : say('Received signal = the "chord" of all positions'), margin.left, 18);
         ctx.font = '8px Inter';
         ctx.textAlign = 'right';
         ctx.fillStyle = '#94a3b8';
-        ctx.fillText(narrow ? 'white: Re · amber: Im · dots: samples'
-                            : (this.freq.noise === 'off' ? 'thin: each tube (Re)   white: total Re   amber: total Im   dots: ADC samples'
-                                                         : 'lines: noiseless signal   dots: measured samples (with noise)'), w - margin.right, 18);
+        ctx.fillText(narrow ? say('white: Re · amber: Im · dots: samples')
+                            : (this.freq.noise === 'off' ? say('thin: each tube (Re)   white: total Re   amber: total Im   dots: ADC samples')
+                                                         : say('lines: noiseless signal   dots: measured samples (with noise)')), w - margin.right, 18);
 
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 1;
@@ -3839,11 +3837,12 @@ class SpatialEncodingSimulator {
         ctx.font = '8px Inter';
         ctx.fillStyle = '#64748b';
         ctx.textAlign = 'left';
-        ctx.fillText(`${(-tHalf * 1000).toFixed(2)} ms`, margin.left, sigBottom + 10);
+        const tickY = Math.min(sigBottom + 10, h * 0.56 - 23);        // stay clear of the title below
+        ctx.fillText(`${(-tHalf * 1000).toFixed(2)} ms`, margin.left, tickY);
         ctx.textAlign = 'right';
-        ctx.fillText(`+${(tHalf * 1000).toFixed(2)} ms`, margin.left + plotW, sigBottom + 10);
+        ctx.fillText(`+${(tHalf * 1000).toFixed(2)} ms`, margin.left + plotW, tickY);
         ctx.textAlign = 'center';
-        ctx.fillText('0 (echo)', tToPx(0), sigBottom + 10);
+        ctx.fillText(say('0 (echo)'), tToPx(0), tickY);
 
         // ---------- Bottom: |DFT| = profile vs x ----------
         const recTop = h * 0.56, recBottom = h - 30;
@@ -3856,7 +3855,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 11px Inter';
         ctx.fillStyle = '#10b981';
         ctx.textAlign = 'left';
-        ctx.fillText(narrow ? 'FFT → spectrum = profile' : 'FFT of the samples → frequency spectrum = position profile', margin.left, recTop - 12);
+        ctx.fillText(narrow ? say('FFT → spectrum = profile') : say('FFT of the samples → frequency spectrum = position profile'), margin.left, recTop - 12);
 
         // Outside FOV shading
         const fovL = Math.max(margin.left, xToPx(-p.fov / 2));
@@ -3910,8 +3909,10 @@ class SpatialEncodingSimulator {
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.fillStyle = '#f59e0b';
-            ctx.fillText(i === 0 ? '−BW/2 ↔ −FOV/2' : '+BW/2 ↔ +FOV/2', xToPx(x), recTop - 2);
+            ctx.textAlign = i === 0 ? 'right' : 'left';        // outward, so they stay apart when the FOV is small
+            ctx.fillText(i === 0 ? '−BW/2 ↔ −FOV/2' : '+BW/2 ↔ +FOV/2', xToPx(x) + (i === 0 ? 3 : -3), recTop - 2);
         });
+        ctx.textAlign = 'center';
         ctx.fillStyle = '#64748b';
         [-150, -100, -50, 0, 50, 100, 150].forEach(x => ctx.fillText(x, xToPx(x), recBottom + 11));
         ctx.fillStyle = '#94a3b8';
@@ -3919,11 +3920,11 @@ class SpatialEncodingSimulator {
             // Theory: profile noise SD = Δk·√N·σ with σ ∝ √BW
             const sd = p.dk * Math.sqrt(p.N) * this.getFreqNoiseSigma(p);
             ctx.fillStyle = '#f472b6';
-            ctx.fillText(narrow ? `noise SD ≈ ${sd.toFixed(3)} · rel. SNR ${this.getFreqRelativeSNR(p).toFixed(2)}×`
-                                : `x (mm) — bars = |FFT| (noise = grass-like floor) · noise SD ≈ ${sd.toFixed(3)} · relative SNR ${this.getFreqRelativeSNR(p).toFixed(2)}×`,
+            ctx.fillText(narrow ? say`noise SD ≈ ${sd.toFixed(3)} · rel. SNR ${this.getFreqRelativeSNR(p).toFixed(2)}×`
+                                : say`x (mm) — bars = |FFT| (noise = grass-like floor) · noise SD ≈ ${sd.toFixed(3)} · relative SNR ${this.getFreqRelativeSNR(p).toFixed(2)}×`,
                          margin.left + plotW / 2, h - 6);
         } else {
-            ctx.fillText(narrow ? `x (mm) — dashed: truth, bars: recon` : `x (mm)   — dashed: true object, bars: reconstruction (Δx = ${this.formatFreqDx(p.dx)} mm)`,
+            ctx.fillText(narrow ? say`x (mm) — dashed: truth, bars: recon` : say`x (mm)   — dashed: true object, bars: reconstruction (Δx = ${this.formatFreqDx(p.dx)} mm)`,
                          margin.left + plotW / 2, h - 6);
         }
 
@@ -3933,7 +3934,7 @@ class SpatialEncodingSimulator {
             ctx.font = 'bold 10px Inter';
             ctx.fillStyle = '#ef4444';
             ctx.textAlign = 'right';
-            ctx.fillText(narrow ? 'Aliasing (wrap)' : 'Aliasing: tissue outside the FOV wraps to the other side', margin.left + plotW, recTop - 12);
+            ctx.fillText(narrow ? say('Aliasing (wrap)') : say('Aliasing: tissue outside the FOV wraps to the other side'), margin.left + plotW, recTop - 12);
         }
     }
 
@@ -3947,7 +3948,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 10px Inter';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#f59e0b';
-        ctx.fillText('Signal = Σ tube phasors (head-to-tail)', w / 2, 14);
+        ctx.fillText(say('Signal = Σ tube phasors (head-to-tail)'), w / 2, 14);
 
         const cx = w / 2;
         const cy = 34 + (h - 120) / 2;
@@ -3990,7 +3991,7 @@ class SpatialEncodingSimulator {
         ctx.font = 'bold 12px Inter';
         ctx.textAlign = 'center';
         ctx.fillStyle = pct > 50 ? '#10b981' : (pct > 20 ? '#f59e0b' : '#ef4444');
-        ctx.fillText(`|S| = ${pct.toFixed(0)}% of max`, w / 2, h - 70);
+        ctx.fillText(say`|S| = ${pct.toFixed(0)}% of max`, w / 2, h - 70);
 
         ctx.font = '9px Inter';
         ctx.fillStyle = '#94a3b8';

@@ -64,9 +64,9 @@ function drawOnePoint(l) {
     ctx.stroke();
     if (mag * zoom > 0.05) Plot.arrow(ctx, cx, cy, cx + re / total * q, cy - im / total * q, '#fff', 4);
     ctx.fillStyle = C.ink; ctx.font = `600 13px ${Plot.FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`|S| = ${pct(mag)} of the maximum`, cx, Math.min(h - 9, cy + r + 16));
+    ctx.fillText(say`|S| = ${pct(mag)} of the maximum`, cx, Math.min(h - 9, cy + r + 16));
     ctx.fillStyle = C.muted; ctx.font = `12px ${Plot.FONT}`;
-    if (zoom > 1) ctx.fillText(`magnified ×${zoom}`, cx, Math.max(9, cy - r - 12));
+    if (zoom > 1) ctx.fillText(say`magnified ×${zoom}`, cx, Math.max(9, cy - r - 12));
 
     drawKMap(l.canvas.k);
     return mag;
@@ -149,7 +149,7 @@ function drawTrajectory(canvas, tr, i) {
     ctx.strokeStyle = C.axis; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(X(-K - 0.5), cy); ctx.lineTo(X(K + 0.5), cy); ctx.moveTo(cx, Y(-K - 0.5)); ctx.lineTo(cx, Y(K + 0.5)); ctx.stroke();
     ctx.fillStyle = C.muted; ctx.font = `12px ${Plot.FONT}`; ctx.textBaseline = 'middle';
-    ctx.textAlign = 'right'; ctx.fillText('kx', X(K + 0.5), cy + 13); ctx.textAlign = 'left'; ctx.fillText('ky', cx + 7, Y(K + 0.3));
+    ctx.textAlign = 'left'; ctx.fillText('kx', X(K + 0.5) + 5, cy); ctx.fillText('ky', cx + 7, Y(K + 0.3));
 
     ctx.fillStyle = C.yellow;
     for (let j = 0; j <= i; j += 4) if (tr.adc[j]) { ctx.beginPath(); ctx.arc(X(tr.kx[j]), Y(tr.ky[j]), 2.3, 0, 2 * Math.PI); ctx.fill(); }
@@ -213,9 +213,9 @@ function drawGrid(canvas) {
     const n = Math.floor(Math.min(kmax, R) / dk + 1e-6), r = Math.max(1.2, Math.min(3, dk * q * 0.22));
     for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { ctx.beginPath(); ctx.arc(cx + i * dk * q, cy + j * dk * q, r, 0, 2 * Math.PI); ctx.fill(); }
     ctx.strokeStyle = C.aqua; ctx.lineWidth = 2;
-    const e = Math.min(kmax, R) * q; ctx.strokeRect(cx - e, cy - e, 2 * e, 2 * e);
+    const e = kmax * q; if (kmax <= R) ctx.strokeRect(cx - e, cy - e, 2 * e, 2 * e);
     ctx.fillStyle = C.ink; ctx.font = `12px ${Plot.FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('dots: every 8th sample · frame: ±k max', cx, h - 8);
+    ctx.fillText(kmax <= R ? say('dots: every 8th sample · frame: ±k max') : say('dots: every 8th sample · ±k max is outside the picture'), cx, h - 8);
 }
 
 /** Boolean mask test for step 4 */
@@ -257,7 +257,7 @@ const steps = [
         ],
         explain: `
             <p><b>Read the numbers.</b> k<sub>x</sub> = 3 means that the gradient has twisted the phase by three full turns from the left edge of the field of view to the right edge.</p>
-            <p><b>Try the dot.</b> Its signal is equally strong everywhere in k-space: a sharp point contains all spatial frequencies. <b>Try the striped disc:</b> it is bright where the pattern matches its own stripes, at k<sub>x</sub> = ±6.</p>
+            <p><b>Try the dot.</b> Its signal stays strong everywhere in k-space: a sharp point contains all spatial frequencies. <b>Try the striped disc:</b> it is bright where the pattern matches its own stripes, at k<sub>x</sub> = ±6.</p>
             <p><b>The coloured line</b> adds up the voxels row by row. When the voxels agree it runs straight and gets long; when they disagree it curls up.</p>
             <p>S(k<sub>x</sub>, k<sub>y</sub>) = Σ ρ(x, y) · e<sup>−i2π(k<sub>x</sub>x + k<sub>y</sub>y)</sup></p>`,
         views: [{ id: 'object', title: '1. Patient under the stripe pattern' }, { id: 'sum', title: '2. All voxels added up' }, { id: 'k', title: '3. Stored as one point', sub: 'click or drag' }],
@@ -274,8 +274,10 @@ const steps = [
             if (!objects.brain) return 'Loading the image…';
             const mag = drawOnePoint(l), r = Math.hypot(S.kx, S.ky);
             if (r === 0) return '<strong>The centre: no stripes.</strong> All voxels are in step, so the signal is largest. It equals the total brightness of the slice.';
-            if (r < 4) return `<strong>Coarse stripes, near the centre.</strong> Large parts of the slice still agree: ${pct(mag)} of the maximum.`;
-            return `<strong>Fine stripes, far from the centre.</strong> Neighbouring voxels cancel, so only ${pct(mag)} is left. Edges and small detail live here.`;
+            if (S.object === 'dot') return say`<strong>A small dot.</strong> A few neighbouring voxels cannot cancel completely: ${pct(mag)} of the maximum is left.`;
+            if (S.object === 'stripes' && Math.abs(S.kx) === 6 && S.ky === 0) return say`<strong>A match.</strong> The pattern lines up with the disc's own stripes: ${pct(mag)} of the maximum.`;
+            if (r < 4) return say`<strong>Coarse stripes, near the centre.</strong> Voxels under opposite parts of a stripe cancel: ${pct(mag)} of the maximum is left.`;
+            return say`<strong>Fine stripes, far from the centre.</strong> Neighbouring voxels cancel, so only ${pct(mag)} is left. Edges and small detail live here.`;
         }
     },
     {
@@ -286,12 +288,12 @@ const steps = [
             q: 'A gradient stays on with constant strength. What happens in k-space?',
             options: ['We stay at one point', 'We travel in a straight line at constant speed', 'We jump to the edge'],
             answer: 1,
-            feedback: 'k is the running total of the gradient: k(t) = γ̄ ∫ G dt. A constant gradient means steady travel, a reversed gradient means travelling back.'
+            feedback: 'k is the running total of the gradient: k(t) = (γ/2π) ∫ G dt. A constant gradient means steady travel, a reversed gradient means travelling back.'
         },
         run: 'Follow the path', duration: 16000,
         controls: [
             { type: 'presets', label: 'Trajectory', items: Object.entries(TRAJ).map(([key, t]) => ({ label: t.label, set: { traj: key } })) },
-            { type: 'readout', html: s => `<strong>${TRAJ[s.traj].shots === 1 ? 'One excitation' : `${TRAJ[s.traj].shots} excitations`}</strong> for this image. ${TRAJ[s.traj].used}` }
+            { type: 'readout', html: s => `${TRAJ[s.traj].shots === 1 ? say('<strong>One excitation</strong> for this image.') : say`<strong>${TRAJ[s.traj].shots} excitations</strong> for this image.`} ${say(TRAJ[s.traj].used)}` }
         ],
         explain: `
             <p><b>Phase and frequency encoding are the same thing.</b> Both are travel in k-space. The phase-encoding gradient is a short trip along k<sub>y</sub> before the readout; the frequency-encoding gradient travels along k<sub>x</sub> while the receiver is on.</p>
@@ -321,7 +323,7 @@ const steps = [
                     { name: 'Gy', color: C.orange, width: 2.5, end: true, xs, ys: tr.gy.slice(a, i + 1) }
                 ]
             });
-            const shots = TRAJ[S.traj].shots, time = u ? (shots > 1 ? `excitation ${tr.shot[i] + 1} of ${shots}` : `${Math.round(100 * u)}%`) : '';
+            const shots = TRAJ[S.traj].shots, time = u ? (shots > 1 ? say`excitation ${tr.shot[i] + 1} of ${shots}` : `${Math.round(100 * u)}%`) : '';
             if (u === 0) return ['<strong>Excitation.</strong> All spins are in step: we are at the centre of k-space.', time];
             if (u >= 1) return ['<strong>k-space is covered.</strong> An inverse Fourier transform now gives the image, whatever the path was.', time];
             if (S.traj === 'cartesian') return [tr.adc[i] ? '<strong>Readout.</strong> Gx is on and the receiver stores one horizontal line.' : '<strong>Set-up.</strong> Gy picks the line, Gx moves to its left end.', time];
@@ -343,7 +345,7 @@ const steps = [
         controls: [
             { type: 'range', key: 'fov', label: 'Field of view', min: 120, max: 256, step: 4, fmt: v => `${v} mm` },
             { type: 'select', key: 'matrix', label: 'Matrix', options: [[32, '32 × 32'], [64, '64 × 64'], [128, '128 × 128'], [256, '256 × 256']] },
-            { type: 'readout', html: s => `Gap Δk = 1/FOV = <strong>${(1000 / s.fov).toFixed(1)} /m</strong><br>Reach k<sub>max</sub> = <strong>${(1000 * s.matrix / 2 / s.fov).toFixed(0)} /m</strong><br>Pixel = FOV/matrix = <strong>${(s.fov / s.matrix).toFixed(2)} mm</strong>` }
+            { type: 'readout', html: s => say`Gap Δk = 1/FOV = <strong>${(1000 / s.fov).toFixed(1)} /m</strong><br>Reach k<sub>max</sub> = <strong>${(1000 * s.matrix / 2 / s.fov).toFixed(0)} /m</strong><br>Pixel = FOV/matrix = <strong>${(s.fov / s.matrix).toFixed(2)} mm</strong>` }
         ],
         explain: `
             <p><b>FOV = 1/Δk.</b> If the head is larger than the FOV, the part outside wraps to the opposite side. This shows along the phase direction (here up-down). Along the frequency direction scanners sample faster and filter, so the image is simply cut off.</p>
@@ -359,8 +361,9 @@ const steps = [
             const { fov, matrix } = S;
             Plot.image(l.canvas.img, memo('fov', `${fov}/${matrix}`, () => acquire(fov, matrix)), matrix, { max: 1 });
             if (fov < 180) return '<strong>Wrap-around.</strong> The gap between samples is too large for this head, so its top and bottom fold over each other.';
-            if (fov / matrix > 3) return `<strong>Coarse pixels.</strong> Only the centre of k-space is sampled, so pixels are ${(fov / matrix).toFixed(1)} mm wide.`;
-            return `<strong>The head fits, pixels are ${(fov / matrix).toFixed(1)} mm.</strong> Shrink the FOV to see it wrap, or the matrix to see it blur.`;
+            if (fov / matrix > 3) return say`<strong>Coarse pixels.</strong> Only the centre of k-space is sampled, so pixels are ${(fov / matrix).toFixed(1)} mm wide.`;
+            if (fov < 214) return '<strong>Cut off at the sides.</strong> The FOV is narrower than the head. Along the frequency direction (here left-right) the image is cut off instead of wrapping.';
+            return say`<strong>The head fits, pixels are ${(fov / matrix).toFixed(1)} mm.</strong> Shrink the FOV to see it wrap, or the matrix to see it blur.`;
         }
     },
     {
@@ -380,8 +383,8 @@ const steps = [
                     { label: 'T2w centre + T1w edge', set: { mode: 't2in' } }, { label: 'T1w centre + T2w edge', set: { mode: 't1in' } }
                 ]
             },
-            { type: 'range', key: 'radius', label: 'Size of the centre', min: 2, max: 60, step: 1, fmt: v => `${v}% of the way out` },
-            { type: 'readout', html: s => `The centre holds <strong>${(Math.PI / 4 * s.radius * s.radius / 100).toFixed(1)}%</strong> of all samples` }
+            { type: 'range', key: 'radius', label: 'Size of the centre', min: 2, max: 60, step: 1, fmt: v => say`${v}% of the way out` },
+            { type: 'readout', html: s => say`The centre holds <strong>${(Math.PI / 4 * s.radius * s.radius / 100).toFixed(s.radius < 4 ? 2 : 1)}%</strong> of all samples` }
         ],
         explain: `
             <p><b>Centre = contrast and signal, edge = detail.</b> Both parts cover the whole image; they just carry different kinds of information.</p>
@@ -402,6 +405,8 @@ const steps = [
             const { ctx, x, y, size } = Plot.image(l.canvas.k, r.map, M, { max: 0.8 });
             if (mode !== 'all') { ctx.strokeStyle = C.yellow; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2 * radius / 100, 0, 2 * Math.PI); ctx.stroke(); }
             Plot.image(l.canvas.img, mode === 'edge' ? r.img.map(Math.abs) : r.img, M, { max: mode === 'edge' ? 0.5 : 1, smooth: true });
+            // Below this radius the caption of the mode would not fit the picture
+            if (radius < { centre: 4, edge: 5, t2in: 6, t1in: 11, all: 0 }[mode]) return '<strong>The centre is too small.</strong> Contrast information reaches beyond this circle, so the edge still carries part of it.';
             return {
                 centre: '<strong>Centre only.</strong> Contrast is right, but the image is blurred.',
                 edge: '<strong>Edge only.</strong> Sharp outlines without any contrast between the tissues (shown brighter).',

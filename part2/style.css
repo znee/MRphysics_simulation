@@ -1231,3 +1231,24 @@ canvas {
         padding: 0.4rem 0.5rem;
     }
 }
+
+/* Chart.js fills its parent: without this box the axis title would hang below the card */
+.chart-box { flex: 1; min-height: 0; min-width: 0; position: relative; }
+.phase-wheel-controls button { width: auto; }
+.phase-info { min-height: 92px; }
+@media (max-width: 768px) {
+    .phase-info { min-height: 109px; }
+    .chart-container { min-height: 260px; }
+}
+@media (max-width: 640px) {
+    .app-container > .course-bar { margin: 8px 12px; }
+}
+
+/* Picture, tissues and formula do not fit side by side: narrower formula, then below */
+@media (min-width: 769px) and (max-width: 1360px) {
+    .first-row-container { flex-wrap: wrap; }
+    #equation-overlay { max-width: 215px; }
+}
+@media (min-width: 769px) and (max-width: 1240px) {
+    #equation-overlay { max-width: 100%; }
+}

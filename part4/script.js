@@ -29,8 +29,8 @@ const ARTIFACTS = {
     wrap: { label: 'Wrap-around', set: { skip: 2 }, look: 'Parts of the head fold over onto the opposite side, along the phase direction.', why: 'Lines are too far apart in k-space, so the field of view is smaller than the head (aliasing).', fix: 'Larger field of view, phase oversampling, saturation bands, or parallel imaging to unfold it.' },
     motion: { label: 'Motion ghosts', set: { motion: 45 }, look: 'Repeated faint copies along the phase direction, whatever the direction of the motion.', why: 'Each line is measured at another moment. Periodic motion makes the lines inconsistent in a regular pattern.', fix: 'Breath-hold, gating or triggering, faster or radial scans, or swap the phase direction away from the lesion.' },
     gibbs: { label: 'Gibbs ringing', set: { matrix: 96, thermal: false, bw: 200 }, look: 'Thin bright and dark lines parallel to sharp edges, fading with distance.', why: 'k-space is cut off early, so the finest waves needed for a sharp edge are missing (truncation).', fix: 'Larger matrix or a smoothing filter. In the spinal cord it can imitate a syrinx.' },
-    chem: { label: 'Chemical shift', set: { bw: 14 }, look: 'Scalp fat is displaced along the frequency direction: a dark gap on one side, a bright overlap on the other.', why: 'Fat precesses 440 Hz slower than water at 3 T, and the scanner reads frequency as position.', fix: 'Higher bandwidth, fat saturation, or swap the frequency direction.' },
-    suscept: { label: 'Susceptibility', set: { source: 'gre' }, look: 'A signal void much larger than the clip itself, with bright distorted edges.', why: 'Metal or air changes the field nearby. Protons inside one voxel dephase, and their position is misread.', fix: 'Spin echo instead of gradient echo, shorter TE, higher bandwidth, thinner slices. For blood products the effect is useful (SWI).' },
+    chem: { label: 'Chemical shift', set: { bw: 14 }, look: 'Scalp fat is displaced along the frequency direction: the dark gap widens on one side, and on the other the fat moves onto the tissue inside it. With a larger shift the overlap looks bright.', why: 'Fat precesses 440 Hz slower than water at 3 T, and the scanner reads frequency as position.', fix: 'Higher bandwidth, fat saturation, or swap the frequency direction.' },
+    suscept: { label: 'Susceptibility', set: { source: 'gre' }, look: 'A signal void much larger than the clip itself. In real images its edges are often bright and distorted.', why: 'Metal or air changes the field nearby. Protons inside one voxel dephase, and their position is misread.', fix: 'Spin echo instead of gradient echo, shorter TE, higher bandwidth, thinner slices. For blood products the effect is useful (SWI).' },
     epi: { label: 'EPI distortion', set: { source: 'epi', fatsat: true, etl: 1, tr: 5000 }, look: 'Tissue near the clip is stretched or piled up along the phase direction, over centimetres.', why: 'In EPI the phase direction is sampled very slowly, so a small field error becomes a large shift. Typical for diffusion images near the skull base.', fix: 'Parallel imaging (try R = 2 with unfolding), multi-shot EPI, or correction with reversed phase direction.' },
     spike: { label: 'Spike', set: { spike: true }, look: 'Regular stripes across the whole image ("herringbone" or "corduroy").', why: 'One faulty k-space point adds one full stripe pattern to the image.', fix: 'Repeat the scan and call service: loose metal or a gradient or coil fault may cause it.' }
 };
@@ -253,22 +253,22 @@ function updateReadouts() {
     document.getElementById('tileTime').textContent = formatTime(scanSeconds());
     document.getElementById('tileSNR').textContent = `${relativeSNR().toFixed(2)}×`;
     document.getElementById('tilePixel').textContent = `${(FOV_MM / S.matrix).toFixed(2)} mm`;
-    const nex = `${S.nex} average${S.nex > 1 ? 's' : ''}`;
+    const nex = S.nex > 1 ? say`${S.nex} averages` : say('1 average');
     document.getElementById('timeFormula').textContent = S.source === 'epi'
-        ? `Single-shot EPI: ${S.tr} ms × ${nex}`
-        : `${S.tr} ms × ${linesMeasured()} lines × ${nex}${S.etl > 1 ? ` ÷ ${S.etl}` : ''}`;
+        ? say`Single-shot EPI: ${S.tr} ms × ${nex}`
+        : say`${S.tr} ms × ${linesMeasured()} lines × ${nex}${S.etl > 1 ? ` ÷ ${S.etl}` : ''}`;
     const a = ARTIFACTS[S.artifact];
     document.getElementById('artifactCard').innerHTML = a
-        ? `<h2>${a.label}</h2><dl><dt>Looks like</dt><dd>${a.look}</dd><dt>Cause</dt><dd>${a.why}</dd><dt>Remedy</dt><dd>${a.fix}</dd></dl>`
-        : '<h2>Your own settings</h2><dl><dt>Tip</dt><dd>Several effects can be combined. Choose an entry under "Artifacts" to return to a single, explained example.</dd></dl>';
+        ? `<h2>${say(a.label)}</h2><dl><dt>${say('Looks like')}</dt><dd>${say(a.look)}</dd><dt>${say('Cause')}</dt><dd>${say(a.why)}</dd><dt>${say('Remedy')}</dt><dd>${say(a.fix)}</dd></dl>`
+        : `<h2>${say('Your own settings')}</h2><dl><dt>${say('Tip')}</dt><dd>${say('Several effects can be combined. Choose an entry under "Artifacts" to return to a single, explained example.')}</dd></dl>`;
 }
 
 function updateStatus() {
     const n = S.matrix, el = document.getElementById('statusText');
-    if (!line) el.textContent = 'k-space is empty.';
-    else if (line >= n) el.textContent = `Complete: ${linesMeasured()} lines measured.`;
-    else el.textContent = `Line ${line} of ${n} · ${formatTime(scanSeconds() * line / n)} of ${formatTime(scanSeconds())}`;
-    document.getElementById('btnFill').textContent = playing ? '▶ Filling…' : line > 0 && line < n ? '▶ Continue' : '▶ Watch k-space fill';
+    if (!line) el.textContent = say('k-space is empty.');
+    else if (line >= n) el.textContent = say`Complete: ${linesMeasured()} lines measured.`;
+    else el.textContent = say`Line ${line} of ${n} · ${formatTime(scanSeconds() * line / n)} of ${formatTime(scanSeconds())}`;
+    document.getElementById('btnFill').textContent = say(playing ? '▶ Filling…' : line > 0 && line < n ? '▶ Continue' : '▶ Watch k-space fill');
     document.getElementById('btnStop').disabled = !playing;
 }
 
@@ -293,11 +293,11 @@ function drawImages() {
     if (inspecting) {
         const { kx, ky } = inspecting;
         paint(ctx, (i, d, j) => grey(d, j, 127.5 + 127.5 * Math.cos(2 * Math.PI * (kx * (i % N) + ky * Math.floor(i / N)) / N)));
-        title.innerHTML = `Its stripe pattern <small>(${kx}, ${ky})</small>`.replace(/-/g, '−');
+        title.innerHTML = say`Its stripe pattern <small>(${kx}, ${ky})</small>`.replace(/-/g, '−');
         return;
     }
     paint(ctx, (i, d, j) => grey(d, j, truth[i] / max * 255));
-    title.textContent = 'True object';
+    title.textContent = say('True object');
     if (S.source !== 'off') {
         for (const c of [ctx, ...(comparing ? [ctxOf('reconCanvas')] : [])]) {
             c.strokeStyle = '#e76624'; c.lineWidth = 3;
@@ -399,7 +399,7 @@ add('ctl-speed', [
     { type: 'range', key: 'skip', label: 'Acceleration R (measure every Rth line)', min: 1, max: 4, step: 1, fmt: v => v === 1 ? 'off' : `R = ${v}` },
     { type: 'check', key: 'pi', label: 'Parallel imaging: unfold with the coil array' },
     { type: 'select', key: 'pf', label: 'Partial Fourier', options: [[1, 'Off (all lines)'], [0.75, '6/8 of the lines'], [0.625, '5/8 of the lines']] },
-    { type: 'select', key: 'pfRecon', label: 'Missing half of k-space', options: [['conjugate', 'Filled by symmetry'], ['zero', 'Left empty (zero-filled)']] }
+    { type: 'select', key: 'pfRecon', label: 'Unmeasured k-space lines', options: [['conjugate', 'Filled by symmetry'], ['zero', 'Left empty (zero-filled)']] }
 ]);
 add('ctl-artifacts', [
     { type: 'range', key: 'motion', label: 'Breathing motion', min: 0, max: 100, step: 1, fmt: v => `±${(v / 100 * 15 / N * FOV_MM).toFixed(1)} mm` },
@@ -408,7 +408,7 @@ add('ctl-artifacts', [
     { type: 'check', key: 'spike', label: 'Spike in k-space' },
     { type: 'select', key: 'source', label: 'Metal clip or air pocket', options: [['off', 'None'], ['se', 'Present, spin echo'], ['gre', 'Present, gradient echo'], ['epi', 'Present, EPI readout']] },
     { type: 'check', key: 'fatsat', label: 'Fat saturation' },
-    { type: 'range', key: 'speed', label: 'Filling speed', min: 1, max: 12, step: 1, fmt: v => `${v} lines per frame` }
+    { type: 'range', key: 'speed', label: 'Filling speed', min: 1, max: 12, step: 1, fmt: v => say`${v} lines per frame` }
 ]);
 
 document.getElementById('btnFill').addEventListener('click', () => {
@@ -426,7 +426,8 @@ document.getElementById('compare').addEventListener('click', e => {
     comparing = !comparing;
     e.target.setAttribute('aria-pressed', comparing);
     e.target.classList.toggle('active', comparing);
-    e.target.textContent = comparing ? 'Show reconstructed image' : 'Show true object';
+    e.target.textContent = say(comparing ? 'Show reconstructed image' : 'Show true object');
+    document.getElementById('reconTitle').textContent = say(comparing ? 'True object' : 'Reconstructed image');
     drawImages();
 });
 
@@ -446,7 +447,7 @@ async function start() {
     try {
         await loadObject(wanted);
     } catch {
-        document.getElementById('statusText').textContent = 'The image could not be loaded. Choose another object.';
+        document.getElementById('statusText').textContent = say('The image could not be loaded. Choose another object.');
         return;
     }
     if (wanted !== S.object) return;      // another object was chosen while loading

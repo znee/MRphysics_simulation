@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="../common/lesson.css">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="../common/course.css">
+    <script src="../common/i18n.js"></script>
 </head>
 
 <body>
@@ -23,7 +24,7 @@
         <main class="lab">
             <section class="lab-main" aria-label="Reconstructed image">
                 <div class="panel recon-panel">
-                    <h3>Reconstructed image <button class="chip" id="compare" aria-pressed="false">Show true object</button></h3>
+                    <h3><span id="reconTitle">Reconstructed image</span> <button class="chip" id="compare" aria-pressed="false">Show true object</button></h3>
                     <div class="image-box">
                         <canvas id="reconCanvas" width="512" height="512" role="img" aria-label="Reconstructed image"></canvas>
                         <span class="axis-tag axis-freq">Frequency encoding →</span>
@@ -79,17 +80,19 @@
                     <summary>Explain more</summary>
                     <div class="explain">
                         <p><b>Scan time</b> = TR × phase-encoding lines × averages ÷ echo train length. Skipping lines (R) or partial Fourier shortens it directly. Frequency encoding costs no extra repetitions.</p>
-                        <p><b>SNR</b> ∝ voxel area × √(number of samples) × √averages ÷ √bandwidth. Doubling the matrix halves SNR and doubles the time.</p>
+                        <p><b>SNR</b> ∝ pixel area × √(number of samples) × √averages ÷ √bandwidth. Doubling the matrix halves SNR and doubles the time.</p>
                         <p><b>Partial Fourier</b> uses the symmetry S(−k) = S*(k) of a real image, so little more than half of the lines is enough.</p>
                         <p><b>Parallel imaging</b> uses the different view of each coil element to unfold the wrapped image. The price is SNR ÷ (g·√R). This demo recovers the skipped lines exactly and adds the matching noise (g = 1 + 0.1·(R − 1)); a real reconstruction leaves some residual aliasing and noise that varies over the image.</p>
                         <p><b>k-space colours:</b> white = measured, cyan = recovered by parallel imaging, black = missing.</p>
-                        <p><b>Simplifications.</b> Changing TR or the echo train here changes only the time; their effect on contrast is in Part 2. Fat is shifted by 440 Hz (3 T).</p>
+                        <p><b>Simplifications.</b> Changing TR or the echo train here changes only the time; their effect on contrast is covered in Parts 2 and 4.1. Fat is shifted by 440 Hz (3 T).</p>
                     </div>
                 </details>
                 <p class="credit">Jinhee Jang, MD, PhD<br>Department of Radiology, Seoul St. Mary's Hospital</p>
             </aside>
         </main>
     </div>
+    <script src="../common/ko.js"></script>
+    <script src="ko.js"></script>
     <script src="brain_data.js"></script>
     <script src="../common/fft.js"></script>
     <script src="../common/lesson.js"></script>

@@ -69,20 +69,20 @@ function steadySignal(seq, fa, TR, T1, T2) {
         ? Math.sin(a) * (1 - E1) / (1 - (E1 - E2) * Math.cos(a) - E1 * E2)
         : Math.sin(a) * (1 - E1) / (1 - Math.cos(a) * E1);
 }
-/** Pulses needed to come within about 2% of the steady state */
+/** Pulses needed until less than 1% of the initial deviation from the steady state is left */
 function pulsesNeeded() {
     const a = S.faSS * DEG;
     const rate = S.seq === 'bssfp'
         ? S.trSS * (Math.cos(a / 2) ** 2 / S.T1ss + Math.sin(a / 2) ** 2 / S.T2ss)
         : S.trSS / S.T1ss - Math.log(Math.max(0.05, Math.cos(a)));
-    return clamp(Math.ceil(4 / rate), 12, 400);
+    return clamp(Math.ceil(5 / rate), 12, 400);
 }
 
 const PULSE_MS = 1, B1_HZ = 250;     // 1 ms hard pulse, 250 Hz = 5.9 µT → 90° on resonance
 /** M in the frame rotating with the RF, t ms into a pulse that is off by df Hz */
 function rfRotation(t, df) {
     const w1 = B1_HZ, we = Math.hypot(w1, df);
-    const nx = w1 / we, nz = df / we;
+    const nx = w1 / we, nz = -df / we;                             // RF too fast: the field left over points down
     const th = -2 * Math.PI * we * t / 1000;                        // left-handed about B_eff
     const c = Math.cos(th), s = Math.sin(th);
     return [nx * nz * (1 - c), -nx * s, c + nz * nz * (1 - c)];     // Rodrigues on (0,0,1)
@@ -106,7 +106,7 @@ function cornerNote(view, lines) {
     ctx.font = `12px ${Plot.FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     lines.forEach(([color, text], i) => {
         ctx.fillStyle = color; ctx.beginPath(); ctx.arc(14, 16 + i * 19, 5, 0, 2 * Math.PI); ctx.fill();
-        ctx.fillStyle = C.muted; ctx.fillText(text, 26, 16 + i * 19);
+        ctx.fillStyle = C.muted; ctx.fillText(say(text), 26, 16 + i * 19);
     });
 }
 const speedLegend = view => cornerNote(view, [[speedColor(1), 'precesses faster'], [speedColor(0.5), 'average'], [speedColor(0), 'precesses slower']]);
@@ -142,7 +142,7 @@ const steps = [
         run: 'Switch B₀ on', duration: 9000,
         controls: [
             { type: 'range', key: 'B0', label: 'Field strength B₀', min: 0.5, max: 3, step: 0.5, fmt: v => `${v} T` },
-            { type: 'readout', html: s => `Surplus pointing along B₀: <strong>${(SURPLUS_PER_T * s.B0).toFixed(1)} per million</strong>` }
+            { type: 'readout', html: s => say`Surplus pointing along B₀: <strong>${(SURPLUS_PER_T * s.B0).toFixed(1)} per million</strong>` }
         ],
         advanced: [{ type: 'range', key: 'T1', label: 'Tissue T1', min: 200, max: 3000, step: 50, fmt: v => `${v} ms` }],
         explain: `
@@ -170,13 +170,13 @@ const steps = [
                     { name: 'M₀(1 − e^(−t/T1))', color: C.muted, dash: [6, 4], width: 1.5, ...theory }
                 ],
                 vlines: [{ x: S.T1, label: `T1 = ${S.T1} ms: 63%`, dash: [6, 4] }],
-                hlines: [{ y: M0, label: `M₀ = ${M0.toFixed(1)} ppm` }]
+                hlines: [{ y: M0, label: say`M₀ = ${M0.toFixed(1)} ppm` }]
             });
             const time = on ? ms(t) : '';
             if (!on) return ['<strong>No field.</strong> The protons point every way, so they cancel: M = 0.', time];
             if (u < 0.08) return ['<strong>Field on.</strong> Every proton starts to precess around B₀. The sum is still almost zero.', time];
             if (u < 0.7) return ['<strong>T1 relaxation.</strong> Slightly more protons lean toward B₀, so M grows along it.', time];
-            return [`<strong>Equilibrium.</strong> The surplus is only ${M0.toFixed(0)} per million, yet 1 mL of water holds about 7 × 10²² protons. M is now big enough to use.`, time];
+            return [say`<strong>Equilibrium.</strong> The surplus is only ${M0.toFixed(0)} per million, yet 1 mL of water holds about 7 × 10²² protons. M is now big enough to use.`, time];
         }
     },
     {
@@ -192,7 +192,7 @@ const steps = [
         run: 'Send the RF pulse', duration: 9000,
         controls: [
             { type: 'range', key: 'fa', label: 'Flip angle α', min: 10, max: 180, step: 5, fmt: v => `${v}°` },
-            { type: 'readout', html: s => `Signal right after the pulse: <strong>sin ${s.fa}° = ${pct(Math.sin(s.fa * DEG))}</strong> of the maximum` }
+            { type: 'readout', html: s => say`Signal right after the pulse: <strong>sin ${s.fa}° = ${pct(Math.sin(s.fa * DEG))}</strong> of the maximum` }
         ],
         explain: `
             <p><b>Resonance.</b> The RF pulse must match the precession (Larmor) frequency, f = 42.58 MHz/T × B₀: 63.9 MHz at 1.5 T. See the Resonance step for what happens otherwise.</p>
@@ -225,9 +225,9 @@ const steps = [
                 hlines: u >= PULSE ? [{ y: Math.sin(a), label: `sin α = ${Math.sin(a).toFixed(2)}` }] : []
             });
             if (u === 0) return '<strong>M is still.</strong> A steady magnet induces no voltage, so there is no signal.';
-            if (inPulse) return `<strong>RF on.</strong> B₁ turns at the same speed as M and tips it a little further each turn: now ${Math.round(S.fa * phase(u, 0, PULSE))}°.`;
+            if (inPulse) return say`<strong>RF on.</strong> B₁ turns at the same speed as M and tips it a little further each turn: now ${Math.round(S.fa * phase(u, 0, PULSE))}°.`;
             if (Math.sin(a) < 0.03) return '<strong>180°: no signal.</strong> M points against B₀, so nothing sweeps past the coil.';
-            return `<strong>RF off: this is the MR signal.</strong> The transverse part of M (${pct(Math.sin(a))}) sweeps past the coil and induces a voltage.`;
+            return say`<strong>RF off: this is the MR signal.</strong> The transverse part of M (${pct(Math.sin(a))}) sweeps past the coil and induces a voltage.`;
         }
     },
     {
@@ -243,7 +243,7 @@ const steps = [
         run: 'Tip M by 90°', duration: 9000,
         controls: [
             { type: 'range', key: 'df', label: 'Field unevenness', min: 0, max: 20, step: 1, fmt: v => `±${v} Hz` },
-            { type: 'readout', html: s => `T2 = <strong>${s.T2} ms</strong>, but the signal fades with T2* = <strong>${ms(t2star())}</strong>` }
+            { type: 'readout', html: s => say`T2 = <strong>${s.T2} ms</strong>, the signal fades with T2* = <strong>${ms(t2star())}</strong>` }
         ],
         advanced: [{ type: 'range', key: 'T2', label: 'Tissue T2', min: 30, max: 300, step: 10, fmt: v => `${v} ms` }],
         explain: `
@@ -265,7 +265,7 @@ const steps = [
                 const p = Math.PI / 2 - 2 * Math.PI * f * t / 1000;
                 return { v: [e2 * Math.cos(p), e2 * Math.sin(p), 0], color: speedColor(i / (n - 1)), arrow: true, alpha: 0.85 };
             });
-            views.spin.draw({ spins, M: [0, sig, 0], Mlabel: '', sum: `Sum = ${pct(sig)}`, axes: 'rot' });
+            views.spin.draw({ spins, M: [0, sig, 0], Mlabel: '', sum: say`Sum = ${pct(sig)}`, axes: 'rot' });
             speedLegend(views.spin);
             const upto = Math.max(t, 1e-6), env = x => Math.exp(-x / t2star());
             Plot.draw(l.canvas.fid, {
@@ -281,7 +281,7 @@ const steps = [
             if (u === 0) return ['<strong>Right after the pulse</strong> all groups point the same way: full signal.', '0 ms'];
             if (S.df === 0) return ['<strong>Perfect field.</strong> No fanning out; only T2 shrinks the arrows.', ms(t)];
             if (u < 0.35) return ['<strong>Fanning out.</strong> Faster groups pull ahead, slower ones fall behind. The arrows start to cancel.', ms(t)];
-            return [`<strong>Out of step.</strong> The arrows still have ${pct(e2)} of their length, but their sum is down to ${pct(sig)}.`, ms(t)];
+            return [say`<strong>Out of step.</strong> The arrows still have ${pct(e2)} of their length, but their sum is down to ${pct(sig)}.`, ms(t)];
         }
     },
     {
@@ -297,7 +297,7 @@ const steps = [
         run: 'Make the echoes', duration: 11000,
         controls: [
             { type: 'range', key: 'TE', label: 'Echo time TE', min: 10, max: 120, step: 2, fmt: v => `${v} ms` },
-            { type: 'readout', html: s => `At TE: spin echo <strong>${pct(Math.exp(-s.TE / s.T2))}</strong>, gradient echo <strong>${pct(Math.exp(-s.TE / t2star()))}</strong>` }
+            { type: 'readout', html: s => say`At TE: spin echo <strong>${pct(Math.exp(-s.TE / s.T2))}</strong>, gradient echo <strong>${pct(Math.exp(-s.TE / t2star()))}</strong>` }
         ],
         advanced: [
             { type: 'range', key: 'df', label: 'Field unevenness', min: 0, max: 20, step: 1, fmt: v => `±${v} Hz` },
@@ -306,7 +306,7 @@ const steps = [
         explain: `
             <p><b>Spin echo.</b> The 180° pulse mirrors the fan at TE/2. Whatever a group gained in the first half it loses in the second, so the echo height depends on T2 only: e<sup>−TE/T2</sup>.</p>
             <p><b>Gradient echo.</b> There is no 180° pulse. A gradient dephases the groups on purpose and is then reversed. It undoes its own effect, but not the field differences, so the echo height follows T2*: e<sup>−TE/T2*</sup>.</p>
-            <p><b>In the clinic.</b> That is why blood products, calcium and air are dark on gradient echo, T2* and SWI images, but much less so on spin echo.</p>
+            <p><b>In the clinic.</b> That is why blood products, calcium and tissue next to air are dark on gradient echo, T2* and SWI images, but much less so on spin echo.</p>
             <p>For clarity the spin-echo side leaves out its readout gradient, so only the field differences are visible.</p>`,
         views: [
             { id: 'se', title: 'Spin echo', sub: '90° then 180°' },
@@ -336,8 +336,8 @@ const steps = [
                 return { v: [e2 * Math.cos(p), e2 * Math.sin(p), 0], color: speedColor(i / (n - 1)), arrow: true, alpha: 0.85 };
             });
             const sSE = spinEchoSignal(t, TE), sGRE = gradientEchoSignal(t, TE);
-            views.se.draw({ spins: se, M: [0, sSE, 0], Mlabel: '', sum: `Sum = ${pct(sSE)}`, axes: 'rot' });
-            views.gre.draw({ spins: gre, M: [0, sGRE, 0], Mlabel: '', sum: `Sum = ${pct(sGRE)}`, axes: 'rot' });
+            views.se.draw({ spins: se, M: [0, sSE, 0], Mlabel: '', sum: say`Sum = ${pct(sSE)}`, axes: 'rot' });
+            views.gre.draw({ spins: gre, M: [0, sGRE, 0], Mlabel: '', sum: say`Sum = ${pct(sGRE)}`, axes: 'rot' });
             speedLegend(views.se);
 
             const upto = Math.max(t, 1e-6);
@@ -361,10 +361,12 @@ const steps = [
             });
             const time = ms(t);
             if (u === 0) return ['<strong>Right after the 90° pulse</strong> both have full signal.', time];
-            if (u < flipA) return ['<strong>Both fan out.</strong> Left: field differences alone. Right: a gradient adds extra spread on purpose.', time];
-            if (u < flipB) return ['<strong>TE/2.</strong> Left: the 180° pulse turns the fan over, so the leaders are now behind. Right: the gradient is reversed instead.', time];
-            if (t < TE * 0.97) return ['<strong>Coming back.</strong> Left: the fast groups catch up. Right: only the gradient spread is undone.', time];
-            if (t < TE * 1.1) return [`<strong>Echo.</strong> The spin echo recovers to the T2 curve (${pct(Math.exp(-TE / S.T2))}); the gradient echo only reaches the T2* curve (${pct(Math.exp(-TE / t2star()))}).`, time];
+            if (S.df === 0 && t < TE * 0.97) return ['<strong>Perfect field.</strong> Spin echo: there is nothing to refocus. Gradient echo: the gradient spreads the arrows and then brings them all back.', time];
+            if (u < flipA) return ['<strong>Both fan out.</strong> Spin echo: field differences alone. Gradient echo: a gradient adds extra spread on purpose.', time];
+            if (u < flipB) return ['<strong>TE/2.</strong> Spin echo: the 180° pulse turns the fan over, so the leaders are now behind. Gradient echo: the gradient is reversed instead.', time];
+            if (t < TE * 0.97) return ['<strong>Coming back.</strong> Spin echo: the fast groups catch up. Gradient echo: only the gradient spread is undone.', time];
+            if (S.df === 0) return [t < TE * 1.1 ? '<strong>Echo.</strong> Without field differences both echoes reach the T2 curve.' : '<strong>After TE</strong> only the gradient echo dephases again; the spin echo just keeps fading with T2.', time];
+            if (t < TE * 1.1) return [say`<strong>Echo.</strong> The spin echo recovers to the T2 curve (${pct(Math.exp(-TE / S.T2))}); the gradient echo only reaches the T2* curve (${pct(Math.exp(-TE / t2star()))}).`, time];
             return ['<strong>After TE</strong> both dephase again. The scanner reads the signal in a window centred on TE.', time];
         }
     },
@@ -391,7 +393,7 @@ const steps = [
             {
                 type: 'readout', html: s => {
                     const wm = Brain.signal(Brain.tissues.wm, s.tr, s.te), csf = Brain.signal(Brain.tissues.csf, s.tr, s.te);
-                    return `White matter <strong>${wm.toFixed(2)}</strong>, CSF <strong>${csf.toFixed(2)}</strong>`;
+                    return say`White matter <strong>${wm.toFixed(2)}</strong>, CSF <strong>${csf.toFixed(2)}</strong>`;
                 }
             }
         ],
@@ -425,8 +427,9 @@ const steps = [
                 points: [wm, csf].map((t, i) => ({ x: te, y: sig(t)(te), color: [C.orange, C.blue][i], label: sig(t)(te).toFixed(2) }))
             });
             const a = sig(wm)(te), b = sig(csf)(te);
-            if (b > a * 1.15) return '<strong>CSF is brighter than white matter.</strong> CSF had time to recover and has hardly faded by TE.';
-            if (a > b * 1.15) return '<strong>White matter is brighter than CSF.</strong> CSF has not recovered within TR, so it starts with little signal.';
+            const got = tissue => pct(1 - Math.exp(-tr / tissue.T1));
+            if (b > a * 1.15) return say`<strong>CSF is brighter than white matter.</strong> CSF has recovered to ${got(csf)} within TR and hardly fades until TE, while white matter fades fast.`;
+            if (a > b * 1.15) return say`<strong>White matter is brighter than CSF.</strong> Within TR white matter has recovered to ${got(wm)}, but CSF only to ${got(csf)}.`;
             return '<strong>Little contrast between CSF and white matter</strong> at this TR and TE: the T1 and T2 effects roughly cancel.';
         }
     },
@@ -444,7 +447,7 @@ const steps = [
         controls: [
             { type: 'select', key: 'seq', label: 'Sequence', options: [['spoiled', 'Spoiled GRE (FLASH, SPGR, T1-FFE)'], ['bssfp', 'Balanced SSFP (TrueFISP, FIESTA, bFFE)']] },
             { type: 'range', key: 'faSS', label: 'Flip angle α', min: 2, max: 90, step: 1, fmt: v => `${v}°` },
-            { type: 'readout', html: s => `Steady-state signal <strong>${steadySignal(s.seq, s.faSS, s.trSS, s.T1ss, s.T2ss).toFixed(3)}</strong> · Ernst angle <strong>${(Math.acos(Math.exp(-s.trSS / s.T1ss)) / DEG).toFixed(0)}°</strong>` }
+            { type: 'readout', html: s => say`Steady-state signal <strong>${steadySignal(s.seq, s.faSS, s.trSS, s.T1ss, s.T2ss).toFixed(3)}</strong> · Ernst angle <strong>${(Math.acos(Math.exp(-s.trSS / s.T1ss)) / DEG).toFixed(0)}°</strong>` }
         ],
         advanced: [
             { type: 'range', key: 'trSS', label: 'TR', min: 3, max: 200, step: 1, fmt: v => `${v} ms` },
@@ -452,7 +455,7 @@ const steps = [
             { type: 'range', key: 'T2ss', label: 'T2', min: 20, max: 500, step: 10, fmt: v => `${v} ms` }
         ],
         explain: `
-            <p><b>Spoiled GRE</b> destroys leftover transverse magnetization before each pulse. Signal: sin α (1 − E₁)/(1 − E₁ cos α), T1-weighted, E₁ = e<sup>−TR/T1</sup>.</p>
+            <p><b>Spoiled GRE</b> destroys leftover transverse magnetization before each pulse. Signal: sin α (1 − E₁)/(1 − E₁ cos α) with E₁ = e<sup>−TR/T1</sup>. It is T1-weighted when α is larger than the Ernst angle.</p>
             <p><b>Balanced SSFP</b> keeps it and reuses it. Its signal depends on T2/T1, so fluid and blood are bright (cardiac cine). An α/2 pulse half a TR before the train avoids large oscillations. Shown on resonance; off resonance, dark bands appear.</p>
             <p>The number of pulses shown adjusts to how long the steady state takes to build up.</p>`,
         views: [{ id: 'spin', title: 'M from pulse to pulse', sub: 'drag to rotate' }],
@@ -478,7 +481,7 @@ const steps = [
             const shown = u === 0 ? 0 : i + 1;
             const max = 1.15 * Math.max(...pulses.map(q => q.y), steadySignal(seq, faSS, trSS, T1ss, T2ss));
             Plot.draw(l.canvas.train, {
-                x: { min: 1, max: n, label: 'Pulse number', short: 'Pulse' }, y: { min: 0, max, label: 'Signal' },
+                x: { min: 1, max: n, label: 'Pulse number', short: 'Pulse', ticks: n < 30 ? [1, 5, 10, 15, 20, 25].filter(k => k <= n) : undefined }, y: { min: 0, max, label: 'Signal' },
                 series: [{ name: 'Signal', color: C.blue, width: 2.5, end: true, xs: pulses.slice(0, shown).map((_, k) => k + 1), ys: pulses.slice(0, shown).map(q => q.y) }],
                 hlines: [{ y: steadySignal(seq, faSS, trSS, T1ss, T2ss), label: 'Steady state' }]
             });
@@ -487,13 +490,13 @@ const steps = [
             Plot.draw(l.canvas.curve, {
                 x: { min: 0, max: 90, label: 'Flip angle (°)', short: 'α (°)' }, y: { min: 0, max: 1.2 * Math.max(...spoiled.ys, ...bssfp.ys), label: 'Signal' },
                 series: [{ name: 'Spoiled GRE', color: C.orange, ...spoiled }, { name: 'Balanced SSFP', color: C.aqua, ...bssfp }],
-                vlines: [{ x: ernst, label: `Ernst ${ernst.toFixed(0)}°`, dash: [6, 4] }],
+                vlines: [{ x: ernst, label: say`Ernst ${ernst.toFixed(0)}°`, dash: [6, 4] }],
                 points: [{ x: faSS, y: steadySignal(seq, faSS, trSS, T1ss, T2ss), color: seq === 'spoiled' ? C.orange : C.aqua, label: 'now' }]
             });
-            const time = u ? `pulse ${i + 1} of ${n}` : '';
+            const time = u ? say`pulse ${i + 1} of ${n}` : '';
             if (u === 0) return ['<strong>Full magnetization</strong> before the first pulse.', time];
-            if (u < 0.6) return ['<strong>Approach.</strong> Each pulse uses up part of M and T1 restores only a little before the next one.', time];
-            return [`<strong>Steady state.</strong> What each pulse removes, relaxation now restores: signal ${steadySignal(seq, faSS, trSS, T1ss, T2ss).toFixed(3)}.`, time];
+            if (Math.abs(p.y / steadySignal(seq, faSS, trSS, T1ss, T2ss) - 1) > 0.15) return ['<strong>Approach.</strong> Each pulse uses up part of M and T1 restores only a little before the next one.', time];
+            return [say`<strong>Steady state.</strong> What each pulse removes, relaxation now restores: signal ${steadySignal(seq, faSS, trSS, T1ss, T2ss).toFixed(3)}.`, time];
         }
     },
     {
@@ -509,11 +512,11 @@ const steps = [
         run: 'Send the RF pulse', duration: 7000,
         controls: [
             { type: 'range', key: 'off', label: 'RF error (off resonance)', min: -1000, max: 1000, step: 50, fmt: v => `${v > 0 ? '+' : ''}${v} Hz` },
-            { type: 'readout', html: s => { const m = rfRotation(PULSE_MS, s.off); return `Signal after the pulse: <strong>${pct(Math.hypot(m[0], m[1]))}</strong> of the maximum`; } }
+            { type: 'readout', html: s => { const m = rfRotation(PULSE_MS, s.off); return say`Signal after the pulse: <strong>${pct(Math.hypot(m[0], m[1]))}</strong> of the maximum`; } }
         ],
         explain: `
             <p><b>Rotating frame.</b> Seen from a frame that turns with the RF, B₁ stands still. On resonance B₀ drops out completely and M simply turns around B₁.</p>
-            <p><b>Off resonance</b> part of B₀ remains, so M turns around the tilted field B_eff instead and never reaches the transverse plane.</p>
+            <p><b>Off resonance</b> part of B₀ remains, so M turns around the tilted field B_eff instead. The further off resonance, the less M leaves the direction of B₀.</p>
             <p><b>Why it matters.</b> With a gradient switched on, the Larmor frequency differs from place to place, so one RF pulse excites only the slice whose frequency it matches (Part 3).</p>
             <p>The pulse is a 1 ms rectangular pulse with B₁ = 5.9 µT (250 Hz), a 90° pulse on resonance.</p>`,
         views: [{ id: 'lab', title: 'Standing in the room', sub: 'laboratory frame' }, { id: 'rot', title: 'Riding along with the RF', sub: 'rotating frame' }],
@@ -527,18 +530,18 @@ const steps = [
             views.lab.draw({ M: rotZ(m, spin(u)), trail: trailL, B0: true, axes: 'lab', B1: on ? rotZ([0.6, 0, 0], spin(u)) : null });
             views.rot.draw({
                 M: m, trail: trailR, axes: 'rot', B1: S.off === 0 && on ? [0.6, 0, 0] : null,
-                field: S.off !== 0 ? [0.8 * B1_HZ / we, 0, 0.8 * S.off / we] : null
+                field: S.off !== 0 ? [0.8 * B1_HZ / we, 0, -0.8 * S.off / we] : null
             });
             const after = df => { const e = rfRotation(PULSE_MS, df); return Math.hypot(e[0], e[1]); };
             Plot.draw(l.canvas.profile, {
                 x: { min: -1500, max: 1500, label: 'RF error (Hz)' }, y: { min: 0, max: 1.05, label: 'Signal', ticks: [0, 0.5, 1] },
                 series: [{ name: 'Signal after the pulse', color: C.blue, width: 2.5, ...curve(after, -1500, 1500, 300) }],
-                points: [{ x: S.off, y: after(S.off), color: C.orange, label: `this pulse: ${pct(after(S.off))}` }]
+                points: [{ x: S.off, y: after(S.off), color: C.orange, label: say`this pulse: ${pct(after(S.off))}` }]
             });
             const time = `${t.toFixed(2)} ms`;
             if (u === 0) return ['<strong>Before the pulse</strong> M lies along B₀ in both frames.', time];
             if (S.off === 0) return [u < 1 ? '<strong>On resonance.</strong> In the room M spirals down; riding along it simply tips around B₁.' : '<strong>On resonance:</strong> M ends in the transverse plane. Full signal.', time];
-            return [u < 1 ? '<strong>Off resonance.</strong> M turns around the tilted field B_eff instead of B₁.' : `<strong>Off resonance by ${S.off} Hz:</strong> only ${pct(after(S.off))} of the maximum signal.`, time];
+            return [u < 1 ? '<strong>Off resonance.</strong> M turns around the tilted field B_eff instead of B₁.' : say`<strong>Off resonance by ${S.off} Hz:</strong> ${pct(after(S.off))} of the maximum signal.`, time];
         }
     }
 ];

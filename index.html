@@ -12,8 +12,10 @@
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', system-ui, sans-serif; background: #0f172a; color: #f1f5f9; min-height: 100vh; display: flex; flex-direction: column; line-height: 1.5; }
         .container { max-width: 1120px; width: 100%; margin: 0 auto; padding: 3rem 1.5rem; flex: 1; }
-        h1 { font-size: 2.3rem; font-weight: 700; line-height: 1.2; margin-bottom: 0.6rem; }
+        h1 { font-size: 2.3rem; font-weight: 700; line-height: 1.2; margin-bottom: 0.6rem; text-wrap: balance; }
         .subtitle { color: #a3b1c6; font-size: 1.08rem; max-width: 42rem; }
+        .lang-switch { float: right; padding: 0.45rem 0.9rem; margin-left: 1rem; border: 1px solid #334155; border-radius: 8px; background: none; color: #a3b1c6; font: inherit; font-size: 0.9rem; cursor: pointer; }
+        .lang-switch:hover { color: #f1f5f9; border-color: #a3b1c6; }
         .start { display: inline-block; margin-top: 1.4rem; padding: 0.7rem 1.3rem; border-radius: 9px; background: #10b981; color: #03150f; font-weight: 600; text-decoration: none; }
         .start:hover { filter: brightness(1.12); }
 
@@ -35,6 +37,7 @@
             .cards { grid-template-columns: 1fr; }
         }
     </style>
+    <script src="common/i18n.js"></script>
 </head>
 
 <body>
@@ -86,6 +89,12 @@
         <p>Jinhee Jang, MD, PhD, Department of Radiology, Seoul St. Mary's Hospital</p>
         <p>This work was supported by the National Research Foundation of Korea (NRF) funded by the Korean government (MSIT) (RS-2023-00208409)</p>
     </footer>
+    <script src="common/ko.js"></script>
+    <script src="ko.js"></script>
+    <script>
+        I18N.page();
+        document.querySelector('header').prepend(I18N.switchButton());
+    </script>
 </body>
 
 </html>

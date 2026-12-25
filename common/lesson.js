@@ -18,27 +18,27 @@ class Controls {
             this.changed(c.key);
         };
         if (c.type === 'range') {
-            row.innerHTML = `<label for="${id}"><span>${c.label}</span><output for="${id}"></output></label>
+            row.innerHTML = `<label for="${id}"><span>${say(c.label)}</span><output for="${id}"></output></label>
                 <input type="range" id="${id}" min="${c.min}" max="${c.max}" step="${c.step}">`;
             const input = row.querySelector('input'), out = row.querySelector('output');
             input.addEventListener('input', () => change(parseFloat(input.value)));
-            this.widgets.push(() => { input.value = S[c.key]; out.textContent = c.fmt ? c.fmt(S[c.key], S) : S[c.key]; });
+            this.widgets.push(() => { input.value = S[c.key]; out.textContent = c.fmt ? say(c.fmt(S[c.key], S)) : S[c.key]; });
         } else if (c.type === 'select') {
-            row.innerHTML = `<label for="${id}">${c.label}</label><select id="${id}">${
-                c.options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
+            row.innerHTML = `<label for="${id}">${say(c.label)}</label><select id="${id}">${
+                c.options.map(([v, t]) => `<option value="${v}">${say(t)}</option>`).join('')}</select>`;
             const sel = row.querySelector('select');
             sel.addEventListener('change', () => change(typeof S[c.key] === 'number' ? parseFloat(sel.value) : sel.value));
             this.widgets.push(() => { sel.value = S[c.key]; });
         } else if (c.type === 'check') {
-            row.innerHTML = `<label><input type="checkbox" id="${id}"> <span>${c.label}</span></label>`;
+            row.innerHTML = `<label><input type="checkbox" id="${id}"> <span>${say(c.label)}</span></label>`;
             const box = row.querySelector('input');
             box.addEventListener('change', () => change(box.checked));
             this.widgets.push(() => { box.checked = S[c.key]; });
         } else if (c.type === 'presets') {
-            row.innerHTML = `<span class="preset-label">${c.label}</span><div class="preset-row"></div>`;
+            row.innerHTML = `<span class="preset-label">${say(c.label)}</span><div class="preset-row"></div>`;
             c.items.forEach(item => {
                 const b = document.createElement('button');
-                b.className = 'chip'; b.textContent = item.label;
+                b.className = 'chip'; b.textContent = say(item.label);
                 b.addEventListener('click', () => {
                     Object.assign(S, item.set);
                     this.changed('preset');
@@ -52,7 +52,7 @@ class Controls {
             });
         } else if (c.type === 'readout') {
             row.setAttribute('role', 'note');
-            this.widgets.push(() => { const t = c.html(S); if (row._t !== t) { row.innerHTML = t; row._t = t; } });
+            this.widgets.push(() => { const t = say(c.html(S)); if (row._t !== t) { row.innerHTML = t; row._t = t; } });
         }
         parent.appendChild(row);
     }
@@ -79,6 +79,9 @@ class Controls {
  * }
  * draw() must depend only on u and the state. That is what lets a reader pause,
  * scrub, or move a slider mid-run without the picture and the curves drifting apart.
+ *
+ * All text is written in English and translated here (see i18n.js). Only text with a
+ * value in the middle needs a tag: say`Tone of ${f} Hz`.
  */
 class Lesson extends Controls {
     constructor({ steps, state, onChange }) {
@@ -92,12 +95,12 @@ class Lesson extends Controls {
         this.runState = 'idle';
         this.numbered = steps.filter(s => !s.extra).length;
         document.getElementById('workspace').innerHTML = `
-            <aside class="lesson" id="lesson" aria-label="Current step"></aside>
-            <section class="stage" aria-label="Simulation">
+            <aside class="lesson" id="lesson" aria-label="${say('Current step')}"></aside>
+            <section class="stage" aria-label="${say('Simulation')}">
                 <div class="views" id="views"></div>
                 <div class="caption">
                     <p id="caption-text" role="status"></p>
-                    <div class="scrub"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position in the animation"><span id="caption-time"></span></div>
+                    <div class="scrub"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="${say('Position in the animation')}"><span id="caption-time"></span></div>
                 </div>
                 <div class="plots" id="plots"></div>
             </section>`;
@@ -122,13 +125,13 @@ class Lesson extends Controls {
 
     buildStepper() {
         const nav = document.getElementById('stepper');
-        nav.setAttribute('aria-label', 'Lesson steps');
+        nav.setAttribute('aria-label', say('Lesson steps'));
         this.steps.forEach((step, i) => {
-            const b = document.createElement('button');
+            const b = document.createElement('button'), name = say(step.nav);
             b.className = 'step-btn' + (step.extra ? ' extra' : '');
             b.dataset.step = step.id;
-            b.innerHTML = `<span class="step-num">${step.extra ? '+' : i + 1}</span><span class="step-name">${step.nav}</span>`;
-            b.setAttribute('aria-label', step.extra ? `Advanced: ${step.nav}` : `Step ${i + 1}: ${step.nav}`);
+            b.innerHTML = `<span class="step-num">${step.extra ? '+' : i + 1}</span><span class="step-name">${name}</span>`;
+            b.setAttribute('aria-label', step.extra ? say`Advanced: ${name}` : say`Step ${i + 1}: ${name}`);
             b.addEventListener('click', () => this.go(i));
             nav.appendChild(b);
         });
@@ -164,8 +167,8 @@ class Lesson extends Controls {
             box.hidden = !panels.length;
             box.innerHTML = panels.map(p => `
                 <div class="panel ${p.cls || ''}">
-                    <h3>${p.title}${p.sub ? ` <small>${p.sub}</small>` : ''}</h3>
-                    <div class="canvas-box"><canvas id="cv-${p.id}" role="img" aria-label="${p.title.replace(/<[^>]*>/g, '')}"></canvas></div>
+                    <h3>${say(p.title)}${p.sub ? ` <small>${say(p.sub)}</small>` : ''}</h3>
+                    <div class="canvas-box"><canvas id="cv-${p.id}" role="img" aria-label="${say(p.title).replace(/<[^>]*>/g, '')}"></canvas></div>
                 </div>`).join('');
             panels.forEach(p => { this.canvas[p.id] = document.getElementById(`cv-${p.id}`); });
         };
@@ -179,7 +182,7 @@ class Lesson extends Controls {
     redraw() {
         const out = this.step.draw(this.u, this);
         const [text, time] = Array.isArray(out) ? out : [out, ''];
-        this.caption(text || '', time);
+        this.caption(say(text || ''), say(time));
         this.scrub.value = Math.round(this.u * 1000);
         this.refresh();
     }
@@ -205,7 +208,7 @@ class Lesson extends Controls {
         this.setRunState('running');
         let last = performance.now();
         const tick = now => {
-            this.u = Math.min(1, this.u + Math.min(now - last, 100) * this.S.speed / this.step.duration);
+            this.u = Math.min(1, this.u + clamp(now - last, 0, 100) * this.S.speed / this.step.duration);
             last = now;
             this.redraw();
             if (this.u >= 1) this.setRunState('done');
@@ -232,8 +235,8 @@ class Lesson extends Controls {
         const run = document.getElementById('btn-run');
         const pause = document.getElementById('btn-pause');
         const reset = document.getElementById('btn-reset');
-        run.textContent = state === 'idle' ? `▶ ${this.step.run}` : '↻ Run again';
-        pause.textContent = state === 'paused' ? 'Resume' : 'Pause';
+        run.textContent = state === 'idle' ? `▶ ${say(this.step.run)}` : `↻ ${say('Run again')}`;
+        pause.textContent = say(state === 'paused' ? 'Resume' : 'Pause');
         pause.disabled = state === 'idle' || state === 'done';
         reset.disabled = state === 'idle';
     }
@@ -247,31 +250,32 @@ class Lesson extends Controls {
         this.widgets = [];
         this.root.innerHTML = `
             <section class="card question-card">
-                <p class="kicker">${s.extra ? 'Advanced' : `Step ${this.index + 1} of ${this.numbered}`}</p>
-                <h2>${s.question}</h2>
-                <p class="lead">${s.lead}</p>
+                <p class="kicker">${s.extra ? say('Advanced') : say`Step ${this.index + 1} of ${this.numbered}`}</p>
+                <h2>${say(s.question)}</h2>
+                <p class="lead">${say(s.lead)}</p>
             </section>
             <section class="card predict-card" ${s.predict ? '' : 'hidden'}>
-                <h3>Predict first</h3>
-                <p class="predict-q">${s.predict ? s.predict.q : ''}</p>
+                <h3>${say('Predict first')}</h3>
+                <p class="predict-q">${s.predict ? say(s.predict.q) : ''}</p>
                 <div class="predict-options"></div>
                 <p class="predict-feedback" role="status"></p>
             </section>
             <section class="card run-card" ${s.run ? '' : 'hidden'}>
                 <button class="btn primary" id="btn-run"></button>
                 <div class="transport">
-                    <button class="btn" id="btn-pause">Pause</button>
-                    <button class="btn" id="btn-reset">Reset</button>
+                    <button class="btn" id="btn-pause"></button>
+                    <button class="btn" id="btn-reset">${say('Reset')}</button>
                 </div>
             </section>
             <section class="card control-card" ${(s.controls || []).length ? '' : 'hidden'}></section>
             <section class="more">
-                <details class="card" ${advanced.length ? '' : 'hidden'}><summary>More controls</summary><div class="adv"></div></details>
-                <details class="card" ${s.explain ? '' : 'hidden'}><summary>Explain more</summary><div class="explain">${s.explain || ''}</div></details>
+                <details class="card" ${advanced.length ? '' : 'hidden'}><summary>${say('More controls')}</summary><div class="adv"></div></details>
+                <details class="card" ${s.explain ? '' : 'hidden'}><summary>${say('Explain more')}</summary><div class="explain">${s.explain || ''}</div></details>
                 <div class="step-nav"></div>
                 <p class="credit">Jinhee Jang, MD, PhD<br>Department of Radiology, Seoul St. Mary's Hospital</p>
             </section>`;
 
+        I18N.page(this.root.querySelector('.explain'));
         if (s.predict) this.buildPrediction(s);
         (s.controls || []).forEach(c => this.buildControl(c, this.root.querySelector('.control-card')));
         advanced.forEach(c => this.buildControl(c, this.root.querySelector('.adv')));
@@ -281,13 +285,13 @@ class Lesson extends Controls {
         this.root.querySelector('#btn-reset').addEventListener('click', () => this.reset());
 
         const nav = this.root.querySelector('.step-nav');
-        if (this.index > 0) nav.appendChild(this.navButton('← Back', () => this.go(this.index - 1)));
+        if (this.index > 0) nav.appendChild(this.navButton(`← ${say('Back')}`, () => this.go(this.index - 1)));
         if (s.link) {
             const a = document.createElement('a');
-            a.className = 'btn next'; a.href = s.link.href; a.textContent = s.link.label;
+            a.className = 'btn next'; a.href = s.link.href; a.textContent = say(s.link.label);
             nav.appendChild(a);
         } else if (this.steps[this.index + 1] && !s.extra) {
-            const n = this.navButton(`Next: ${this.steps[this.index + 1].nav} →`, () => this.go(this.index + 1));
+            const n = this.navButton(say`Next: ${say(this.steps[this.index + 1].nav)} →`, () => this.go(this.index + 1));
             n.classList.add('next');
             nav.appendChild(n);
         }
@@ -312,11 +316,11 @@ class Lesson extends Controls {
                 b.classList.toggle('wrong', i === pick && pick !== s.predict.answer);
                 b.setAttribute('aria-pressed', i === pick);
             });
-            feedback.innerHTML = `<strong>${pick === s.predict.answer ? '✓ Yes.' : '✗ Not quite.'}</strong> ${s.predict.feedback}`;
+            feedback.innerHTML = `<strong>${pick === s.predict.answer ? `✓ ${say('Yes.')}` : `✗ ${say('Not quite.')}`}</strong> ${say(s.predict.feedback)}`;
         };
         s.predict.options.forEach((text, i) => {
             const b = document.createElement('button');
-            b.className = 'option'; b.textContent = text;
+            b.className = 'option'; b.textContent = say(text);
             b.addEventListener('click', () => { this.answers[s.id] = i; show(); });
             box.appendChild(b);
         });

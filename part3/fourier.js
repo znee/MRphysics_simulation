@@ -103,7 +103,7 @@ const steps = [
             answer: 1,
             feedback: 'The transform does not add information. It sorts the same signal by frequency instead of by time.'
         },
-        controls: TONES.map(([f, key]) => ({ type: 'range', key, label: `Tone of ${f} Hz`, min: 0, max: 1, step: 0.05, fmt: v => v.toFixed(2) })),
+        controls: TONES.map(([f, key]) => ({ type: 'range', key, label: say`Tone of ${f} Hz`, min: 0, max: 1, step: 0.05, fmt: v => v.toFixed(2) })),
         explain: `
             <p><b>Why this matters for MRI.</b> The coil receives one mixed signal from the whole slice. If each position is made to ring at its own frequency, the recipe of the mixture is a map of positions.</p>
             <p><b>Two views of one signal.</b> Time domain: what the coil records. Frequency domain: what it is made of. The Fourier transform converts one into the other, and its inverse converts it back without loss.</p>`,
@@ -125,8 +125,8 @@ const steps = [
             });
             const on = TONES.filter(([, k]) => S[k] > 0);
             if (!on.length) return '<strong>Silence.</strong> An empty recipe gives a flat signal.';
-            if (on.length === 1) return `<strong>A pure tone.</strong> One wave in time, one line in the spectrum at ${on[0][0]} Hz.`;
-            return `<strong>${on.length} waves, one signal.</strong> The sum looks complicated, but its spectrum is just ${on.length} lines.`;
+            if (on.length === 1) return say`<strong>A pure tone.</strong> One wave in time, one line in the spectrum at ${on[0][0]} Hz.`;
+            return say`<strong>${on.length} waves, one signal.</strong> The sum looks complicated, but its spectrum is just ${on.length} lines.`;
         }
     },
     {
@@ -140,7 +140,7 @@ const steps = [
             feedback: 'At a match every peak of the signal lands on the same side. At any other frequency the peaks land all around and cancel.'
         },
         run: 'Sweep the test tone', duration: 14000,
-        controls: TONES.map(([f, key]) => ({ type: 'range', key, label: `Tone of ${f} Hz in the signal`, min: 0, max: 1, step: 0.05, fmt: v => v.toFixed(2) })),
+        controls: TONES.map(([f, key]) => ({ type: 'range', key, label: say`Tone of ${f} Hz in the signal`, min: 0, max: 1, step: 0.05, fmt: v => v.toFixed(2) })),
         explain: `
             <p><b>In a formula.</b> S(f) = ∫ s(t) · e<sup>−i2πft</sup> dt. The factor e<sup>−i2πft</sup> is the winding; the integral is the average.</p>
             <p><b>The coil does the same thing.</b> When a gradient is on, the tissue at each position is wound at its own rate and the coil adds everything up. So a k-space sample <i>is</i> one point of a Fourier transform, computed by physics (Part 4).</p>
@@ -157,7 +157,7 @@ const steps = [
                 x: { min: 0, max: 1, label: 'Time (s)' }, y: { min: -2.5, max: 2.5, label: 'Signal' },
                 series: [
                     { name: 'Signal', color: C.ink, width: 2.5, ...curve(mix, 0, 1, 500) },
-                    { name: `Test tone ${f.toFixed(1)} Hz`, color: C.yellow, width: 1.5, ...curve(t => Math.cos(2 * Math.PI * f * t), 0, 1, 500) }
+                    { name: say`Test tone ${f.toFixed(1)} Hz`, color: C.yellow, width: 1.5, ...curve(t => Math.cos(2 * Math.PI * f * t), 0, 1, 500) }
                 ]
             });
             drawWinding(l.canvas.wind, f, r);
@@ -168,8 +168,9 @@ const steps = [
             const hit = TONES.find(([tf, key]) => Math.abs(tf - f) < 0.35 && S[key] > 0.05);
             const time = `${f.toFixed(1)} Hz`;
             if (u === 0) return ['<strong>Test tone 0 Hz.</strong> No winding yet. The average of the signal itself is close to zero.', time];
-            if (hit) return [`<strong>Match at ${hit[0]} Hz.</strong> The wound signal leans to one side, so its average is far from the centre.`, time];
+            if (hit) return [say`<strong>Match at ${hit[0]} Hz.</strong> The wound signal leans to one side, so its average is far from the centre.`, time];
             if (u >= 1) return ['<strong>Done.</strong> The peaks list every tone in the signal, and their heights are its amounts.', time];
+            if (2 * r.mag > 0.2 && TONES.some(([tf, key]) => Math.abs(tf - f) < 1 && S[key] > 0.05)) return ['<strong>Close to a tone.</strong> The wound signal is lopsided, so the average sits off the centre.', time];
             return ['<strong>No match.</strong> The wound signal is spread all around, so the average stays near the centre.', time];
         }
     },
@@ -185,7 +186,7 @@ const steps = [
         },
         controls: [
             { type: 'range', key: 't2s', label: 'Decay time T2*', min: 5, max: 200, step: 5, fmt: v => `${v} ms` },
-            { type: 'readout', html: () => `Linewidth 1/(π·T2*) = <strong>${linewidth().toFixed(1)} Hz</strong>` }
+            { type: 'readout', html: () => say`Linewidth 1/(π·T2*) = <strong>${linewidth().toFixed(1)} Hz</strong>` }
         ],
         advanced: [{ type: 'range', key: 'tone', label: 'Frequency', min: -80, max: 80, step: 5, fmt: hz }],
         explain: `
@@ -213,14 +214,14 @@ const steps = [
             Plot.draw(l.canvas.spec, {
                 x: { min: -100, max: 100, label: 'Frequency (Hz)' }, y: { min: 0, max: 1.05, label: 'Amount', ticks: [0, 0.5, 1] },
                 series: [{ name: 'Spectrum', color: C.yellow, width: 2.5, fill: true, ...curve(line, -100, 100, 800) }],
-                bands: [{ x0: S.tone - dw / 2, x1: S.tone + dw / 2, label: `width at half height: ${dw.toFixed(1)} Hz`, color: C.blue }],
+                bands: [{ x0: S.tone - dw / 2, x1: S.tone + dw / 2, label: say`width at half height: ${dw.toFixed(1)} Hz`, color: C.blue }],
                 hlines: [{ y: peak / 2 }]
             });
             return S.t2s < 25
-                ? '<strong>Fast decay, broad line.</strong> The signal is gone after a few oscillations, so its frequency is poorly defined.'
+                ? '<strong>Fast decay, broad line.</strong> The signal is gone before it has oscillated more than once or twice, so its frequency is poorly defined.'
                 : S.t2s > 100
                     ? '<strong>Slow decay, sharp line.</strong> Many oscillations pin the frequency down precisely.'
-                    : `<strong>T2* = ${S.t2s} ms gives a line ${dw.toFixed(1)} Hz wide.</strong> Move the slider and watch both sides change together.`;
+                    : say`<strong>T2* = ${S.t2s} ms gives a line ${dw.toFixed(1)} Hz wide.</strong> Move the slider and watch both sides change together.`;
         }
     },
     {
@@ -236,7 +237,7 @@ const steps = [
         controls: [
             { type: 'range', key: 'sig', label: 'True frequency', min: -90, max: 90, step: 5, fmt: hz },
             { type: 'range', key: 'fs', label: 'Samples per second', min: 40, max: 300, step: 20, fmt: v => `${v}` },
-            { type: 'readout', html: s => `Covered band: <strong>±${s.fs / 2} Hz</strong> · finest step: <strong>${(1000 / s.dur).toFixed(1)} Hz</strong>` }
+            { type: 'readout', html: s => say`Covered band: <strong>±${s.fs / 2} Hz</strong> · finest step: <strong>${(1000 / s.dur).toFixed(1)} Hz</strong>` }
         ],
         advanced: [{ type: 'range', key: 'dur', label: 'Sampling time', min: 50, max: 500, step: 25, fmt: v => `${v} ms` }],
         explain: `
@@ -253,8 +254,8 @@ const steps = [
             Plot.draw(l.canvas.time, {
                 x: { min: 0, max: show, label: 'Time (ms)' }, y: { min: -1.15, max: 1.15, label: 'Signal', ticks: [-1, 0, 1] },
                 series: [
-                    { name: `True signal, ${hz(sig)}`, color: C.blue, width: 2, ...curve(t => Math.cos(2 * Math.PI * sig * t / 1000), 0, show, 600) },
-                    ...(wraps ? [{ name: `Also fits the samples: ${hz(seen)}`, color: C.orange, width: 2, dash: [6, 4], ...curve(t => Math.cos(2 * Math.PI * seen * t / 1000), 0, show, 600) }] : []),
+                    { name: say`True signal, ${hz(sig)}`, color: C.blue, width: 2, ...curve(t => Math.cos(2 * Math.PI * sig * t / 1000), 0, show, 600) },
+                    ...(wraps ? [{ name: say`Also fits the samples: ${hz(seen)}`, color: C.orange, width: 2, dash: [6, 4], ...curve(t => Math.cos(2 * Math.PI * seen * t / 1000), 0, show, 600) }] : []),
                     { name: 'Samples', color: C.yellow, dots: true, dotR: 5, xs, ys }
                 ]
             });
@@ -263,15 +264,15 @@ const steps = [
                 return Math.abs(Math.sin(a)) < 1e-9 ? 1 : Math.abs(Math.sin(n * a) / (n * Math.sin(a)));
             };
             Plot.draw(l.canvas.spec, {
-                x: { min: -160, max: 160, label: 'Frequency (Hz)' }, y: { min: 0, max: 1.1, label: 'Amount', ticks: [0, 0.5, 1] },
+                x: { min: -160, max: 160, label: 'Frequency (Hz)', ticks: [-150, -100, -50, 0, 50, 100, 150] }, y: { min: 0, max: 1.1, label: 'Amount', ticks: [0, 0.5, 1] },
                 series: [{ name: 'Spectrum', color: C.yellow, width: 2.5, fill: true, ...curve(dtft, -fs / 2, fs / 2, 600) }],
-                bands: [{ x0: Math.max(-160, -fs / 2), x1: Math.min(160, fs / 2), color: C.muted, label: `covered band ±${fs / 2} Hz` }],
+                bands: [{ x0: Math.max(-160, -fs / 2), x1: Math.min(160, fs / 2), color: C.muted, label: say`covered band ±${fs / 2} Hz` }],
                 vlines: [{ x: sig, color: C.blue, dash: [6, 4] }],
-                points: [{ x: sig, y: 0.93, color: C.blue, label: 'true' }, ...(wraps ? [{ x: seen, y: 1, color: C.orange, label: `seen at ${hz(seen)}` }] : [])]
+                points: [{ x: sig, y: 0.93, color: C.blue, label: 'true' }, ...(wraps ? [{ x: seen, y: 1, color: C.orange, dy: 4, label: say`seen at ${hz(seen)}` }] : [])]
             });
             return wraps
-                ? `<strong>Aliasing.</strong> ${hz(sig)} lies outside ±${fs / 2} Hz, so it appears at ${hz(seen)}. The samples alone cannot tell the two apart.`
-                : `<strong>Sampled well.</strong> ${hz(sig)} lies inside ±${fs / 2} Hz, so it appears where it should.`;
+                ? say`<strong>Aliasing.</strong> ${hz(sig)} lies outside ±${fs / 2} Hz, so it appears at ${hz(seen)}. The samples alone cannot tell the two apart.`
+                : say`<strong>Sampled well.</strong> ${hz(sig)} lies inside ±${fs / 2} Hz, so it appears where it should.`;
         }
     },
     {
@@ -285,7 +286,7 @@ const steps = [
             feedback: 'Every stripe covers the whole image. Coarse stripes give the overall shape and contrast; the fine ones only add edges and detail.'
         },
         run: 'Add the waves', duration: 16000,
-        controls: [{ type: 'readout', html: () => wave ? `<strong>${wave.count.toLocaleString('en-US')}</strong> of ${wave.order.length.toLocaleString('en-US')} waves added` : 'Loading…' }],
+        controls: [{ type: 'readout', html: () => wave ? say`<strong>${wave.count.toLocaleString('en-US')}</strong> of ${wave.order.length.toLocaleString('en-US')} waves added` : 'Loading…' }],
         explain: `
             <p><b>k-space is the recipe of the image.</b> Each point stands for one stripe pattern: its direction and distance from the centre give the angle and the fineness, its brightness gives the strength, its phase gives the offset.</p>
             <p><b>What the scanner does.</b> Gradients impose one stripe pattern after another on the patient, and the coil measures how strongly the anatomy contains each. An inverse Fourier transform adds them up again.</p>

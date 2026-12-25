@@ -1,6 +1,6 @@
 # MR Physics Educational Tools
 
-**[Live Demo](https://znee.github.io/MRphysics_simulation/)**
+**[Live Demo](https://znee.github.io/MRphysics_simulation/)** · [English](https://znee.github.io/MRphysics_simulation/?lang=en) · [한국어](https://znee.github.io/MRphysics_simulation/?lang=ko)
 
 Interactive web-based educational tools for understanding MRI physics fundamentals, from signal generation to image reconstruction and spectroscopy. Written for medical students and radiology residents.
 
@@ -219,10 +219,20 @@ Visit the [Live Demo](https://znee.github.io/MRphysics_simulation/) and start wi
 2. Open `index.html` in a modern browser, or
 3. Navigate directly to a lesson, for example `part1/index.html` or `part4/geometry.html`
 
+### Language
+The site is available in English and Korean. The Korean text explains in Korean and keeps the technical terms in English, as they are used in the reading room. A browser set to Korean opens the Korean version; the button in the course bar switches, and the choice is remembered. Add `?lang=ko` or `?lang=en` to any address to share a page in one language.
+
+### Editing the Korean text
+The pages and scripts are written in English. The Korean is in the `ko.js` files next to them (`common/ko.js` for the course bar and buttons, `part1/ko.js`, `part3/fourier.ko.js` and so on), as pairs of the English text and its Korean.
+
+- To improve a Korean sentence, edit its Korean line.
+- After changing an English sentence, change the English line of its pair as well. Until then the page shows the new English sentence.
+- To find texts without Korean, open the page in Korean, visit its steps, and type `I18N.missing` in the browser console.
+
 ## Technologies
 
 - Pure HTML/CSS/JavaScript (no frameworks, no build step)
-- `common/`: shared FFT, plots, lesson layout, spin view, brain phantom and course navigation. To add a lesson, add it to `COURSE` in `common/course.js` and to `index.html`
+- `common/`: shared FFT, plots, lesson layout, spin view, brain phantom, course navigation and translation (`i18n.js`). To add a lesson, add it to `COURSE` in `common/course.js` and to `index.html`
 - [Chart.js](https://www.chartjs.org/) for interactive plotting (Part 2)
 - [Three.js](https://threejs.org/) for 3D visualization (Part 5)
 - [MathJax](https://www.mathjax.org/) for LaTeX rendering (Parts 3.2 and 5)
