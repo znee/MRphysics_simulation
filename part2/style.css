@@ -52,24 +52,9 @@ body {
     gap: 1.5rem;
 }
 
-.back-link {
-    color: var(--text-secondary);
-    text-decoration: none;
-    font-size: 0.85rem;
-    font-weight: 500;
-    padding: 0.5rem 1rem;
-    border-radius: 8px;
-    background: rgba(148, 163, 184, 0.1);
-    border: 1px solid var(--border-color);
-    transition: all 0.2s ease;
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-
-.back-link:hover {
-    color: var(--accent-color);
-    border-color: var(--accent-color);
-    background: rgba(56, 189, 248, 0.15);
+/* This page has no container padding: indent the shared course bar like the header */
+.app-container > .course-bar {
+    margin: 8px 2rem;
 }
 
 .header-titles {
@@ -929,7 +914,7 @@ canvas {
 #frame-label {
     font-weight: 600;
     color: #f1f5f9;
-    min-width: 140px;
+    min-width: 175px;
     text-align: center;
     font-size: 0.85rem;
     padding: 0.3rem 0.6rem;
@@ -959,8 +944,6 @@ canvas {
     flex-shrink: 0;
     background: rgba(15, 23, 42, 0.8);
     border-radius: 10px;
-    padding: 0.5rem;
-    border: 1px solid rgba(148, 163, 184, 0.1);
 }
 
 .r2-annotations {
@@ -1245,4 +1228,40 @@ canvas {
         font-size: 0.7rem;
         padding: 0.4rem 0.5rem;
     }
+}
+
+/* Chart.js fills its parent: without this box the axis title would hang below the card */
+.chart-box { flex: 1; min-height: 0; min-width: 0; position: relative; }
+.phase-wheel-controls button { width: auto; }
+.phase-info { min-height: 92px; }
+@media (max-width: 768px) {
+    .phase-info { min-height: 109px; }
+    .chart-container { min-height: 260px; }
+}
+@media (max-width: 640px) {
+    .app-container > .course-bar { margin: 8px 12px; }
+}
+
+/* Picture, tissues and formula do not fit side by side: narrower formula, then below */
+@media (min-width: 769px) and (max-width: 1360px) {
+    .first-row-container { flex-wrap: wrap; }
+    #equation-overlay { max-width: 215px; }
+}
+@media (min-width: 769px) and (max-width: 1240px) {
+    #equation-overlay { max-width: 100%; }
+}
+
+/* The timeline scrolls sideways inside its panel instead of shrinking until it cannot be read */
+@media (max-width: 1024px) {
+    .mechanics-right-column { min-width: 0; }
+    .timeline-panel { overflow-x: auto; }
+    #rf-gradient-timeline { min-width: 720px; height: 196px; max-height: none; }
+}
+@media (max-width: 480px) {
+    #phase-wheel { max-width: 300px; height: 300px; max-height: 300px; }
+    #r2Chart { height: 220px; max-height: 220px; }
+}
+
+@media (min-width: 1025px) {
+    #rf-gradient-timeline text { font-size: 18px; }     /* drawn at about half size */
 }

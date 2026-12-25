@@ -7,366 +7,94 @@
     <title>MR Physics Educational Tools</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --bg-color: #0f172a;
-            --card-bg: #1e293b;
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --accent-blue: #3b82f6;
-            --accent-green: #10b981;
-            --border-color: #334155;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', system-ui, sans-serif; background: #0f172a; color: #f1f5f9; min-height: 100vh; display: flex; flex-direction: column; line-height: 1.5; }
+        .container { max-width: 1120px; width: 100%; margin: 0 auto; padding: 3rem 1.5rem; flex: 1; }
+        h1 { font-size: 2.3rem; font-weight: 700; line-height: 1.2; margin-bottom: 0.6rem; text-wrap: balance; }
+        .subtitle { color: #a3b1c6; font-size: 1.08rem; max-width: 42rem; }
+        .lang-switch { float: right; padding: 0.45rem 0.9rem; margin-left: 1rem; border: 1px solid #334155; border-radius: 8px; background: none; color: #a3b1c6; font: inherit; font-size: 0.9rem; cursor: pointer; }
+        .lang-switch:hover { color: #f1f5f9; border-color: #a3b1c6; }
+        .start { display: inline-block; margin-top: 1.4rem; padding: 0.7rem 1.3rem; border-radius: 9px; background: #10b981; color: #03150f; font-weight: 600; text-decoration: none; }
+        .start:hover { filter: brightness(1.12); }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        .cards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.1rem; margin-top: 2.4rem; }
+        .card { --c: #10b981; background: #1e293b; border: 1px solid #334155; border-top: 3px solid var(--c); border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; }
+        .card h2 { font-size: 1.15rem; font-weight: 600; }
+        .card h2 span { color: var(--c); margin-right: 0.5rem; }
+        .card > p { color: #a3b1c6; font-size: 0.92rem; margin: 0.35rem 0 0.7rem; }
+        .card a { display: block; padding: 0.6rem 0.8rem; margin-top: 0.45rem; border-radius: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid #334155; color: #f1f5f9; text-decoration: none; }
+        .card a:hover, .card a:focus-visible { border-color: var(--c); background: rgba(255, 255, 255, 0.09); }
+        .card a b { font-weight: 600; font-size: 0.95rem; }
+        .card a small { display: block; color: #a3b1c6; font-size: 0.82rem; }
 
-        body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, var(--bg-color) 0%, #1e293b 100%);
-            color: var(--text-primary);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .container {
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 3rem 1.5rem;
-            flex: 1;
-        }
-
-        header {
-            text-align: center;
-            margin-bottom: 3rem;
-        }
-
-        h1 {
-            font-size: 2.5rem;
-            font-weight: 700;
-            margin-bottom: 0.75rem;
-            background: linear-gradient(135deg, #60a5fa, #a78bfa);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .subtitle {
-            color: var(--text-secondary);
-            font-size: 1.1rem;
-            max-width: 600px;
-            margin: 0 auto;
-            line-height: 1.6;
-        }
-
-        .device-note {
-            color: var(--text-secondary);
-            font-size: 0.85rem;
-            margin-top: 1rem;
-            opacity: 0.7;
-        }
-
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 1.25rem;
-            margin-top: 2rem;
-        }
-
-        .card {
-            background: var(--card-bg);
-            border-radius: 16px;
-            padding: 1.5rem;
-            border: 1px solid var(--border-color);
-            transition: all 0.3s ease;
-            text-decoration: none;
-            color: inherit;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-            border-color: var(--accent-blue);
-        }
-
-        .card-icon {
-            width: 50px;
-            height: 50px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.5rem;
-            margin-bottom: 1rem;
-        }
-
-        .card-badge {
-            display: inline-block;
-            padding: 0.2rem 0.6rem;
-            border-radius: 20px;
-            font-size: 0.7rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 0.75rem;
-            width: fit-content;
-        }
-
-        .card h2 {
-            font-size: 1.15rem;
-            font-weight: 600;
-            margin-bottom: 0.5rem;
-        }
-
-        .card p {
-            color: var(--text-secondary);
-            font-size: 0.85rem;
-            line-height: 1.5;
-            flex: 1;
-        }
-
-        .card-features {
-            margin-top: 1rem;
-            padding-top: 1rem;
-            border-top: 1px solid var(--border-color);
-        }
-
-        .card-features ul {
-            list-style: none;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.4rem;
-        }
-
-        .card-features li {
-            font-size: 0.7rem;
-            padding: 0.2rem 0.5rem;
-            background: rgba(148, 163, 184, 0.1);
-            border-radius: 6px;
-            color: var(--text-secondary);
-        }
-
-        .card-arrow {
-            margin-top: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-weight: 500;
-            font-size: 0.85rem;
-        }
-
-        /* Part 1 - Green/Teal */
-        .card:nth-child(1) .card-icon {
-            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.1));
-            color: #10b981;
-        }
-        .card:nth-child(1) .card-badge {
-            background: rgba(16, 185, 129, 0.15);
-            color: #34d399;
-        }
-        .card:nth-child(1) .card-arrow {
-            color: #10b981;
-        }
-
-        /* Part 2 - Blue */
-        .card:nth-child(2) .card-icon {
-            background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(56, 189, 248, 0.1));
-            color: #38bdf8;
-        }
-        .card:nth-child(2) .card-badge {
-            background: rgba(56, 189, 248, 0.15);
-            color: #7dd3fc;
-        }
-        .card:nth-child(2) .card-arrow {
-            color: #38bdf8;
-        }
-
-        /* Part 3 - Amber/Orange */
-        .card:nth-child(3) .card-icon {
-            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(245, 158, 11, 0.1));
-            color: #f59e0b;
-        }
-        .card:nth-child(3) .card-badge {
-            background: rgba(245, 158, 11, 0.15);
-            color: #fbbf24;
-        }
-        .card:nth-child(3) .card-arrow {
-            color: #f59e0b;
-        }
-
-        /* Part 4 - Purple */
-        .card:nth-child(4) .card-icon {
-            background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(168, 85, 247, 0.1));
-            color: #a855f7;
-        }
-        .card:nth-child(4) .card-badge {
-            background: rgba(168, 85, 247, 0.15);
-            color: #c084fc;
-        }
-        .card:nth-child(4) .card-arrow {
-            color: #a855f7;
-        }
-
-        /* Part 5 - Pink */
-        .card:nth-child(5) .card-icon {
-            background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(236, 72, 153, 0.1));
-            color: #ec4899;
-        }
-        .card:nth-child(5) .card-badge {
-            background: rgba(236, 72, 153, 0.15);
-            color: #f472b6;
-        }
-        .card:nth-child(5) .card-arrow {
-            color: #ec4899;
-        }
-
-        footer {
-            text-align: center;
-            padding: 2rem;
-            color: var(--text-secondary);
-            font-size: 0.9rem;
-            border-top: 1px solid var(--border-color);
-        }
-
+        footer { text-align: center; padding: 2rem 1rem; color: #a3b1c6; font-size: 0.88rem; border-top: 1px solid #334155; }
+        footer p + p { margin-top: 0.5rem; font-size: 0.8rem; }
         @media (max-width: 640px) {
-            h1 {
-                font-size: 1.75rem;
-            }
-
-            .subtitle {
-                font-size: 1rem;
-            }
-
-            .container {
-                padding: 2rem 1rem;
-            }
-
-            .card {
-                padding: 1.25rem;
-            }
+            .container { padding: 2rem 1rem; }
+            h1 { font-size: 1.7rem; }
+            .cards { grid-template-columns: 1fr; }
         }
     </style>
+    <script src="common/i18n.js"></script>
 </head>
 
 <body>
     <div class="container">
         <header>
             <h1>MR Physics Educational Tools</h1>
-            <p class="subtitle">Interactive web-based simulations for understanding MRI physics fundamentals, from
-                signal generation to image reconstruction.</p>
-            <p class="device-note">Mobile-friendly, but best viewed on a larger screen.</p>
+            <p class="subtitle">Interactive simulations of MRI physics for medical students and radiology residents.
+                Follow the six parts in order, or open the lesson you need.</p>
+            <a class="start" href="part1/index.html">Start with Part 1</a>
         </header>
 
-        <div class="cards">
-            <a href="part1/index.html" class="card">
-                <div class="card-icon">&#x269B;</div>
-                <span class="card-badge">Part 1</span>
-                <h2>NMR Signal Formation</h2>
-                <p>Watch how spinning protons create the MR signal. Visualize magnetization dynamics,
-                    FID formation, and echo mechanisms through real-time animations.</p>
-                <div class="card-features">
-                    <ul>
-                        <li>Bloch Equations</li>
-                        <li>RF & Rotating Frame</li>
-                        <li>FID & Dephasing</li>
-                        <li>Spin Echo</li>
-                        <li>Gradient Echo</li>
-                    </ul>
-                </div>
-                <div class="card-arrow">
-                    Launch Animation <span>&rarr;</span>
-                </div>
-            </a>
-
-            <a href="part2/index.html" class="card">
-                <div class="card-icon">&#x1F9F2;</div>
-                <span class="card-badge">Part 2</span>
-                <h2>MR Parameters & Contrast</h2>
-                <p>Explore how MRI sequences (SE, GRE, IR) generate tissue contrast through T1/T2 relaxation mechanisms
-                    and sequence timing parameters.</p>
-                <div class="card-features">
-                    <ul>
-                        <li>Spin Echo</li>
-                        <li>Gradient Echo</li>
-                        <li>Inversion Recovery</li>
-                        <li>T1/T2 Contrast</li>
-                    </ul>
-                </div>
-                <div class="card-arrow">
-                    Launch Simulator <span>&rarr;</span>
-                </div>
-            </a>
-
-            <a href="part3/index.html" class="card">
-                <div class="card-icon">&#x1F315;</div>
-                <span class="card-badge">Part 3</span>
-                <h2>Spatial Encoding</h2>
-                <p>Visualize how gradients encode position into phase using moon-like spheres - watch spins dephase and form the readout signal.</p>
-                <div class="card-features">
-                    <ul>
-                        <li>Moon-Phase Spheres</li>
-                        <li>Slice Selection</li>
-                        <li>Frequency Encoding</li>
-                        <li>Phase Encoding</li>
-                        <li>K-Space → Image</li>
-                    </ul>
-                </div>
-                <div class="card-arrow">
-                    Launch Visualizer <span>&rarr;</span>
-                </div>
-            </a>
-
-            <a href="part4/index.html" class="card">
-                <div class="card-icon">&#x1F4CA;</div>
-                <span class="card-badge">Part 4</span>
-                <h2>K-Space & Reconstruction</h2>
-                <p>Visualize the relationship between spatial frequency domain (k-space) and image domain through
-                    interactive Fourier transform demonstrations.</p>
-                <div class="card-features">
-                    <ul>
-                        <li>K-Space</li>
-                        <li>Fourier Transform</li>
-                        <li>Sampling</li>
-                        <li>Artifacts</li>
-                    </ul>
-                </div>
-                <div class="card-arrow">
-                    Launch Visualizer <span>&rarr;</span>
-                </div>
-            </a>
-
-            <a href="part5/index.html" class="card">
-                <div class="card-icon">&#x1F9E0;</div>
-                <span class="card-badge">Part 5</span>
-                <h2>QSM & Susceptibility</h2>
-                <p>Understand the physics of Quantitative Susceptibility Mapping, including the dipole field
-                    perturbation and solving the ill-posed inverse problem.</p>
-                <div class="card-features">
-                    <ul>
-                        <li>Dipole Field</li>
-                        <li>Inverse Problem</li>
-                        <li>Regularization</li>
-                        <li>3D Simulation</li>
-                    </ul>
-                </div>
-                <div class="card-arrow">
-                    Launch Simulation <span>&rarr;</span>
-                </div>
-            </a>
-        </div>
+        <ol class="cards">
+            <li class="card" style="--c: #10b981">
+                <h2><span>1</span>Signal</h2>
+                <p>Where does the MR signal come from?</p>
+                <a href="part1/index.html"><b>NMR signal</b><small>Magnet, RF pulse, decay, echo, brightness</small></a>
+            </li>
+            <li class="card" style="--c: #38bdf8">
+                <h2><span>2</span>Contrast</h2>
+                <p>Why is this tissue bright on one image and dark on another?</p>
+                <a href="part2/index.html"><b>Tissue contrast</b><small>TR, TE, TI and flip angle in SE, GRE and IR</small></a>
+            </li>
+            <li class="card" style="--c: #f59e0b">
+                <h2><span>3</span>Encoding</h2>
+                <p>How does the scanner know where a signal comes from?</p>
+                <a href="part3/fourier.html"><b>3.1 Fourier transform</b><small>From waves to spectra to images</small></a>
+                <a href="part3/index.html"><b>3.2 Gradient encoding</b><small>Slice selection, frequency and phase encoding</small></a>
+            </li>
+            <li class="card" style="--c: #a855f7">
+                <h2><span>4</span>k-Space</h2>
+                <p>What is measured, and what goes wrong?</p>
+                <a href="part4/geometry.html"><b>4.1 k-space geometry</b><small>Trajectories, field of view, pixel size</small></a>
+                <a href="part4/index.html"><b>4.2 Image quality &amp; artifacts</b><small>Resolution, SNR, scan time, seven artifact examples</small></a>
+            </li>
+            <li class="card" style="--c: #ec4899">
+                <h2><span>5</span>Susceptibility</h2>
+                <p>How do iron, blood and calcium change the field?</p>
+                <a href="part5/index.html"><b>Field maps &amp; QSM</b><small>Dipole field and the inverse problem in 3D</small></a>
+            </li>
+            <li class="card" style="--c: #2dd4bf">
+                <h2><span>6</span>Spectroscopy</h2>
+                <p>What is the tissue made of?</p>
+                <a href="part6/index.html"><b>MR spectroscopy</b><small>Chemical shift, spectra, quality, four cases</small></a>
+            </li>
+        </ol>
     </div>
 
     <footer>
         <p>Jinhee Jang, MD, PhD, Department of Radiology, Seoul St. Mary's Hospital</p>
-        <p style="margin-top: 0.5rem; font-size: 0.8rem;">This work was supported by the National Research Foundation of Korea (NRF) funded by the Korean government (MSIT) (RS-2023-00208409)</p>
+        <p>This work was supported by the National Research Foundation of Korea (NRF) funded by the Korean government (MSIT) (RS-2023-00208409)</p>
     </footer>
+    <script src="common/ko.js"></script>
+    <script src="ko.js"></script>
+    <script>
+        I18N.page();
+        document.querySelector('header').prepend(I18N.switchButton());
+    </script>
 </body>
 
 </html>

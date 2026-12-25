@@ -1,1463 +1,462 @@
 /**
- * K-Space Visualization App
- * 
- * Core components:
- * 1. Complex Number handling
- * 2. 2D FFT/IFFT implementation
- * 3. Phantom generation
- * 4. Visualization logic (Canvas rendering)
+ * Part 4.2: Image Quality & Artifacts
+ *
+ * true object → (off-resonance shifts) → full k-space → line-by-line sampling with
+ * noise, motion and spikes → parallel imaging / partial Fourier → image.
+ * All arrays are 512×512, row-major; y is the phase-encoding and x the frequency-
+ * encoding direction. k-space has its centre at index N/2.
  */
 
-// --- Constants ---
-const N = 512; // Matrix size (512x512 for full resolution range)
+const N = 512, HALF = N / 2, SIZE = N * N;
+const FOV_MM = 240;
+const FAT_HZ = -440;                 // fat relative to water at 3 T (3.5 ppm)
+const BW_REF = 100;                  // kHz; 390 Hz/pixel at 256
+const ESP = 0.0006;                  // echo spacing of the EPI readout (s)
+const BASE_NOISE = 25;               // thermal noise level: SNR ≈ 31 at 256 × 256 for a unit object
+const CLIP = { x: 256, y: 148, r: 12 };   // metal clip or air pocket (pixels)
 
-// --- State ---
-let kSpaceData = null; // Full K-space (Ground Truth)
-let acquiredKSpace = null; // Currently acquired K-space
-let reconstructedImage = null; // Image from acquired K-space
-let groundTruthImage = null; // Original phantom image
-let phantomType = 'brain-real';
-let isAnimating = false;
-let animationSpeed = 5;
-let noiseLevel = 0;
-let motionLevel = 0;
-let hasSpike = false;
-let skipY = 1;
-let matrixSize = 256; // Effective matrix size (resolution)
-let simulateSNR = true; // Whether to visually simulate SNR effect (default: on)
-let currentLine = 0;
+const DEFAULTS = {
+    object: 'head', artifact: 'none',
+    matrix: 256, nex: 1, tr: 500, etl: 1, bw: 100,
+    skip: 1, pi: false, pf: 1, pfRecon: 'conjugate',
+    noise: 0, thermal: true, motion: 0, spike: false, source: 'off', fatsat: false,
+    speed: 4
+};
+const S = { ...DEFAULTS };
 
-// Partial Fourier settings
-let partialFourierFraction = 1.0; // 1.0 = full, 0.75, 0.625
-let partialFourierRecon = 'zerofill'; // 'zerofill' or 'conjugate'
-
-// Parallel Imaging settings (simplified demo)
-let numCoils = 1; // 1 = no parallel imaging, 2 or 4 coils
-let parallelAcceleration = 1; // R factor (1, 2, or 4)
-
-// Displayed k-space (after PF/PI processing) for visualization
-let displayedKSpace = null;
-let globalMaxMag = 0;
-let spikeX = 0;
-let spikeY = 0;
-let animationFrameId = null;
-let isInspecting = false; // Is user hovering over K-space?
-
-// --- Complex Number Class ---
-class Complex {
-    constructor(re, im) {
-        this.re = re;
-        this.im = im;
-    }
-
-    add(other) {
-        return new Complex(this.re + other.re, this.im + other.im);
-    }
-
-    sub(other) {
-        return new Complex(this.re - other.re, this.im - other.im);
-    }
-
-    mul(other) {
-        return new Complex(
-            this.re * other.re - this.im * other.im,
-            this.re * other.im + this.im * other.re
-        );
-    }
-
-    get magnitude() {
-        return Math.sqrt(this.re * this.re + this.im * this.im);
-    }
-
-    get phase() {
-        return Math.atan2(this.im, this.re);
-    }
-}
-
-// --- Initialization ---
-document.addEventListener('DOMContentLoaded', () => {
-    console.log('K-Space App Initialized');
-    initApp();
-});
-
-function initApp() {
-    // Initialize data structures
-    initDataStructures();
-
-    // Initialize resolution info display
-    updateResolutionInfo();
-
-    // Bind events first (so UI is responsive during image load)
-    bindEvents();
-
-    // Generate initial phantom (will call renderAll when ready)
-    generatePhantom(phantomType);
-}
-
-function initDataStructures() {
-    // Create NxN arrays of Complex numbers
-    kSpaceData = new Array(N).fill(0).map(() => new Array(N).fill(0).map(() => new Complex(0, 0)));
-    acquiredKSpace = new Array(N).fill(0).map(() => new Array(N).fill(0).map(() => new Complex(0, 0)));
-    reconstructedImage = new Array(N).fill(0).map(() => new Array(N).fill(0).map(() => new Complex(0, 0)));
-    groundTruthImage = new Array(N).fill(0).map(() => new Array(N).fill(0).map(() => new Complex(0, 0)));
-}
-
-function generatePhantom(type) {
-    // Reset acquisition
-    resetAcquisition();
-
-    if (type === 'brain-real' || type === 'mri-easter') {
-        const img = new Image();
-        img.onload = () => {
-            console.log('Image loaded successfully');
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = N;
-            tempCanvas.height = N;
-            const ctx = tempCanvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, N, N);
-            const imgData = ctx.getImageData(0, 0, N, N);
-
-            for (let y = 0; y < N; y++) {
-                for (let x = 0; x < N; x++) {
-                    const idx = (y * N + x) * 4;
-                    // Use red channel (grayscale image) and normalize to 0-1
-                    const val = imgData.data[idx] / 255;
-                    groundTruthImage[y][x] = new Complex(val, 0);
-                }
-            }
-            computeFullKSpace();
-            renderAll();
-            updateStatus('Image loaded. Ready to acquire.');
-        };
-        img.onerror = (e) => {
-            console.error("Failed to load image:", e);
-            updateStatus('Error loading image. Try another phantom.');
-        };
-        // Set crossOrigin before src for CORS compatibility
-        img.crossOrigin = 'anonymous';
-        if (type === 'mri-easter') {
-            img.src = 'MRI.png';
-        } else {
-            img.src = brainBase64;
-        }
-        return; // Async update will trigger render
-    }
-
-    const cx = N / 2;
-    const cy = N / 2;
-
-    for (let y = 0; y < N; y++) {
-        for (let x = 0; x < N; x++) {
-            let val = 0;
-
-            if (type === 'circle') {
-                const r = N / 4;
-                if ((x - cx) ** 2 + (y - cy) ** 2 <= r ** 2) {
-                    val = 1;
-                }
-            } else if (type === 'square') {
-                const s = N / 4;
-                if (Math.abs(x - cx) <= s && Math.abs(y - cy) <= s) {
-                    val = 1;
-                }
-            }
-
-            groundTruthImage[y][x] = new Complex(val, 0);
-        }
-    }
-
-    // Compute full K-space from the image
-    computeFullKSpace();
-
-    // Auto-acquire removed for initial empty state
-    // acquireAllLines();
-    renderAll(); // Ensure render happens for synchronous types
-}
-
-function resetAcquisition() {
-    acquiredKSpace = new Array(N).fill(0).map(() => new Array(N).fill(0).map(() => new Complex(0, 0)));
-    reconstructedImage = new Array(N).fill(0).map(() => new Array(N).fill(0).map(() => new Complex(0, 0)));
-    displayedKSpace = null; // Otherwise the k-space panels keep showing the old data
-    currentLine = 0;
-    updateStatus(`Ready. Lines acquired: 0/${matrixSize}`);
-}
-
-function computeFullKSpace() {
-    // 1. Copy image data to kSpaceData (as a starting point)
-    // We want to transform Image -> K-Space (FFT)
-    // Note: MRI usually considers K-space as the acquired data and Image as the IFFT.
-    // But for simulation, we start with Image -> FFT -> K-Space.
-
-    // Deep copy ground truth
-    const copy = new Array(N).fill(0).map((_, y) =>
-        new Array(N).fill(0).map((_, x) =>
-            new Complex(groundTruthImage[y][x].re, groundTruthImage[y][x].im)
-        )
-    );
-
-    // 2. IFFT Shift (move image center to index 0)
-    // Without this, the FFT treats the top-left corner as the origin and the
-    // centered object picks up a (-1)^(kx+ky) checkerboard in k-space phase.
-    const temp = ifftShift(copy);
-
-    // 3. Perform 2D FFT
-    fft2D(temp);
-
-    // 4. FFT Shift (center low frequencies)
-    // Reconstruction mirrors this: fftShift(IFFT(ifftShift(k)))
-    kSpaceData = fftShift(temp);
-
-    // 5. Calculate Global Max Magnitude (for spike scaling)
-    globalMaxMag = 0;
-    for (let y = 0; y < N; y++) {
-        for (let x = 0; x < N; x++) {
-            const mag = kSpaceData[y][x].magnitude;
-            if (mag > globalMaxMag) globalMaxMag = mag;
-        }
-    }
-}
-
-// --- FFT Implementation ---
-
-function fft2D(data) {
-    // FFT rows
-    for (let y = 0; y < N; y++) {
-        fft1D(data[y]);
-    }
-
-    // FFT columns
-    const col = new Array(N);
-    for (let x = 0; x < N; x++) {
-        for (let y = 0; y < N; y++) col[y] = data[y][x];
-        fft1D(col);
-        for (let y = 0; y < N; y++) data[y][x] = col[y];
-    }
-}
-
-function fft1D(arr) {
-    const n = arr.length;
-    if (n <= 1) return;
-
-    const even = new Array(n / 2);
-    const odd = new Array(n / 2);
-
-    for (let i = 0; i < n / 2; i++) {
-        even[i] = arr[2 * i];
-        odd[i] = arr[2 * i + 1];
-    }
-
-    fft1D(even);
-    fft1D(odd);
-
-    for (let k = 0; k < n / 2; k++) {
-        const t = odd[k].mul(Complex.fromPolar(1, -2 * Math.PI * k / n));
-        arr[k] = even[k].add(t);
-        arr[k + n / 2] = even[k].sub(t);
-    }
-}
-
-// Helper for complex exponential
-Complex.fromPolar = function (r, theta) {
-    return new Complex(r * Math.cos(theta), r * Math.sin(theta));
+const ARTIFACTS = {
+    none: { label: 'Clean image', set: {}, look: 'No artifact. Compare every other setting with this one.', why: 'Enough lines, enough signal, an even field and a patient who keeps still.', fix: 'Nothing to fix.' },
+    wrap: { label: 'Wrap-around', set: { skip: 2 }, look: 'Parts of the head fold over onto the opposite side, along the phase direction.', why: 'Lines are too far apart in k-space, so the field of view is smaller than the head (aliasing).', fix: 'Larger field of view, phase oversampling, saturation bands, or parallel imaging to unfold it.' },
+    motion: { label: 'Motion ghosts', set: { motion: 45 }, look: 'Repeated faint copies along the phase direction, whatever the direction of the motion.', why: 'Each line is measured at another moment. Periodic motion makes the lines inconsistent in a regular pattern.', fix: 'Breath-hold, gating or triggering, faster or radial scans, or swap the phase direction away from the lesion.' },
+    gibbs: { label: 'Gibbs ringing', set: { matrix: 96, thermal: false, bw: 200 }, look: 'Thin bright and dark lines parallel to sharp edges, fading with distance.', why: 'k-space is cut off early, so the finest waves needed for a sharp edge are missing (truncation).', fix: 'Larger matrix or a smoothing filter. In the spinal cord it can imitate a syrinx.' },
+    chem: { label: 'Chemical shift', set: { bw: 14 }, look: 'Scalp fat is displaced along the frequency direction: the dark gap widens on one side, and on the other the fat moves onto the tissue inside it. With a larger shift the overlap looks bright.', why: 'Fat precesses 440 Hz slower than water at 3 T, and the scanner reads frequency as position.', fix: 'Higher bandwidth, fat saturation, or swap the frequency direction.' },
+    suscept: { label: 'Susceptibility', set: { source: 'gre' }, look: 'A signal void much larger than the clip itself. In real images its edges are often bright and distorted.', why: 'Metal or air changes the field nearby. Protons inside one voxel dephase, and their position is misread.', fix: 'Spin echo instead of gradient echo, shorter TE, higher bandwidth, thinner slices. For blood products the effect is useful (SWI).' },
+    epi: { label: 'EPI distortion', set: { source: 'epi', fatsat: true, etl: 1, tr: 5000 }, look: 'Tissue near the clip is stretched or piled up along the phase direction, over centimetres.', why: 'In EPI the phase direction is sampled very slowly, so a small field error becomes a large shift. Typical for diffusion images near the skull base.', fix: 'Parallel imaging (try R = 2 with unfolding), multi-shot EPI, or correction with reversed phase direction.' },
+    spike: { label: 'Spike', set: { spike: true }, look: 'Regular stripes across the whole image ("herringbone" or "corduroy").', why: 'One faulty k-space point adds one full stripe pattern to the image.', fix: 'Repeat the scan and call service: loose metal or a gradient or coil fault may cause it.' }
 };
 
-function fftShift(data) {
-    const shifted = new Array(N).fill(0).map(() => new Array(N));
-    const half = N / 2;
+// ===================== Object =====================
 
-    for (let y = 0; y < N; y++) {
-        for (let x = 0; x < N; x++) {
-            const newY = (y + half) % N;
-            const newX = (x + half) % N;
-            shifted[newY][newX] = data[y][x];
+const water = new Float64Array(SIZE), fat = new Float64Array(SIZE);
+let truth = null;                    // what the slice really looks like
+let full = null;                     // { re, im } full k-space of the object as the scanner encodes it
+let kMax = 0;
+
+const loadImage = src => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+});
+
+async function loadObject(type) {
+    water.fill(0); fat.fill(0);
+    if (type === 'circle' || type === 'square') {
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+            const dx = x - HALF, dy = y - HALF;
+            const inside = type === 'circle' ? dx * dx + dy * dy <= (N / 4) ** 2 : Math.abs(dx) <= N / 4 && Math.abs(dy) <= N / 4;
+            water[y * N + x] = inside ? 1 : 0;
         }
+        return;
     }
-    return shifted;
+    const img = await loadImage(type === 'mri' ? 'MRI.png' : brainBase64);
+    const c = document.createElement('canvas');
+    c.width = c.height = N;
+    const ctx = c.getContext('2d', { willReadFrequently: true }), scale = type === 'head' ? 0.74 : 1;
+    ctx.drawImage(img, N * (1 - scale) / 2, N * (1 - scale) / 2, N * scale, N * scale);
+    const px = ctx.getImageData(0, 0, N, N).data;
+    for (let i = 0; i < SIZE; i++) water[i] = px[4 * i] / 255;
+    if (type !== 'head') return;
+    // CSF, skull (dark) and scalp fat around the skull-stripped brain
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x, r = Math.hypot((x - HALF) / (242 * scale), (y - HALF) / (250 * scale));
+        water[i] *= 0.8;
+        if (r < 1.05) water[i] = Math.max(water[i], 0.12);
+        else if (r >= 1.13 && r <= 1.24) fat[i] = 0.95;
+    }
 }
 
-function ifft2D(data) {
-    // IFFT is similar to FFT but with conjugate and scaling
-    // 1. Conjugate
-    for (let y = 0; y < N; y++) {
-        for (let x = 0; x < N; x++) {
-            data[y][x].im = -data[y][x].im;
+/** Field offset of the clip (Hz) and its slope per pixel, in the slice through its centre */
+function clipField(x, y) {
+    const r = Math.max(CLIP.r, Math.hypot(x - CLIP.x, y - CLIP.y));
+    return { hz: -700 * (CLIP.r / r) ** 3, slope: 2100 * CLIP.r ** 3 / r ** 4 };
+}
+
+/** Displacement in units of the field of view for an offset f (Hz) */
+const offsetToFov = f => S.source === 'epi' ? f * ESP / (S.pi ? S.skip : 1) : f / (S.bw * 1000);
+
+/** The object as encoded: every off-resonant proton is written to a wrong position */
+function encodeObject() {
+    truth = new Float64Array(SIZE);
+    const re = new Float64Array(SIZE), im = new Float64Array(SIZE);
+    const alongY = S.source === 'epi', hasClip = S.source !== 'off', SUB = 3;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const i = y * N + x;
+        let w = water[i], f = fat[i];
+        if (hasClip && Math.hypot(x - CLIP.x, y - CLIP.y) < CLIP.r) { w = 0; f = 0; }
+        truth[i] = w + f;
+        if (S.fatsat) f = 0;
+        if (!w && !f) continue;
+        let hz = 0;
+        if (hasClip) {
+            const c = clipField(x, y);
+            hz = c.hz;
+            if (S.source === 'gre') {          // dephasing across a 5 mm slice at TE = 20 ms
+                const a = Math.PI * c.slope * (5 / FOV_MM * N) * 0.02, loss = a < 1e-6 ? 1 : Math.abs(Math.sin(a) / a) * (a > Math.PI ? 0.3 : 1);
+                w *= loss; f *= loss;
+            }
+        }
+        for (const [value, offset] of [[w, hz], [f, hz + FAT_HZ]]) {
+            if (!value) continue;
+            for (let s = 0; s < SUB; s++) {
+                const sub = (s + 0.5) / SUB - 0.5;
+                const off = hasClip ? offset - hz + clipField(alongY ? x : x + sub, alongY ? y + sub : y).hz : offset;
+                const p = (alongY ? y : x) + sub + offsetToFov(off) * N, p0 = Math.floor(p), b = p - p0;
+                const a0 = ((p0 % N) + N) % N, a1 = (a0 + 1) % N;
+                re[alongY ? a0 * N + x : y * N + a0] += value * (1 - b) / SUB;
+                re[alongY ? a1 * N + x : y * N + a1] += value * b / SUB;
+            }
         }
     }
+    FFT.fft2c(re, im, N);
+    full = { re, im };
+    kMax = 0;
+    for (let i = 0; i < SIZE; i++) kMax = Math.max(kMax, Math.hypot(re[i], im[i]));
+}
 
-    // 2. FFT
-    fft2D(data);
+// ===================== Acquisition =====================
 
-    // 3. Conjugate again and Scale
-    for (let y = 0; y < N; y++) {
-        for (let x = 0; x < N; x++) {
-            data[y][x].im = -data[y][x].im;
-            data[y][x].re /= (N * N);
-            data[y][x].im /= (N * N);
-        }
+const acq = { re: new Float64Array(SIZE), im: new Float64Array(SIZE) };   // measured
+let shown = acq;                     // k-space used for the image (after recovery steps)
+let image = new Float64Array(SIZE);
+let line = 0;                        // lines of the matrix already passed
+let playing = false;
+
+/** Unit Gaussian noise, redrawn only for a new scan so that sliders do not make it flicker */
+let noise = null;
+function drawNoise() {
+    const g = () => Math.sqrt(-2 * Math.log(Math.random() || 1e-12)) * Math.cos(2 * Math.PI * Math.random());
+    const a = () => { const v = new Float32Array(SIZE); for (let i = 0; i < SIZE; i++) v[i] = g(); return v; };
+    noise = { re: a(), im: a(), re2: a(), im2: a() };
+}
+const spikeAt = { u: 0.62, v: 0.38 };            // fraction of the matrix
+
+const inMatrix = i => i >= HALF - S.matrix / 2 && i < HALF + S.matrix / 2;
+/** Measured by the undersampling pattern (the centre line always is) */
+const isSampled = y => (y - HALF) % S.skip === 0;
+/** Partial Fourier: the full +ky half plus a small overlap into −ky */
+const inPartial = y => S.pf >= 1 || y - HALF >= -S.matrix / 2 * (S.pf - 0.5) * 2;
+const piActive = () => S.pi && S.skip > 1;
+const gFactor = R => 1 + 0.1 * (R - 1);
+
+/** Per-sample noise σ (re and im). Averages and bandwidth act here, matrix and R through the sampling. */
+function sigma() {
+    const level = Math.hypot(S.noise, S.thermal ? BASE_NOISE : 0);
+    return level / 100 * SIZE * 0.0005 * Math.sqrt(S.bw / BW_REF / S.nex);
+}
+
+/** Breathing shifts the object along y; at line y that is a phase ramp exp(−i·this) */
+const motionPhase = y => 2 * Math.PI * (y - HALF) / N * (S.motion / 100 * 15) * Math.sin(2 * Math.PI * y / (N / 4));
+
+function trueLine(y, out) {
+    const p = S.motion ? motionPhase(y) : 0, c = Math.cos(p), s = Math.sin(p);
+    for (let x = HALF - S.matrix / 2; x < HALF + S.matrix / 2; x++) {
+        const i = y * N + x, a = full.re[i], b = full.im[i];
+        out.re[i] = a * c + b * s; out.im[i] = b * c - a * s;
     }
 }
 
-function ifftShift(data) {
-    // Inverse shift is the same as shift for even N
-    return fftShift(data);
+function measureLine(y) {
+    acq.re.fill(0, y * N, y * N + N); acq.im.fill(0, y * N, y * N + N);
+    if (!inMatrix(y) || !isSampled(y) || !inPartial(y)) return;
+    trueLine(y, acq);
+    const sd = sigma();
+    if (sd) for (let x = HALF - S.matrix / 2; x < HALF + S.matrix / 2; x++) {
+        const i = y * N + x;
+        acq.re[i] += sd * noise.re[i]; acq.im[i] += sd * noise.im[i];
+    }
+    const sp = spikePoint();
+    if (S.spike && y === sp.y) { acq.re[y * N + sp.x] += 0.25 * kMax; acq.im[y * N + sp.x] += 0.25 * kMax; }
+}
+
+/** The faulty point, always on a line that is really measured */
+function spikePoint() {
+    const x = HALF + Math.round((spikeAt.u - 0.5) * S.matrix * 0.5);
+    let y = HALF + Math.round(-(spikeAt.v - 0.5) * S.matrix * 0.5);
+    y -= (y - HALF) % S.skip;
+    return { x, y };
+}
+
+const firstLine = () => HALF - S.matrix / 2;
+
+function measureAll() {
+    acq.re.fill(0); acq.im.fill(0);
+    for (let i = 0; i < S.matrix; i++) measureLine(firstLine() + i);
+    line = S.matrix;
+}
+
+function reconstruct() {
+    const k = { re: Float64Array.from(acq.re), im: Float64Array.from(acq.im) };
+    if (piActive()) recoverSkippedLines(k);
+    if (S.pf < 1 && S.pfRecon === 'conjugate') conjugateSynthesis(k);
+    shown = k;
+
+    const re = Float64Array.from(k.re), im = Float64Array.from(k.im);
+    // Zero-filled undersampling keeps only 1/R of the signal in place: weight the lines by R
+    if (S.skip > 1 && !piActive()) for (let i = 0; i < SIZE; i++) { re[i] *= S.skip; im[i] *= S.skip; }
+    FFT.fft2c(re, im, N, true);
+    for (let i = 0; i < SIZE; i++) image[i] = Math.hypot(re[i], im[i]);
 }
 
 /**
- * Partial Fourier Reconstruction
- * Fills missing k-space using conjugate symmetry: S(-k) = S*(k) for real images
+ * Parallel imaging, idealized: skipped lines are recovered exactly and the price is
+ * paid in noise. Target image noise is g·√R·σ; the measured lines (1/R of all) already
+ * carry σ, so σ_add² = σ²·(g²R − 1/R) is added to every line.
  */
-function applyPartialFourierRecon(kspace, size) {
-    const centerY = size / 2;
-    const halfRes = matrixSize / 2;
-
-    // Calculate the boundary of acquired data
-    const acquiredFraction = partialFourierFraction;
-    const overlapFraction = (acquiredFraction - 0.5) * 2;
-    const minKyAcquired = Math.floor(centerY - halfRes * overlapFraction);
-
-    if (partialFourierRecon === 'zerofill') {
-        // Zero-fill: just leave missing data as zeros (already done during acquisition)
-        return kspace;
-    } else if (partialFourierRecon === 'conjugate') {
-        // Conjugate synthesis: use S(-k) = S*(k) to fill missing data
-        // This assumes the image is real (or nearly real)
-        const result = new Array(size).fill(0).map((_, y) =>
-            new Array(size).fill(0).map((_, x) =>
-                new Complex(kspace[y][x].re, kspace[y][x].im)
-            )
-        );
-
-        // Fill missing lines in top half using conjugate of bottom half
-        for (let y = 0; y < size; y++) {
-            const kyRelative = y - centerY;
-
-            // Check if this line is in the missing region (top of k-space)
-            if (kyRelative < -halfRes * overlapFraction) {
-                for (let x = 0; x < size; x++) {
-                    // Find conjugate point: (-ky, -kx) -> (size-y, size-x)
-                    const conjY = (size - y) % size;
-                    const conjX = (size - x) % size;
-
-                    // Check if conjugate point was acquired
-                    if (kspace[conjY][conjX].re !== 0 || kspace[conjY][conjX].im !== 0) {
-                        // S(-k) = S*(k)
-                        result[y][x] = new Complex(kspace[conjY][conjX].re, -kspace[conjY][conjX].im);
-                    }
-                }
-            }
-        }
-        return result;
-    }
-    return kspace;
-}
-
-/**
- * Simplified Parallel Imaging Reconstruction (SENSE/GRAPPA concept demo)
- * Real SENSE/GRAPPA use the coils' different sensitivity profiles to unfold
- * the aliased images (equivalently, to synthesize the skipped k-space lines).
- * This demo idealizes that step: skipped lines are recovered exactly, and the
- * price of acceleration is shown as noise.
- *
- * Key physics: SNR_PI = SNR_full / (g * sqrt(R))
- * where g = geometry factor (typically 1.0-1.5 for modern coils)
- */
-function applyParallelImagingRecon(kspace, size) {
-    // Only acts when there is acceleration to undo (skipY > 1, R >= skipY)
-    if (!isParallelImagingActive()) return kspace;
-
-    // Actual acceleration = undersampling factor being recovered
-    const R = skipY;
-
-    const result = new Array(size).fill(0).map((_, y) =>
-        new Array(size).fill(0).map((_, x) =>
-            new Complex(kspace[y][x].re, kspace[y][x].im)
-        )
-    );
-
-    const halfRes = matrixSize / 2;
-    // Lines acquired so far (the animation fills from the top of the matrix)
-    const filledEnd = size / 2 - halfRes + currentLine;
-
-    const gFactor = getGFactor(R);
-
-    // g-factor noise penalty: target image noise σ_PI = g·√R·σ_acq, where
-    // σ_acq is the thermal noise per acquired sample (the same σ a full
-    // acquisition would have). A full M×M acquisition with per-sample σ gives
-    // image noise σ·M/N² (see noiseLevelToSigma). The acquired lines (M/R of M)
-    // carry σ_acq; the recovered lines are noise-free, so white noise σ_add is
-    // added to every sample in the matrix:
-    //   M²·σ_acq²/R + M²·σ_add² = g²·R·σ_acq²·M²  →  σ_add² = σ_acq²·(g²·R − 1/R)
-    // No acquired noise (noise 0, "Simulate SNR" off) → nothing is added.
-    const sigmaAcq = noiseLevelToSigma(getEffectiveNoiseLevel());
-    const sigmaAdd = sigmaAcq * Math.sqrt(Math.max(0, R * gFactor * gFactor - 1 / R));
-
-    for (let y = 0; y < size; y++) {
-        if (!isInMatrix(y, halfRes) || y >= filledEnd || !isLineInPartialFourier(y, halfRes)) continue;
-
-        // Skipped line: recovered from the coil information (idealized), with the
-        // same motion state it would have had if it had been acquired
-        const isSkipped = (y % R !== 0);
-        const motionRamp = motionPhaseRamp(y);
-
-        for (let x = 0; x < size; x++) {
-            if (!isInMatrix(x, halfRes)) continue;
-
-            let val = kspace[y][x];
-            if (isSkipped) {
-                val = motionRamp ? kSpaceData[y][x].mul(motionRamp) : kSpaceData[y][x];
-            }
-
-            // Add g-factor noise
-            result[y][x] = new Complex(
-                val.re + gaussianRandom() * sigmaAdd,
-                val.im + gaussianRandom() * sigmaAdd
-            );
-        }
-    }
-    return result;
-}
-
-// Partial Fourier: acquire the full +ky half plus a small overlap into -ky
-// e.g., 75% = acquire from -25% to +50% (relative to halfRes)
-function isLineInPartialFourier(lineIndex, halfRes) {
-    if (partialFourierFraction >= 1.0) return true;
-    const kyRelative = lineIndex - N / 2; // Negative = top half, positive = bottom half
-    const overlapFraction = (partialFourierFraction - 0.5) * 2; // Overlap into negative ky
-    return kyRelative >= -halfRes * overlapFraction && kyRelative < halfRes;
-}
-
-// Respiratory motion: the object's y-shift at the time line `lineIndex` is
-// acquired becomes a phase ramp along ky (shift theorem). Null when no motion.
-function motionPhaseRamp(lineIndex) {
-    if (motionLevel <= 0) return null;
-    // Calibrated: Increased max displacement from 5 to 15 pixels
-    const maxDisp = (motionLevel / 100) * 15;
-    const period = N / 4; // 4 cycles per image
-    // Phase of respiration depends on time (lineIndex)
-    const dy = maxDisp * Math.sin(2 * Math.PI * lineIndex / period);
-    const ky = lineIndex - N / 2;
-    return Complex.fromPolar(1, -2 * Math.PI * ky * dy / N);
-}
-
-// Parallel imaging only does something when lines are actually skipped
-// and the coil count supports that acceleration (R >= skipY)
-function isParallelImagingActive() {
-    return numCoils > 1 && skipY > 1 && parallelAcceleration >= skipY;
-}
-
-// g-factor: geometry factor that increases with the actual acceleration R
-// Typical values: R=2 -> g~1.1, R=4 -> g~1.3
-function getGFactor(R) {
-    return 1.0 + 0.1 * (R - 1);
-}
-
-// Simple Gaussian random number generator (Box-Muller, single value)
-function gaussianRandom() {
-    const u1 = Math.random();
-    const u2 = Math.random();
-    return Math.sqrt(-2.0 * Math.log(u1 || 0.0001)) * Math.cos(2.0 * Math.PI * u2);
-}
-
-function reconstructImage() {
-    // Handle zero-padding for higher resolution (matrixSize > N)
-    // or truncation for lower resolution (matrixSize < N)
-
-    if (matrixSize <= N) {
-        // Standard reconstruction at native or lower resolution
-        // 1. Copy acquired K-space
-        let temp = new Array(N).fill(0).map((_, y) =>
-            new Array(N).fill(0).map((_, x) =>
-                new Complex(acquiredKSpace[y][x].re, acquiredKSpace[y][x].im)
-            )
-        );
-
-        // 1b. Apply Parallel Imaging reconstruction if needed
-        // (before partial Fourier, so conjugate synthesis sees the complete acquired band)
-        if (numCoils > 1) {
-            temp = applyParallelImagingRecon(temp, N);
-        }
-
-        // 1c. Apply Partial Fourier reconstruction if needed
-        if (partialFourierFraction < 1.0) {
-            temp = applyPartialFourierRecon(temp, N);
-        }
-
-        // Store displayed k-space (after PF/PI processing) for visualization
-        displayedKSpace = new Array(N).fill(0).map((_, y) =>
-            new Array(N).fill(0).map((_, x) =>
-                new Complex(temp[y][x].re, temp[y][x].im)
-            )
-        );
-
-        // 1d. Density compensation for zero-filled undersampling
-        // Keeping every skipY-th line scales the true image by 1/skipY (the rest
-        // goes into the aliased copies). Weighting the acquired lines by skipY
-        // preserves intensity so only the aliasing remains.
-        // Not needed when parallel imaging has filled the skipped lines.
-        if (skipY > 1 && !isParallelImagingActive()) {
-            for (let y = 0; y < N; y++) {
-                for (let x = 0; x < N; x++) {
-                    temp[y][x].re *= skipY;
-                    temp[y][x].im *= skipY;
-                }
-            }
-        }
-
-        // 2. IFFT Shift (undo centering)
-        const unshifted = ifftShift(temp);
-
-        // 3. IFFT
-        ifft2D(unshifted);
-
-        // 4. FFT Shift (move image origin back to the center, see computeFullKSpace)
-        reconstructedImage = fftShift(unshifted);
-    } else {
-        // Zero-padding reconstruction for higher resolution (interpolation)
-        // FFT requires power-of-2 sizes, so round up to next power of 2
-        const nextPow2 = (n) => Math.pow(2, Math.ceil(Math.log2(n)));
-        const fftSize = nextPow2(matrixSize);
-
-        // Create FFT-sized k-space array with zeros
-        const padded = new Array(fftSize).fill(0).map(() =>
-            new Array(fftSize).fill(0).map(() => new Complex(0, 0))
-        );
-
-        // Copy acquired k-space data to center of padded array
-        // This keeps the same FOV but adds interpolated samples between voxels
-        const offset = (fftSize - N) / 2;
-        for (let y = 0; y < N; y++) {
-            for (let x = 0; x < N; x++) {
-                padded[y + offset][x + offset] = new Complex(
-                    acquiredKSpace[y][x].re,
-                    acquiredKSpace[y][x].im
-                );
-            }
-        }
-
-        // Store displayedKSpace for visualization (use acquiredKSpace for N×N display)
-        displayedKSpace = new Array(N).fill(0).map((_, y) =>
-            new Array(N).fill(0).map((_, x) =>
-                new Complex(acquiredKSpace[y][x].re, acquiredKSpace[y][x].im)
-            )
-        );
-
-        // IFFT Shift on padded data
-        const unshifted = ifftShiftVariable(padded, fftSize);
-
-        // IFFT on padded data
-        ifft2DVariable(unshifted, fftSize);
-
-        // Compensate for zero-padding scaling
-        // IFFT divides by fftSize^2, but we want signal level consistent with N^2
-        // Scale factor = (fftSize/N)^2
-        const scaleFactor = (fftSize / N) * (fftSize / N);
-        for (let y = 0; y < fftSize; y++) {
-            for (let x = 0; x < fftSize; x++) {
-                unshifted[y][x].re *= scaleFactor;
-                unshifted[y][x].im *= scaleFactor;
-            }
-        }
-
-        // FFT Shift (move image origin back to the center, see computeFullKSpace)
-        const paddedImage = ifftShiftVariable(unshifted, fftSize);
-
-        // Store the full padded result
-        reconstructedImagePadded = paddedImage;
-        reconstructedImagePaddedSize = fftSize;
-
-        // Downsample to N×N for display using bilinear interpolation
-        // Zero-padding keeps the same FOV, so we sample the full fftSize grid
-        // and map it back to N×N display
-        reconstructedImage = new Array(N).fill(0).map((_, y) =>
-            new Array(N).fill(0).map((_, x) => {
-                // Map display pixel [0,N) to padded grid [0,fftSize)
-                const srcY = y * fftSize / N;
-                const srcX = x * fftSize / N;
-
-                // Bilinear interpolation
-                const y0 = Math.floor(srcY);
-                const x0 = Math.floor(srcX);
-                const y1 = Math.min(y0 + 1, fftSize - 1);
-                const x1 = Math.min(x0 + 1, fftSize - 1);
-                const fy = srcY - y0;
-                const fx = srcX - x0;
-
-                // Interpolate real and imaginary parts separately
-                const v00 = paddedImage[y0][x0];
-                const v01 = paddedImage[y0][x1];
-                const v10 = paddedImage[y1][x0];
-                const v11 = paddedImage[y1][x1];
-
-                const re = (1 - fy) * ((1 - fx) * v00.re + fx * v01.re) +
-                           fy * ((1 - fx) * v10.re + fx * v11.re);
-                const im = (1 - fy) * ((1 - fx) * v00.im + fx * v01.im) +
-                           fy * ((1 - fx) * v10.im + fx * v11.im);
-
-                return new Complex(re, im);
-            })
-        );
-    }
-}
-
-// Variable-size FFT shift
-function ifftShiftVariable(data, size) {
-    const shifted = new Array(size).fill(0).map(() => new Array(size));
-    const half = size / 2;
-
-    for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-            const newY = (y + half) % size;
-            const newX = (x + half) % size;
-            shifted[newY][newX] = data[y][x];
-        }
-    }
-    return shifted;
-}
-
-// Variable-size 2D IFFT
-function ifft2DVariable(data, size) {
-    // Conjugate
-    for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-            data[y][x].im = -data[y][x].im;
-        }
-    }
-
-    // FFT
-    fft2DVariable(data, size);
-
-    // Conjugate again and Scale
-    for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-            data[y][x].im = -data[y][x].im;
-            data[y][x].re /= (size * size);
-            data[y][x].im /= (size * size);
+function recoverSkippedLines(k) {
+    const R = S.skip, sd = sigma() * Math.sqrt(Math.max(0, R * gFactor(R) ** 2 - 1 / R));
+    for (let i = 0; i < line; i++) {
+        const y = firstLine() + i;
+        if (!inPartial(y)) continue;
+        if (!isSampled(y)) trueLine(y, k);
+        if (sd) for (let x = firstLine(); x < HALF + S.matrix / 2; x++) {
+            const j = y * N + x;
+            k.re[j] += sd * noise.re2[j]; k.im[j] += sd * noise.im2[j];
         }
     }
 }
 
-// Variable-size 2D FFT
-function fft2DVariable(data, size) {
-    // FFT rows
-    for (let y = 0; y < size; y++) {
-        fft1DVariable(data[y], size);
-    }
-
-    // FFT columns
-    const col = new Array(size);
-    for (let x = 0; x < size; x++) {
-        for (let y = 0; y < size; y++) col[y] = data[y][x];
-        fft1DVariable(col, size);
-        for (let y = 0; y < size; y++) data[y][x] = col[y];
-    }
-}
-
-// Variable-size 1D FFT (Iterative Cooley-Tukey radix-2)
-// Iterative version to avoid stack overflow for large sizes
-function fft1DVariable(arr, n) {
-    if (n <= 1) return;
-
-    // Bit-reversal permutation
-    const bits = Math.log2(n);
-    for (let i = 0; i < n; i++) {
-        const j = reverseBits(i, bits);
-        if (j > i) {
-            const temp = arr[i];
-            arr[i] = arr[j];
-            arr[j] = temp;
-        }
-    }
-
-    // Iterative FFT
-    for (let size = 2; size <= n; size *= 2) {
-        const halfSize = size / 2;
-        const tableStep = n / size;
-
-        for (let i = 0; i < n; i += size) {
-            for (let j = 0; j < halfSize; j++) {
-                const angle = -2 * Math.PI * j / size;
-                const twiddle = Complex.fromPolar(1, angle);
-                const even = arr[i + j];
-                const odd = arr[i + j + halfSize].mul(twiddle);
-
-                arr[i + j] = even.add(odd);
-                arr[i + j + halfSize] = even.sub(odd);
-            }
-        }
-    }
-}
-
-// Helper function to reverse bits
-function reverseBits(x, bits) {
-    let result = 0;
-    for (let i = 0; i < bits; i++) {
-        result = (result << 1) | (x & 1);
-        x >>= 1;
-    }
-    return result;
-}
-
-// Storage for padded reconstruction
-let reconstructedImagePadded = null;
-let reconstructedImagePaddedSize = N;
-
-// --- Animation ---
-
-function startAnimation() {
-    if (isAnimating) return;
-    isAnimating = true;
-    animate();
-}
-
-function stopAnimation() {
-    isAnimating = false;
-    if (animationFrameId) cancelAnimationFrame(animationFrameId);
-}
-
-function animate() {
-    if (!isAnimating) return;
-
-    // Calculate the k-space region to acquire based on current resolution
-    // Only acquire lines within the matrixSize boundary (centered)
-    const halfRes = matrixSize / 2;
-    const startLine = Math.floor(N / 2 - halfRes);
-    const endLine = Math.floor(N / 2 + halfRes);
-    const totalLines = endLine - startLine;
-
-    // Calculate actual acquired lines considering undersampling
-    const acquiredLines = Math.ceil(totalLines / skipY);
-
-    // Acquire lines based on speed
-    const linesPerFrame = Math.max(1, Math.floor(animationSpeed / 2));
-
-    for (let i = 0; i < linesPerFrame; i++) {
-        // Map currentLine (0 to totalLines) to actual k-space line (startLine to endLine)
-        if (currentLine >= totalLines) {
-            stopAnimation();
-            const completionMsg = skipY > 1
-                ? `Acquisition Complete (${acquiredLines}/${totalLines} lines, ${skipY}x undersampling)`
-                : 'Acquisition Complete';
-            updateStatus(completionMsg);
-            return;
-        }
-
-        const actualLine = startLine + currentLine;
-        acquireLine(actualLine);
-        currentLine++;
-    }
-
-    reconstructImage();
-    renderAll();
-
-    // Show progress with undersampling info
-    const currentAcquired = Math.ceil(currentLine / skipY);
-    const progressMsg = skipY > 1
-        ? `Acquiring... ${currentAcquired}/${acquiredLines} lines (${skipY}x skip)`
-        : `Acquiring... Line ${currentLine}/${totalLines}`
-    updateStatus(progressMsg);
-
-    animationFrameId = requestAnimationFrame(animate);
-}
-
-// Helper for Gaussian Noise (Box-Muller)
-function gaussianNoise(sigma) {
-    const u1 = Math.random();
-    const u2 = Math.random();
-    const z0 = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
-    const z1 = Math.sqrt(-2.0 * Math.log(u1)) * Math.sin(2.0 * Math.PI * u2);
-    return new Complex(z0 * sigma, z1 * sigma);
-}
-
-function acquireLine(lineIndex) {
-    // 1. Noise Sigma (Object-Independent, same per-sample σ at every matrix size)
-    // Use effective noise level (considers SNR simulation)
-    const effectiveNoise = getEffectiveNoiseLevel();
-    const sigma = noiseLevelToSigma(effectiveNoise);
-
-    // 2. Motion (Deterministic/Periodic): simulated respiration, see motionPhaseRamp
-    const motionRamp = motionPhaseRamp(lineIndex);
-
-    // Is this line acquired? (undersampling)
-    const isAcquired = (lineIndex % skipY === 0);
-
-    // Resolution mask: only acquire within the effective matrix size
-    // K-space center is at N/2, so we mask based on distance from center
-    // For matrixSize > N: acquire all k-space (will be zero-padded in reconstruction)
-    // For matrixSize <= N: truncate outer k-space for lower resolutions
-    const effectiveMatrixForAcquisition = Math.min(matrixSize, N);
-    const halfRes = effectiveMatrixForAcquisition / 2;
-
-    // Check if this line is within the resolution boundary (ky = -M/2 .. M/2-1)
-    const lineInResolution = isInMatrix(lineIndex, halfRes);
-
-    // Partial Fourier: only acquire fraction of ky (asymmetric about center)
-    const lineInPartialFourier = isLineInPartialFourier(lineIndex, halfRes);
-
-    for (let x = 0; x < N; x++) {
-        let val = new Complex(0, 0);
-
-        // Check if this x position is within resolution boundary
-        const pointInResolution = lineInResolution && isInMatrix(x, halfRes);
-
-        // Combined check: undersampling + resolution + partial Fourier
-        const shouldAcquire = isAcquired && pointInResolution && lineInPartialFourier;
-
-        if (shouldAcquire) {
-            val = kSpaceData[lineIndex][x];
-
-            // Apply Motion: Phase Ramp in Y
-            if (motionRamp) {
-                val = val.mul(motionRamp);
-            }
-        }
-
-        // Add Gaussian Noise only to actually acquired samples
-        if (effectiveNoise > 0 && shouldAcquire) {
-            val = val.add(gaussianNoise(sigma));
-        }
-
-        acquiredKSpace[lineIndex][x] = val;
-    }
-
-    // Spike Noise: Inject a single bad point (only if within resolution)
-    if (hasSpike) {
-        if (lineIndex === spikeY) {
-            if (isInMatrix(spikeX, halfRes) && isInMatrix(spikeY, halfRes)) {
-                // Scale spike relative to TRUE global max
-                // Calibrated: Reduced from 2 to 0.5 to prevent image corruption
-                const spikeAmp = globalMaxMag * 0.5;
-                // Add to existing value
-                acquiredKSpace[lineIndex][spikeX] = acquiredKSpace[lineIndex][spikeX].add(new Complex(spikeAmp, spikeAmp));
-            }
-        }
-    }
-}
-
-// Relative SNR vs the 256×256 baseline.
-// Single source for every SNR readout (sidebar and k-space label).
-function getRelativeSNR() {
-    // SNR baseline is 256×256 for educational clarity
-    const SNR_BASELINE = 256;
-
-    // Calculate total acceleration factor
-    // R_total = R_undersampling × R_partial_fourier
-    const R_undersampling = skipY;
-    const R_partial_fourier = 1 / partialFourierFraction;
-    const R_total = R_undersampling * R_partial_fourier;
-
-    // SNR relationship for 2D imaging at constant FOV and constant
-    // receiver bandwidth (fixed dwell time, single average):
-    // Signal per voxel ∝ voxel_area ∝ (1/matrixSize)^2
-    // Noise per voxel ∝ 1/√(total samples) = 1/√(matrixSize^2) = 1/matrixSize
-    // Therefore: SNR ∝ voxel_area × √(samples) ∝ 1/matrixSize
-    //   → relative SNR = baseline/matrixSize (LINEAR in pixel size)
-    //
-    // This is the same assumption that makes the undersampling penalty
-    // below SNR ∝ 1/√R (fewer samples → more noise). Using voxel_area²
-    // here would silently switch to a constant-scan-time assumption and
-    // contradict the 1/√R term.
-    //
-    // With acceleration (undersampling + partial Fourier):
-    // SNR_accelerated = SNR_full / √R_total
-    //
-    // Lower resolution (128x128): 2x pixels vs baseline → SNR = 2.00
-    // Baseline resolution (256x256): 1x pixels → SNR = 1.00
-    // Higher resolution (512x512): 0.5x pixels → SNR = 0.50
-    // With 4x undersampling: SNR reduced by factor of 2 (√4)
-    //
-    // This demonstrates the fundamental resolution-SNR tradeoff!
-    const resolutionSNR = SNR_BASELINE / matrixSize;
-
-    // SNR penalty from acceleration:
-    // - Undersampling alone (no PI): SNR ∝ 1/√R (fewer samples = more noise)
-    // - With Parallel Imaging: SNR ∝ 1/(g·√R) where g is geometry factor
-    //   PI reduces aliasing but doesn't recover the lost SNR from fewer samples
-    //   In fact, g-factor adds additional penalty (g ≥ 1)
-    // The g-factor only applies when PI is actually undoing acceleration
-    const gFactor = isParallelImagingActive() ? getGFactor(skipY) : 1.0;
-
-    // Total acceleration penalty (always present regardless of PI)
-    // PI helps with aliasing artifacts but SNR penalty remains
-    const accelerationPenalty = 1 / (gFactor * Math.sqrt(R_total));
-    return resolutionSNR * accelerationPenalty;
-}
-
-// Calculate and update resolution info display
-function updateResolutionInfo() {
-    // SNR baseline is 256×256 for educational clarity
-    const SNR_BASELINE = 256;
-
-    // Pixel size ratio relative to baseline (256×256)
-    const pixelSizeRatio = SNR_BASELINE / matrixSize;
-
-    // K-space coverage: percentage of k-space AREA relative to full N×N
-    // Must account for undersampling factor (skipY) and partial Fourier
-    const kspaceCoverageArea = (matrixSize / N) * (matrixSize / N) * partialFourierFraction * (1 / skipY) * 100;
-
-    const relativeSNR = getRelativeSNR();
-
-    document.getElementById('matrixSizeVal').innerText = matrixSize;
-    document.getElementById('matrixSizeVal2').innerText = matrixSize;
-    document.getElementById('pixelSizeVal').innerText = pixelSizeRatio.toFixed(2) + 'x';
-
-    // Show coverage as area percentage of full k-space (N×N), accounting for undersampling
-    document.getElementById('kspaceCoverageVal').innerText = kspaceCoverageArea.toFixed(1) + '%';
-
-    document.getElementById('snrVal').innerText = relativeSNR.toFixed(2);
-
-    // Update SNR bar visualization
-    // Map SNR from ~0.15 (512 + max acceleration) to 8 (32) to bar width
-    // Use log scale: log2(SNR) maps 0.125->-3, 1->0, 8->3
-    // Normalize to 0-100% range
-    const logSNR = Math.log2(relativeSNR);
-    const snrBarWidth = Math.min(100, Math.max(5, ((logSNR + 3) / 6) * 100));
-    const snrBar = document.getElementById('snrBar');
-    snrBar.style.width = snrBarWidth + '%';
-
-    // Color code: green for high SNR, cyan for baseline, red for low
-    if (relativeSNR >= 2) {
-        snrBar.style.backgroundColor = 'rgba(74, 222, 128, 0.8)'; // Green - high SNR
-    } else if (relativeSNR >= 0.5) {
-        snrBar.style.backgroundColor = 'rgba(56, 189, 248, 0.8)'; // Cyan - baseline
-    } else {
-        snrBar.style.backgroundColor = 'rgba(248, 113, 113, 0.8)'; // Red - low SNR
-    }
-}
-
-// Baseline thermal noise (noise-slider units) used by "Simulate SNR".
-// At 256×256 this gives image SNR ≈ 31 for a unit-intensity object.
-const BASE_SIMULATED_NOISE = 25;
-
-// Convert a noise level (slider units, 0-100) to per-sample k-space σ (re and im).
-// Reference signal is N*N (theoretical max for all-ones image).
-// With the unnormalized FFT and 1/N² IFFT used here, white noise σ on the M×M
-// acquired samples gives image noise σ·M/N² per component.
-function noiseLevelToSigma(level) {
-    // Calibrated: Reduced factor from 0.002 to 0.0005 based on user feedback
-    return (level / 100) * (N * N * 0.0005);
-}
-
-// K-space index inside the acquired M×M matrix?
-// Centered index k = index - N/2 runs from -M/2 to M/2-1 (M samples, FFT convention)
-function isInMatrix(index, halfRes) {
-    const k = index - N / 2;
-    return k >= -halfRes && k < halfRes;
-}
-
-// Get the effective noise level considering SNR simulation
-function getEffectiveNoiseLevel() {
-    if (!simulateSNR) return noiseLevel;
-
-    // When simulating SNR, add a fixed baseline thermal noise per k-space sample.
-    // The matrix-size dependence then comes from the reconstruction itself:
-    // image noise = σ·M/N² while the object intensity stays fixed, so
-    // SNR ∝ 1/matrixSize (fixed FOV and receiver bandwidth) - no extra scaling here.
-    // At 256x256 (baseline): SNR ≈ 31
-    // At 128x128: half the noise (2x SNR)
-    // At 512x512: twice the noise (0.5x SNR)
-    //
-    // Higher resolution = smaller voxels = less signal = more visible noise
-
-    // Combine with user-set noise level (independent noise: variances add)
-    return Math.hypot(noiseLevel, BASE_SIMULATED_NOISE);
-}
-
-function acquireAllLines() {
-    // Only acquire lines within the matrixSize boundary (centered)
-    const halfRes = matrixSize / 2;
-    const startLine = Math.floor(N / 2 - halfRes);
-    const endLine = Math.floor(N / 2 + halfRes);
-
-    for (let i = startLine; i < endLine; i++) {
-        acquireLine(i);
-    }
-    currentLine = endLine - startLine; // Total lines acquired
-    reconstructImage();
-}
-
-function updateStatus(text) {
-    document.getElementById('statusText').innerText = text;
-}
-
-function renderAll() {
-    if (!isInspecting) {
-        renderImage();
-    }
-    renderKSpace();
-}
-
-function renderImage() {
-    // Render Original Object (Ground Truth Magnitude)
-    const origCanvas = document.getElementById('originalCanvas');
-    const origCtx = origCanvas.getContext('2d');
-    const origImgData = origCtx.createImageData(N, N);
-
-    // Render Reconstructed Image (Magnitude)
-    const reconCanvas = document.getElementById('reconstructedCanvas');
-    const reconCtx = reconCanvas.getContext('2d');
-    const reconImgData = reconCtx.createImageData(N, N);
-
-    // Find max for normalization (use Ground Truth max for consistency)
-    let maxMag = 0;
-    for (let y = 0; y < N; y++) {
+/** Fill the missing −ky lines from their mirror points: S(−k) = S*(k) */
+function conjugateSynthesis(k) {
+    for (let y = firstLine(); y < HALF; y++) {
+        if (inPartial(y)) continue;
+        const my = (N - y) % N;
         for (let x = 0; x < N; x++) {
-            const mag = groundTruthImage[y][x].magnitude;
-            if (mag > maxMag) maxMag = mag;
+            const j = my * N + (N - x) % N;
+            k.re[y * N + x] = k.re[j]; k.im[y * N + x] = -k.im[j];
         }
-    }
-
-    // Undersampling without parallel imaging: wrapped copies that overlap add up
-    // and exceed the object's maximum, so scale to the reconstruction instead of
-    // clipping the overlap to white
-    let reconMax = maxMag;
-    if (skipY > 1 && !isParallelImagingActive()) {
-        for (let y = 0; y < N; y++) {
-            for (let x = 0; x < N; x++) {
-                const mag = reconstructedImage[y][x].magnitude;
-                if (mag > reconMax) reconMax = mag;
-            }
-        }
-    }
-
-    for (let y = 0; y < N; y++) {
-        for (let x = 0; x < N; x++) {
-            const idx = (y * N + x) * 4;
-
-            // Original
-            const origMag = groundTruthImage[y][x].magnitude;
-            const origNorm = maxMag > 0 ? (origMag / maxMag) * 255 : 0;
-            origImgData.data[idx] = origNorm;
-            origImgData.data[idx + 1] = origNorm;
-            origImgData.data[idx + 2] = origNorm;
-            origImgData.data[idx + 3] = 255;
-
-            // Reconstructed
-            const reconMag = reconstructedImage[y][x].magnitude;
-            const reconNorm = reconMax > 0 ? Math.min(255, (reconMag / reconMax) * 255) : 0;
-            reconImgData.data[idx] = reconNorm;
-            reconImgData.data[idx + 1] = reconNorm;
-            reconImgData.data[idx + 2] = reconNorm;
-            reconImgData.data[idx + 3] = 255;
-        }
-    }
-
-    origCtx.putImageData(origImgData, 0, 0);
-    reconCtx.putImageData(reconImgData, 0, 0);
-}
-
-function renderKSpace() {
-    // Render Magnitude
-    const magCanvas = document.getElementById('kspaceMagCanvas');
-    const magCtx = magCanvas.getContext('2d');
-    const magImgData = magCtx.createImageData(N, N);
-
-    // Render Phase
-    const phaseCanvas = document.getElementById('kspacePhaseCanvas');
-    const phaseCtx = phaseCanvas.getContext('2d');
-    const phaseImgData = phaseCtx.createImageData(N, N);
-
-    // Use displayedKSpace if available (shows PF/PI processing), otherwise acquiredKSpace
-    const kspaceToShow = displayedKSpace || acquiredKSpace;
-
-    // Calculate max from displayed k-space
-    let maxMag = 0;
-    for (let y = 0; y < N; y++) {
-        for (let x = 0; x < N; x++) {
-            const mag = kspaceToShow[y][x].magnitude;
-            if (mag > maxMag) maxMag = mag;
-        }
-    }
-
-    // Phase for display: treat FFT round-off in the imaginary part (~1e-16 of max)
-    // as zero, so real-valued k-space (symmetric phantoms) shows clean 0/π regions
-    // instead of random +π/-π (white/black) speckle
-    const phaseEps = maxMag * 1e-10;
-    const displayPhase = (c) => Math.atan2(Math.abs(c.im) < phaseEps ? 0 : c.im, c.re);
-
-    // Define acquired region boundary
-    const halfRes = matrixSize / 2;
-    const centerX = N / 2;
-    const centerY = N / 2;
-
-    for (let y = 0; y < N; y++) {
-        for (let x = 0; x < N; x++) {
-            const idx = (y * N + x) * 4;
-
-            // Check if this point is within the acquired region
-            const inAcquiredRegion = isInMatrix(x, halfRes) && isInMatrix(y, halfRes);
-
-            // Check if this line was actually acquired (for undersampling visualization)
-            const lineAcquired = (y % skipY === 0);
-            // When PI is on and can recover, show recovered lines differently
-            const lineRecovered = isParallelImagingActive();
-
-            if (inAcquiredRegion && maxMag > 0) {
-                // Magnitude (Log scaled)
-                const magVal = kspaceToShow[y][x].magnitude;
-                const magNorm = (Math.log(1 + magVal) / Math.log(1 + maxMag)) * 255;
-
-                // Color coding for k-space visualization:
-                // - White: directly acquired lines
-                // - Cyan: lines recovered by parallel imaging
-                // - Dark: skipped lines (when PI is off or can't recover)
-                if (!lineAcquired && !lineRecovered) {
-                    // Skipped line without PI recovery - show as dark/zero
-                    magImgData.data[idx] = 0;
-                    magImgData.data[idx + 1] = 0;
-                    magImgData.data[idx + 2] = 0;
-                    magImgData.data[idx + 3] = 255;
-
-                    phaseImgData.data[idx] = 0;
-                    phaseImgData.data[idx + 1] = 0;
-                    phaseImgData.data[idx + 2] = 0;
-                    phaseImgData.data[idx + 3] = 255;
-                } else if (!lineAcquired && lineRecovered) {
-                    // PI-recovered line - show in cyan tint
-                    magImgData.data[idx] = magNorm * 0.3;      // Less red
-                    magImgData.data[idx + 1] = magNorm * 0.8;  // Moderate green
-                    magImgData.data[idx + 2] = magNorm;        // Full blue (cyan tint)
-                    magImgData.data[idx + 3] = 255;
-
-                    const phaseVal = displayPhase(kspaceToShow[y][x]);
-                    const phaseNorm = ((phaseVal + Math.PI) / (2 * Math.PI)) * 255;
-                    phaseImgData.data[idx] = phaseNorm * 0.3;
-                    phaseImgData.data[idx + 1] = phaseNorm * 0.8;
-                    phaseImgData.data[idx + 2] = phaseNorm;
-                    phaseImgData.data[idx + 3] = 255;
-                } else {
-                    // Directly acquired line - show in white/gray
-                    magImgData.data[idx] = magNorm;
-                    magImgData.data[idx + 1] = magNorm;
-                    magImgData.data[idx + 2] = magNorm;
-                    magImgData.data[idx + 3] = 255;
-
-                    // Phase
-                    const phaseVal = displayPhase(kspaceToShow[y][x]);
-                    const phaseNorm = ((phaseVal + Math.PI) / (2 * Math.PI)) * 255;
-                    phaseImgData.data[idx] = phaseNorm;
-                    phaseImgData.data[idx + 1] = phaseNorm;
-                    phaseImgData.data[idx + 2] = phaseNorm;
-                    phaseImgData.data[idx + 3] = 255;
-                }
-            } else {
-                // Outside acquired region - pure black
-                magImgData.data[idx] = 0;
-                magImgData.data[idx + 1] = 0;
-                magImgData.data[idx + 2] = 0;
-                magImgData.data[idx + 3] = 255;
-
-                phaseImgData.data[idx] = 0;
-                phaseImgData.data[idx + 1] = 0;
-                phaseImgData.data[idx + 2] = 0;
-                phaseImgData.data[idx + 3] = 255;
-            }
-        }
-    }
-
-    magCtx.putImageData(magImgData, 0, 0);
-    phaseCtx.putImageData(phaseImgData, 0, 0);
-
-    // Visual Marker for Resolution Boundary (k-space coverage)
-    // SNR baseline is 256×256; show color-coded boundary
-    // (centerX, centerY, halfRes already defined above)
-    // Same relative SNR as the sidebar (SNR ∝ 1/matrixSize, incl. acceleration)
-    const snr = getRelativeSNR();
-
-    // Color based on SNR relative to baseline (256×256 = 1.0)
-    let strokeColor, fillColor;
-    if (snr >= 2) {
-        // High SNR (low resolution, e.g., 128×128 or smaller)
-        strokeColor = 'rgba(74, 222, 128, 0.8)';
-        fillColor = 'rgba(74, 222, 128, 0.9)';
-    } else if (snr >= 1) {
-        // Baseline or slightly above (e.g., 256×256)
-        strokeColor = 'rgba(56, 189, 248, 0.8)';
-        fillColor = 'rgba(56, 189, 248, 0.9)';
-    } else if (snr > 0.5) {
-        // Below baseline (e.g., 384×384)
-        strokeColor = 'rgba(251, 191, 36, 0.8)';
-        fillColor = 'rgba(251, 191, 36, 0.9)';
-    } else {
-        // Low SNR (high resolution, e.g., 512×512)
-        strokeColor = 'rgba(248, 113, 113, 0.8)';
-        fillColor = 'rgba(248, 113, 113, 0.9)';
-    }
-
-    const label = matrixSize + '×' + matrixSize + ' (SNR ' + snr.toFixed(2) + 'x)';
-
-    // Draw rectangle showing acquired k-space region
-    magCtx.strokeStyle = strokeColor;
-    magCtx.lineWidth = 2;
-    if (matrixSize < N) {
-        magCtx.setLineDash([5, 5]);
-    }
-    magCtx.strokeRect(centerX - halfRes, centerY - halfRes, matrixSize, matrixSize);
-    magCtx.setLineDash([]);
-
-    // Add label
-    magCtx.fillStyle = fillColor;
-    magCtx.font = '10px Inter';
-    magCtx.shadowColor = 'black';
-    magCtx.shadowBlur = 2;
-    magCtx.fillText(label, 5, 12);
-    magCtx.shadowBlur = 0;
-
-    // Also draw on phase canvas
-    phaseCtx.strokeStyle = strokeColor;
-    phaseCtx.lineWidth = 2;
-    if (matrixSize < N) {
-        phaseCtx.setLineDash([5, 5]);
-    }
-    phaseCtx.strokeRect(centerX - halfRes, centerY - halfRes, matrixSize, matrixSize);
-    phaseCtx.setLineDash([]);
-
-    // Visual Marker for Spike Noise
-    if (hasSpike) {
-        magCtx.beginPath();
-        magCtx.arc(spikeX, spikeY, 5, 0, 2 * Math.PI);
-        magCtx.strokeStyle = 'red';
-        magCtx.lineWidth = 2;
-        magCtx.stroke();
-
-        // Smart Label Positioning
-        magCtx.fillStyle = 'red';
-        magCtx.font = '10px Inter';
-
-        let labelX = spikeX + 8;
-        let labelY = spikeY + 3;
-        const text = `Spike (${spikeX}, ${spikeY})`;
-        const textWidth = magCtx.measureText(text).width;
-
-        // Check bounds
-        if (labelX + textWidth > N) {
-            labelX = spikeX - textWidth - 8;
-        }
-        if (labelY < 10) {
-            labelY = spikeY + 15;
-        } else if (labelY > N - 5) {
-            labelY = spikeY - 5;
-        }
-
-        magCtx.fillText(text, labelX, labelY);
     }
 }
 
-function renderGrating(kx, ky) {
-    // Render grating to Original Object canvas (temporarily overlaying)
-    const canvas = document.getElementById('originalCanvas');
-    const ctx = canvas.getContext('2d');
-    const imgData = ctx.createImageData(N, N);
+// ===================== Time and SNR =====================
 
-    // kx, ky are indices in 0..N-1
-    // Center is N/2
-    // Normalized freq: (k - N/2) / N
+const linesMeasured = () => Math.ceil(S.matrix * S.pf / S.skip);
+const excitations = () => S.source === 'epi' ? 1 : Math.ceil(linesMeasured() / S.etl);
+const scanSeconds = () => S.tr / 1000 * excitations() * S.nex;
 
-    const fx = (kx - N / 2) / N;
-    const fy = (ky - N / 2) / N;
+/** Relative to 256 × 256, one average, 100 kHz, all lines */
+const relativeSNR = () => 256 / S.matrix * Math.sqrt(S.nex * S.pf / S.skip * BW_REF / S.bw) / (piActive() ? gFactor(S.skip) : 1);
 
-    for (let y = 0; y < N; y++) {
-        for (let x = 0; x < N; x++) {
-            const idx = (y * N + x) * 4;
+const formatTime = s => s < 60 ? `${s < 10 ? s.toFixed(1) : Math.round(s)} s` : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} min`;
 
-            // Grating equation: cos(2*pi*(fx*x + fy*y))
-            // Map -1..1 to 0..255
-            const val = Math.cos(2 * Math.PI * (fx * x + fy * y));
-            const norm = ((val + 1) / 2) * 255;
+function updateReadouts() {
+    document.getElementById('tileTime').textContent = formatTime(scanSeconds());
+    document.getElementById('tileSNR').textContent = `${relativeSNR().toFixed(2)}×`;
+    document.getElementById('tilePixel').textContent = `${(FOV_MM / S.matrix).toFixed(2)} mm`;
+    const nex = S.nex > 1 ? say`${S.nex} averages` : say('1 average');
+    document.getElementById('timeFormula').textContent = S.source === 'epi'
+        ? say`Single-shot EPI: ${S.tr} ms × ${nex}`
+        : say`${S.tr} ms × ${linesMeasured()} lines × ${nex}${S.etl > 1 ? ` ÷ ${S.etl}` : ''}`;
+    const a = ARTIFACTS[S.artifact];
+    document.getElementById('artifactCard').innerHTML = a
+        ? `<h2>${say(a.label)}</h2><dl><dt>${say('Looks like')}</dt><dd>${say(a.look)}</dd><dt>${say('Cause')}</dt><dd>${say(a.why)}</dd><dt>${say('Remedy')}</dt><dd>${say(a.fix)}</dd></dl>`
+        : `<h2>${say('Your own settings')}</h2><dl><dt>${say('Tip')}</dt><dd>${say('Several effects can be combined. Choose an entry under "Artifacts" to return to a single, explained example.')}</dd></dl>`;
+}
 
-            imgData.data[idx] = norm;
-            imgData.data[idx + 1] = norm;
-            imgData.data[idx + 2] = norm;
-            imgData.data[idx + 3] = 255;
+function updateStatus() {
+    const n = S.matrix, el = document.getElementById('statusText');
+    if (!line) el.textContent = say('k-space is empty.');
+    else if (line >= n) el.textContent = say`Complete: ${linesMeasured()} lines measured.`;
+    else el.textContent = say`Line ${line} of ${n} · ${formatTime(scanSeconds() * line / n)} of ${formatTime(scanSeconds())}`;
+    document.getElementById('btnFill').textContent = say(playing ? '▶ Filling…' : line > 0 && line < n ? '▶ Continue' : '▶ Watch k-space fill');
+    document.getElementById('btnStop').disabled = !playing;
+}
+
+// ===================== Drawing =====================
+
+const ctxOf = id => document.getElementById(id).getContext('2d');
+let comparing = false, inspecting = null;
+
+function paint(ctx, pixel) {
+    const img = ctx.createImageData(N, N), d = img.data;
+    for (let i = 0; i < SIZE; i++) { pixel(i, d, 4 * i); d[4 * i + 3] = 255; }
+    ctx.putImageData(img, 0, 0);
+}
+const grey = (d, j, v) => { d[j] = d[j + 1] = d[j + 2] = v; };
+
+function drawImages() {
+    const max = truth.reduce((m, v) => Math.max(m, v), 0) || 1;
+    // Folded copies add up: scale to the brightest overlap instead of clipping it
+    const top = S.skip > 1 && !piActive() ? image.reduce((m, v) => Math.max(m, v), max) : max;
+    paint(ctxOf('reconCanvas'), (i, d, j) => grey(d, j, comparing ? truth[i] / max * 255 : image[i] / top * 255));
+    const ctx = ctxOf('originalCanvas'), title = document.getElementById('objectTitle');
+    if (inspecting) {
+        const { kx, ky } = inspecting;
+        paint(ctx, (i, d, j) => grey(d, j, 127.5 + 127.5 * Math.cos(2 * Math.PI * (kx * (i % N) + ky * Math.floor(i / N)) / N)));
+        title.innerHTML = say`Its stripe pattern <small>(${kx}, ${ky})</small>`.replace(/-/g, '−');
+        return;
+    }
+    paint(ctx, (i, d, j) => grey(d, j, truth[i] / max * 255));
+    title.textContent = say('True object');
+    if (S.source !== 'off') {
+        for (const c of [ctx, ...(comparing ? [ctxOf('reconCanvas')] : [])]) {
+            c.strokeStyle = '#e76624'; c.lineWidth = 3;
+            c.beginPath(); c.arc(CLIP.x, CLIP.y, CLIP.r + 6, 0, 2 * Math.PI); c.stroke();
         }
     }
-
-    ctx.putImageData(imgData, 0, 0);
-
-    // Also add text overlay
-    ctx.fillStyle = "white";
-    ctx.font = "14px Inter";
-    ctx.shadowColor = "black";
-    ctx.shadowBlur = 4;
-    ctx.fillText(`Spatial Frequency: (${(kx - N / 2)}, ${(ky - N / 2)})`, 10, 20);
 }
 
-function bindEvents() {
-    document.getElementById('phantomSelect').addEventListener('change', (e) => {
-        phantomType = e.target.value;
-        generatePhantom(phantomType);
-        renderAll();
+function drawKSpace() {
+    let max = 0;
+    for (let i = 0; i < SIZE; i++) max = Math.max(max, Math.hypot(shown.re[i], shown.im[i]));
+    const log = Math.log(1 + max) || 1, eps = max * 1e-10;
+    const tint = (d, j, v, recovered) => { d[j] = recovered ? v * 0.3 : v; d[j + 1] = recovered ? v * 0.8 : v; d[j + 2] = v; };
+    const visible = i => {
+        const y = Math.floor(i / N);
+        return max && inMatrix(y) && inMatrix(i % N) && (shown.re[i] || shown.im[i]);
+    };
+    const recovered = i => piActive() && !isSampled(Math.floor(i / N));
+    paint(ctxOf('kMagCanvas'), (i, d, j) => { if (visible(i)) tint(d, j, Math.log(1 + Math.hypot(shown.re[i], shown.im[i])) / log * 255, recovered(i)); });
+    paint(ctxOf('kPhaseCanvas'), (i, d, j) => {
+        if (visible(i)) tint(d, j, (Math.atan2(Math.abs(shown.im[i]) < eps ? 0 : shown.im[i], shown.re[i]) + Math.PI) / (2 * Math.PI) * 255, recovered(i));
     });
-
-    document.getElementById('btnStartFill').addEventListener('click', () => {
-        // Check if acquisition is complete for current resolution
-        const totalLines = matrixSize;
-        if (currentLine >= totalLines) {
-            resetAcquisition();
-        }
-        startAnimation();
-    });
-    document.getElementById('btnStopFill').addEventListener('click', stopAnimation);
-
-    document.getElementById('btnAcquireAll').addEventListener('click', () => {
-        stopAnimation();
-        acquireAllLines();
-        renderAll();
-        updateStatus('Acquisition Complete');
-    });
-
-    document.getElementById('btnClear').addEventListener('click', () => {
-        stopAnimation();
-        resetAcquisition();
-        renderAll();
-    });
-
-    document.getElementById('speedRange').addEventListener('input', (e) => {
-        animationSpeed = parseInt(e.target.value);
-    });
-
-    document.getElementById('noiseRange').addEventListener('input', (e) => {
-        noiseLevel = parseInt(e.target.value);
-        // Re-acquire to show noise effect immediately if any data acquired
-        if (!isAnimating && currentLine > 0) {
-            acquireAllLines();
-            renderAll();
-        }
-    });
-
-    document.getElementById('motionRange').addEventListener('input', (e) => {
-        motionLevel = parseInt(e.target.value);
-        if (!isAnimating && currentLine > 0) {
-            acquireAllLines();
-            renderAll();
-        }
-    });
-
-    document.getElementById('spikeCheck').addEventListener('change', (e) => {
-        hasSpike = e.target.checked;
-        if (hasSpike) {
-            // Randomize spike location within current resolution's k-space boundary
-            const halfRes = matrixSize / 2;
-            const centerX = N / 2;
-            const centerY = N / 2;
-            spikeX = Math.floor(centerX - halfRes + Math.random() * matrixSize);
-            spikeY = Math.floor(centerY - halfRes + Math.random() * matrixSize);
-        }
-        // Always re-acquire when spike changes (to inject or remove spike)
-        if (!isAnimating && currentLine > 0) {
-            acquireAllLines();
-            renderAll();
-        }
-    });
-
-    document.getElementById('skipYRange').addEventListener('input', (e) => {
-        skipY = parseInt(e.target.value);
-        document.getElementById('skipYVal').innerText = skipY;
-        updateResolutionInfo(); // SNR and coverage depend on skipY
-        if (!isAnimating && currentLine > 0) {
-            acquireAllLines();
-            renderAll();
-        } else if (!isAnimating) {
-            renderKSpace(); // Keep the k-space SNR label in sync
-        }
-    });
-
-    // Matrix Size (Resolution) slider
-    document.getElementById('matrixSizeRange').addEventListener('input', (e) => {
-        matrixSize = parseInt(e.target.value);
-        updateResolutionInfo();
-        // Reset spike position if it's now outside the new boundary
-        if (hasSpike) {
-            const halfRes = matrixSize / 2;
-            const centerX = N / 2;
-            const centerY = N / 2;
-            const minX = centerX - halfRes;
-            const maxX = centerX + halfRes;
-            const minY = centerY - halfRes;
-            const maxY = centerY + halfRes;
-            if (spikeX < minX || spikeX >= maxX || spikeY < minY || spikeY >= maxY) {
-                // Relocate spike within new boundary
-                spikeX = Math.floor(centerX - halfRes + Math.random() * matrixSize);
-                spikeY = Math.floor(centerY - halfRes + Math.random() * matrixSize);
-            }
-        }
-        // Clear and re-acquire with new resolution if any data was acquired
-        if (!isAnimating && currentLine > 0) {
-            // Clear acquired k-space to remove data outside new boundary
-            resetAcquisition();
-            acquireAllLines();
-            renderAll();
-        } else if (!isAnimating) {
-            renderKSpace(); // Keep the k-space boundary and SNR label in sync
-        }
-    });
-
-    // Simulate SNR checkbox
-    document.getElementById('simulateSNRCheck').addEventListener('change', (e) => {
-        simulateSNR = e.target.checked;
-        if (!isAnimating && currentLine > 0) {
-            acquireAllLines();
-            renderAll();
-        }
-    });
-
-    // K-Space Hover (on Magnitude canvas)
-    const kCanvas = document.getElementById('kspaceMagCanvas');
-
-    kCanvas.addEventListener('mousemove', (e) => {
-        const rect = kCanvas.getBoundingClientRect();
-        const scaleX = N / rect.width;
-        const scaleY = N / rect.height;
-
-        const x = Math.floor((e.clientX - rect.left) * scaleX);
-        const y = Math.floor((e.clientY - rect.top) * scaleY);
-
-        if (x >= 0 && x < N && y >= 0 && y < N) {
-            isInspecting = true;
-            renderGrating(x, y);
-            updateStatus(`Inspecting K-Space: (${x - N / 2}, ${y - N / 2})`);
-        }
-    });
-
-    kCanvas.addEventListener('mouseleave', () => {
-        isInspecting = false;
-        renderImage();
-        updateStatus(isAnimating ? `Acquiring... Line ${currentLine}/${matrixSize}` : 'Ready');
-    });
-
-    // Partial Fourier controls
-    document.getElementById('partialFourierSelect').addEventListener('change', (e) => {
-        partialFourierFraction = parseFloat(e.target.value);
-        // Show/hide reconstruction method selector
-        document.getElementById('pfReconControl').style.display =
-            partialFourierFraction < 1.0 ? 'block' : 'none';
-        updateResolutionInfo();
-        if (!isAnimating && currentLine > 0) {
-            acquireAllLines();
-            renderAll();
-        } else if (!isAnimating) {
-            renderKSpace(); // Keep the k-space SNR label in sync
-        }
-    });
-
-    document.getElementById('pfReconSelect').addEventListener('change', (e) => {
-        partialFourierRecon = e.target.value;
-        if (!isAnimating && currentLine > 0) {
-            reconstructImage();
-            renderAll();
-        }
-    });
-
-    // Parallel Imaging controls
-    document.getElementById('parallelImagingSelect').addEventListener('change', (e) => {
-        const val = parseInt(e.target.value);
-        numCoils = val;
-        parallelAcceleration = val; // Max R the coil array supports (simplified demo: R = number of coils)
-        updateResolutionInfo();
-        if (!isAnimating && currentLine > 0) {
-            acquireAllLines();
-            renderAll();
-        } else if (!isAnimating) {
-            renderKSpace(); // Keep the k-space SNR label in sync
-        }
-    });
+    const ctx = ctxOf('kMagCanvas');
+    ctx.strokeStyle = '#b57bf5'; ctx.lineWidth = 4;
+    if (S.matrix < N) ctx.strokeRect(firstLine(), firstLine(), S.matrix, S.matrix);
+    if (S.spike) { const s = spikePoint(); ctx.strokeStyle = '#e76624'; ctx.beginPath(); ctx.arc(s.x, s.y, 14, 0, 2 * Math.PI); ctx.stroke(); }
 }
+
+function drawAll() { drawImages(); drawKSpace(); updateReadouts(); updateStatus(); }
+
+// ===================== Playback =====================
+
+function fill() {
+    if (!playing) return;
+    for (let i = 0; i < S.speed && line < S.matrix; i++) measureLine(firstLine() + line++);
+    if (line >= S.matrix) playing = false;
+    reconstruct();
+    drawAll();
+    if (playing) requestAnimationFrame(fill);
+}
+
+function clear() {
+    playing = false;
+    acq.re.fill(0); acq.im.fill(0);
+    line = 0;
+    drawNoise();
+    reconstruct();
+    drawAll();
+}
+
+// ===================== Controls =====================
+
+const OBJECT_KEYS = ['bw', 'source', 'fatsat', 'skip', 'pi'];   // change how the object is encoded
+
+class Panel extends Controls {
+    changed(key) {
+        if (key === 'speed') { this.refresh(); return; }
+        if (key === 'preset') {
+            // An artifact example starts from the default protocol
+            const keep = { artifact: S.artifact, object: S.artifact === 'chem' ? 'head' : S.object, speed: S.speed };
+            const newObject = keep.object !== S.object;
+            Object.assign(S, DEFAULTS, ARTIFACTS[S.artifact].set, keep);
+            if (newObject) { this.refresh(); return start(); }
+        } else if (key !== 'object') S.artifact = key === 'nex' || key === 'tr' || key === 'etl' ? S.artifact : 'custom';
+        if (S.skip === 1) S.pi = false;
+        this.refresh();
+        if (key === 'object') return start();
+        // Several slider events can arrive per frame: compute once
+        this.dirty = this.dirty || key === 'preset' || OBJECT_KEYS.includes(key);
+        if (this.pending) return;
+        this.pending = requestAnimationFrame(() => {
+            this.pending = null;
+            if (this.dirty) encodeObject();
+            this.dirty = false;
+            if (!playing) {
+                if (line > 0) measureAll();
+                reconstruct();
+            } else if (line > S.matrix) line = S.matrix;
+            drawAll();
+        });
+    }
+}
+
+const panel = new Panel(S);
+const add = (id, list) => list.forEach(c => panel.buildControl(c, document.getElementById(id)));
+
+add('ctl-gallery', [
+    { type: 'presets', label: '<strong>Artifacts</strong>', items: Object.entries(ARTIFACTS).map(([key, a]) => ({ label: a.label, set: { artifact: key } })) },
+    { type: 'select', key: 'object', label: 'Object', options: [['head', 'Head (brain, skull, scalp fat)'], ['brain', 'Brain only'], ['circle', 'Circle'], ['square', 'Square'], ['mri', 'MRI']] }
+]);
+add('ctl-protocol', [
+    { type: 'range', key: 'matrix', label: 'Matrix', min: 32, max: 512, step: 32, fmt: v => `${v} × ${v}` },
+    { type: 'range', key: 'nex', label: 'Averages (NEX, NSA)', min: 1, max: 8, step: 1, fmt: v => `${v}` },
+    { type: 'range', key: 'tr', label: 'TR', min: 100, max: 6000, step: 100, fmt: v => `${v} ms` },
+    { type: 'select', key: 'etl', label: 'Echo train (TSE/FSE factor)', options: [[1, '1 (one line per excitation)'], [4, '4'], [8, '8'], [16, '16'], [32, '32']] },
+    { type: 'range', key: 'bw', label: 'Receiver bandwidth', min: 10, max: 200, step: 2, fmt: (v, s) => say`${Math.round(v * 1000 / s.matrix)} Hz/pixel` }
+]);
+add('ctl-speed', [
+    { type: 'range', key: 'skip', label: 'Acceleration R (measure every Rth line)', min: 1, max: 4, step: 1, fmt: v => v === 1 ? 'off' : `R = ${v}` },
+    { type: 'check', key: 'pi', label: 'Parallel imaging: unfold with the coil array' },
+    { type: 'select', key: 'pf', label: 'Partial Fourier', options: [[1, 'Off (all lines)'], [0.75, '6/8 of the lines'], [0.625, '5/8 of the lines']] },
+    { type: 'select', key: 'pfRecon', label: 'Unmeasured k-space lines', options: [['conjugate', 'Filled by symmetry'], ['zero', 'Left empty (zero-filled)']] }
+]);
+add('ctl-artifacts', [
+    { type: 'range', key: 'motion', label: 'Breathing motion', min: 0, max: 100, step: 1, fmt: v => `±${(v / 100 * 15 / N * FOV_MM).toFixed(1)} mm` },
+    { type: 'range', key: 'noise', label: 'Extra noise', min: 0, max: 100, step: 1, fmt: v => `${v}` },
+    { type: 'check', key: 'thermal', label: 'Normal thermal noise' },
+    { type: 'check', key: 'spike', label: 'Spike in k-space' },
+    { type: 'select', key: 'source', label: 'Metal clip or air pocket', options: [['off', 'None'], ['se', 'Present, spin echo'], ['gre', 'Present, gradient echo'], ['epi', 'Present, EPI readout']] },
+    { type: 'check', key: 'fatsat', label: 'Fat saturation' },
+    { type: 'range', key: 'speed', label: 'Filling speed', min: 1, max: 12, step: 1, fmt: v => say`${v} lines per frame` }
+]);
+
+document.getElementById('btnFill').addEventListener('click', () => {
+    if (playing) return;
+    if (line >= S.matrix) clear();
+    playing = true;
+    fill();
+    const main = document.querySelector('.lab-main');
+    if (main.getBoundingClientRect().bottom < 200) main.scrollIntoView({ behavior: 'smooth' });
+});
+document.getElementById('btnStop').addEventListener('click', () => { playing = false; updateStatus(); });
+document.getElementById('btnAll').addEventListener('click', () => { playing = false; measureAll(); reconstruct(); drawAll(); });
+document.getElementById('btnClear').addEventListener('click', clear);
+document.getElementById('compare').addEventListener('click', e => {
+    comparing = !comparing;
+    e.target.setAttribute('aria-pressed', comparing);
+    e.target.classList.toggle('active', comparing);
+    e.target.textContent = say(comparing ? 'Show reconstructed image' : 'Show true object');
+    document.getElementById('reconTitle').textContent = say(comparing ? 'True object' : 'Reconstructed image');
+    drawImages();
+});
+
+const kCanvas = document.getElementById('kMagCanvas');
+kCanvas.addEventListener('pointermove', e => {
+    const b = kCanvas.getBoundingClientRect(), size = Math.min(b.width, b.height);
+    const x = Math.floor((e.clientX - b.left - (b.width - size) / 2) / size * N), y = Math.floor((e.clientY - b.top - (b.height - size) / 2) / size * N);
+    inspecting = x >= 0 && y >= 0 && x < N && y < N ? { kx: x - HALF, ky: y - HALF } : null;
+    drawImages();
+});
+kCanvas.addEventListener('pointerleave', () => { inspecting = null; drawImages(); });
+
+/** Load the chosen object and show a finished scan of it */
+async function start() {
+    playing = false;
+    const wanted = S.object;
+    try {
+        await loadObject(wanted);
+    } catch {
+        document.getElementById('statusText').textContent = say('The image could not be loaded. Choose another object.');
+        return;
+    }
+    if (wanted !== S.object) return;      // another object was chosen while loading
+    encodeObject();
+    drawNoise();
+    measureAll();
+    reconstruct();
+    drawAll();
+}
+
+panel.refresh();
+start();

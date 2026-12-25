@@ -280,59 +280,6 @@ const QSM = {
         }
         return result;
     },
-
-    // Apply cone-of-silence artifact simulation
-    // In real QSM, the dipole kernel D(k) = 0 when cos²θ = 1/3 (θ ≈ 54.7°)
-    // This creates the "magic angle" where inversion is ill-conditioned
-    // We simulate this by adding streaking noise near these k-space regions
-    applyConeOfSilenceArtifacts: function (kData, nx, ny, nz, artifactStrength = 0.1) {
-        const result = new ComplexArray(kData.size);
-        result.real.set(kData.real);
-        result.imag.set(kData.imag);
-
-        const centerX = nx / 2;
-        const centerY = ny / 2;
-        const centerZ = nz / 2;
-
-        // The magic angle where D(k) = 0: cos²θ = 1/3, θ ≈ 54.7°
-        // This corresponds to kz²/|k|² = 1/3
-        const targetAngle = Math.acos(Math.sqrt(1 / 3)); // ~54.7°
-
-        for (let iz = 0; iz < nz; iz++) {
-            for (let iy = 0; iy < ny; iy++) {
-                for (let ix = 0; ix < nx; ix++) {
-                    const kx = (ix - centerX) / nx;
-                    const ky = (iy - centerY) / ny;
-                    const kz = (iz - centerZ) / nz;
-
-                    const kMag2 = kx * kx + ky * ky + kz * kz;
-                    if (kMag2 === 0) continue;
-
-                    const kMag = Math.sqrt(kMag2);
-                    const cosTheta = Math.abs(kz) / kMag;
-                    const theta = Math.acos(cosTheta);
-
-                    // Distance from magic angle (in radians)
-                    const distFromMagic = Math.abs(theta - targetAngle);
-
-                    // Apply artifact in narrow band around magic angle
-                    // Using Gaussian-like weighting
-                    const bandwidth = 0.15; // radians
-                    const weight = Math.exp(-distFromMagic * distFromMagic / (2 * bandwidth * bandwidth));
-
-                    // Add noise proportional to proximity to magic angle
-                    if (weight > 0.1) {
-                        const noise = (Math.random() - 0.5) * artifactStrength * weight;
-                        const idx = iz * ny * nx + iy * nx + ix;
-                        result.real[idx] += noise * Math.abs(result.real[idx]);
-                        result.imag[idx] += noise * Math.abs(result.imag[idx]);
-                    }
-                }
-            }
-        }
-
-        return result;
-    },
 };
 
 // --- Main Script ---
@@ -428,8 +375,8 @@ function init() {
     update2DAxisLabels();  // Initialize axis labels based on default scan plane
     resetSimulation();
 
-    // Add default object (smaller size for 128 grid)
-    addObject('sphere', 12, 1.0);
+    // Default object at the centre, so that the first slice shows it
+    addObject('sphere', 12, 1.0, { x: 0, y: 0, z: 0 });
 
     // Animation Loop
     animate();
@@ -570,13 +517,18 @@ function init3D() {
 
     container.addEventListener('contextmenu', (e) => e.preventDefault()); // Disable right-click menu
 
-    container.addEventListener('mousedown', (e) => {
+    container.style.touchAction = 'pan-y';     // on a phone: drag sideways to rotate, up and down to scroll
+    let turnedAt = null;                       // to undo the first movement when the browser takes over to scroll
+    container.addEventListener('pointerdown', (e) => {
+        if (!e.isPrimary) return;               // second finger
+        turnedAt = scene.rotation.clone();
         if (e.button === 0) isDragging = true;  // Left click
         if (e.button === 2) isPanning = true;   // Right click
         previousMousePosition = { x: e.offsetX, y: e.offsetY };
     });
 
-    container.addEventListener('mousemove', (e) => {
+    container.addEventListener('pointermove', (e) => {
+        if (!e.isPrimary) return;
         const deltaMove = { x: e.offsetX - previousMousePosition.x, y: e.offsetY - previousMousePosition.y };
 
         if (isDragging) {
@@ -592,10 +544,12 @@ function init3D() {
         previousMousePosition = { x: e.offsetX, y: e.offsetY };
     });
 
-    document.addEventListener('mouseup', () => {
+    ['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, (e) => {
+        if (!e.isPrimary) return;
+        if (type === 'pointercancel' && isDragging) scene.rotation.copy(turnedAt);
         isDragging = false;
         isPanning = false;
-    });
+    }));
     window.addEventListener('resize', () => {
         const w = container.clientWidth;
         const h = container.clientHeight;
@@ -822,8 +776,8 @@ function setupEventListeners() {
         const lambdaTitle = document.getElementById('reg-lambda-label');
         if (lambdaTitle) {
             lambdaTitle.textContent = CONFIG.reconMethod === 'tkd'
-                ? 'TKD threshold (|D| < threshold is clamped; typical 0.1-0.2)'
-                : 'Regularization λ';
+                ? say('TKD threshold (|D| < threshold is clamped; typical 0.1-0.2)')
+                : say('Regularization λ');
         }
         // Only inverse recalc needed - keeps same noise for fair comparison
         needsInverseRecalc = true;
@@ -837,8 +791,8 @@ function setupEventListeners() {
             const angle = parseInt(e.target.value);
             const absAngle = Math.abs(angle);
             let label = `${angle}°`;
-            if (angle === 0) label += " (Standard: B₀ ∥ Z)";
-            else if (absAngle >= 53 && absAngle <= 57) label += " (Z-oriented structures at the magic angle)";
+            if (angle === 0) label += say(" (Standard: B₀ ∥ Z)");
+            else if (absAngle >= 53 && absAngle <= 57) label += say(" (Z-oriented structures at the magic angle)");
             else if (absAngle === 90) label += " (B₀ ⊥ Z)";
             b0AngleLabel.innerText = label;
             // Update B0 arrow in real-time
@@ -863,8 +817,8 @@ function setupEventListeners() {
     objChiSlider.addEventListener('input', (e) => {
         const val = parseFloat(e.target.value);
         let text = `${val.toFixed(1)} ppm`;
-        if (val > 0) text += " (Para)";
-        else if (val < 0) text += " (Dia)";
+        if (val > 0) text += say(" (Para)");
+        else if (val < 0) text += say(" (Dia)");
         else text += " (0)";
         objChiVal.innerText = text;
     });
@@ -918,7 +872,8 @@ function resetSimulation() {
     runSimulation();
 }
 
-function addObject(shape, size, chi) {
+/** Add a source at the given position (mm from the centre), or at a random one */
+function addObject(shape, size, chi, position = null) {
     if (chi === 0) return;
 
     // Physical FOV is always gridSize x gridSize x gridSize (128x128x128 mm)
@@ -928,9 +883,8 @@ function addObject(shape, size, chi) {
     const range = Math.max(1, (gridSize / 2) - padding);
 
     // All coordinates use the same physical range (isotropic FOV)
-    const x = (Math.random() * 2 * range) - range;
-    const y = (Math.random() * 2 * range) - range;
-    const z = (Math.random() * 2 * range) - range;
+    const random = () => (Math.random() * 2 * range) - range;
+    const { x, y, z } = position || { x: random(), y: random(), z: random() };
 
     // For ellipsoid, store aspect ratios (no rotation - just scaling)
     const aspectX = shape === 'ellipsoid' ? 0.5 + Math.random() * 1.0 : 1;

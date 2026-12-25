@@ -45,20 +45,6 @@ body {
     padding-bottom: 12px;
 }
 
-.back-link {
-    color: var(--text-secondary);
-    text-decoration: none;
-    padding: 8px 16px;
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 6px;
-    transition: all 0.2s;
-}
-
-.back-link:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--text-primary);
-}
-
 .header-titles h1 {
     font-size: 1.5rem;
     font-weight: 700;
@@ -399,7 +385,7 @@ body {
 .signal-item {
     flex: 1;
     text-align: center;
-    padding: 6px;
+    padding: 6px 2px;
     background: rgba(255, 255, 255, 0.03);
     border-radius: 4px;
 }
@@ -831,4 +817,19 @@ body {
     .sidebar-footer p {
         font-size: 0.6rem;
     }
+}
+
+/* The Play / Pause label changes: keep the row at one line */
+#recon-play { flex: 1 0 auto; white-space: nowrap; }
+.signal-value { white-space: nowrap; }
+
+/* Below this height the canvas labels run into each other */
+@media (min-width: 481px) and (max-width: 1200px) {
+    .viz-grid { min-height: 720px; }
+}
+
+/* On a phone the four-part module scrolls with the page, like the others */
+@media (max-width: 760px) {
+    html, body, .app-container { height: auto; }
+    .visualization-area.recon-mode { flex: none; overflow: visible; }
 }

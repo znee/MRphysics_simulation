@@ -138,6 +138,7 @@ class MRPhysics {
 
         // Sequence Selector
         document.getElementById('sequenceType').addEventListener('change', (e) => {
+            this.clearPreset();
             this.params.sequence = e.target.value;
             this.renderParams();
             this.updateSimulation();
@@ -148,6 +149,7 @@ class MRPhysics {
         const b0Slider = document.getElementById('b0Field');
         b0Slider.addEventListener('input', (e) => {
             this.params.b0 = parseFloat(e.target.value);
+            if (document.getElementById('preset-stir').classList.contains('active')) this.clearPreset();   // its TI nulls fat at one field only
             document.getElementById('b0Value').textContent = `${this.params.b0} T`;
             this.updateB0Frequency();
             this.updateSimulation();
@@ -160,6 +162,7 @@ class MRPhysics {
         inhoSlider.value = this.params.r2prime;
         inhoSlider.addEventListener('input', (e) => {
             this.params.r2prime = parseFloat(e.target.value);
+            this.clearPreset();
             document.getElementById('inhomogeneityValue').textContent = `${this.params.r2prime} s⁻¹`;
             this.updateSimulation();
         });
@@ -226,7 +229,7 @@ class MRPhysics {
         }
 
         // Update UI - highlight active preset
-        document.querySelectorAll('.preset-buttons .btn').forEach(btn => btn.classList.remove('active'));
+        this.clearPreset();
         const presetMap = { 'T1': 'preset-t1', 'T2': 'preset-t2', 'T2*': 'preset-t2star', 'FLAIR': 'preset-flair', 'STIR': 'preset-stir' };
         const activeBtn = document.getElementById(presetMap[type]);
         if (activeBtn) {
@@ -279,7 +282,7 @@ class MRPhysics {
         const createInput = (id, label, value, min, max, step) => {
             const div = document.createElement('div');
             div.innerHTML = `
-                <label for="${id}">${label}</label>
+                <label for="${id}">${say(label)}</label>
                 <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">
                 <span id="${id}-val">${value}</span>
             `;
@@ -304,6 +307,7 @@ class MRPhysics {
                 }
 
                 this.params[id] = newValue;
+                this.clearPreset();
                 div.querySelector('span').textContent = newValue;
 
                 // Also check when TR or TE changes - pull TI back if needed
@@ -436,6 +440,9 @@ class MRPhysics {
             const ctx = document.getElementById(id).getContext('2d');
             const options = JSON.parse(JSON.stringify(darkTheme));
             options.scales.x.title.text = xLabel;
+            // The line at the current value (and its glow, which has no name) is not a signal
+            options.plugins.legend.labels.filter = item => item.text !== '';
+            options.plugins.tooltip = { filter: item => item.dataset.label && item.dataset.label !== say('Current') };
             return new Chart(ctx, {
                 type: 'line',
                 data: { datasets: [] },
@@ -447,6 +454,11 @@ class MRPhysics {
         this.charts.te = createContrastChart('chartTE', 'TE (ms)');
         this.charts.ti = createContrastChart('chartTI', 'TI (ms)');
         this.charts.fa = createContrastChart('chartFA', 'Flip Angle (°)');
+    }
+
+    /** The settings no longer match a preset */
+    clearPreset() {
+        document.querySelectorAll('.preset-buttons .btn').forEach(btn => btn.classList.remove('active'));
     }
 
     updateSimulation() {
@@ -620,7 +632,7 @@ class MRPhysics {
             ctx.fillStyle = '#333';
             ctx.font = '16px Inter';
             ctx.textAlign = 'center';
-            ctx.fillText('Loading brain...', srcSize / 2, srcSize / 2);
+            ctx.fillText(say('Loading brain...'), srcSize / 2, srcSize / 2);
             return;
         }
 
@@ -674,7 +686,7 @@ class MRPhysics {
                         s = Math.abs(s);
                     }
 
-                    data.push({ x: x, y: s });
+                    data.push({ x: x, y: Math.abs(s) < 1e-9 ? 0 : s });      // sin 180° is not exactly 0
                 }
                 // Create semi-transparent version of color for fill
                 const hexToRgba = (hex, alpha) => {
@@ -685,7 +697,7 @@ class MRPhysics {
                 };
 
                 return {
-                    label: tissue.name,
+                    label: say(tissue.name),
                     data: data,
                     borderColor: tissue.color,
                     backgroundColor: hexToRgba(tissue.color, 0.1),
@@ -728,7 +740,7 @@ class MRPhysics {
 
             // Add main indicator line
             chart.data.datasets.push({
-                label: 'Current',
+                label: say('Current'),
                 data: [{ x: value, y: 0 }, { x: value, y: indicatorHeight }],
                 borderColor: color,
                 borderWidth: 2,
@@ -745,14 +757,14 @@ class MRPhysics {
         // Update TR Chart
         // IR: the inversion repeats every TR, so the excitation (at TI) and echo (at TI + TE) must fit
         // inside it. TR < TI + TE is impossible (and gives e^(-(TR-TI)/T1) > 1), so it is not plotted.
-        const maxTR = Math.max(5000, this.params.tr * 1.1);
+        const maxTR = Math.max(5000, Math.round(this.params.tr * 1.1));
         const minTR = isIR ? this.params.ti + this.params.te : 0;
         this.charts.tr.data.datasets = generateData('tr', minTR, maxTR, (maxTR - minTR) / 100);
         addIndicator(this.charts.tr, this.params.tr);
         // Update scale to match data
         this.charts.tr.options.scales.x.min = isIR ? Math.min(minTR, this.params.tr) : undefined;
         this.charts.tr.options.scales.x.max = maxTR;
-        this.charts.tr.options.scales.x.title.text = isIR ? 'TR (ms) — IR needs TR ≥ TI + TE' : 'TR (ms)';
+        this.charts.tr.options.scales.x.title.text = isIR ? say('TR (ms) — IR needs TR ≥ TI + TE') : 'TR (ms)';
         this.charts.tr.update();
 
         // Update TE Chart
@@ -768,10 +780,10 @@ class MRPhysics {
                 // S_GRE_steady = M0 * sin(a)*(1-E1)/(1-E1*cos(a)) * exp(-TE/T2)
                 // We use T2 instead of T2*
                 const s = this.getSignalGRE(this.getFieldT1(refTissue), refTissue.t2, refTissue.pd, this.params.tr, x, this.params.fa, 0); // R2' = 0
-                data.push({ x: x, y: s });
+                data.push({ x: x, y: Math.abs(s) < 1e-9 ? 0 : s });      // sin 180° is not exactly 0
             }
             this.charts.te.data.datasets.push({
-                label: `${refTissue.name} (Pure T2)`,
+                label: say`${say(refTissue.name)} (Pure T2, dashed)`,
                 data: data,
                 borderColor: refTissue.color,
                 borderWidth: 2,
@@ -787,12 +799,12 @@ class MRPhysics {
         // Same timing rule: TI ≤ TR − TE, so the axis never runs past the longest valid TI
         if (isIR) {
             const maxTI = Math.min(Math.max(10, this.params.tr - this.params.te),
-                                   Math.max(2000, this.params.ti * 1.1));
+                                   Math.max(2000, Math.round(this.params.ti * 1.1)));
             this.charts.ti.data.datasets = generateData('ti', 0, maxTI, maxTI / 100);
             addIndicator(this.charts.ti, this.params.ti);
             // Update scale to match data
             this.charts.ti.options.scales.x.max = maxTI;
-            this.charts.ti.options.scales.x.title.text = 'TI (ms) — limited to TI ≤ TR − TE';
+            this.charts.ti.options.scales.x.title.text = say('TI (ms) — limited to TI ≤ TR − TE');
             this.charts.ti.update();
         }
 
@@ -857,7 +869,7 @@ class MRPhysics {
             const paramsEl = card.querySelector('.tissue-params');
             if (paramsEl) {
                 paramsEl.textContent = `T1:${Math.round(this.getFieldT1(tissue))} T2:${tissue.t2} PD:${tissue.pd.toFixed(1)}`;
-                paramsEl.title = `T1 at ${b0} T ≈ ${tissue.t1} ms (1.5 T) × (B0/1.5)^${tissue.t1Exp}; T2 held field-independent`;
+                paramsEl.title = say`T1 at ${b0} T ≈ ${tissue.t1} ms (1.5 T) × (B0/1.5)^${tissue.t1Exp}; T2 held field-independent`;
             }
             // T2* = 1/(R2 + R2') only matters for GRE (SE/IR-SE refocus R2')
             const t2starEl = card.querySelector('.tissue-t2star');
@@ -872,16 +884,14 @@ class MRPhysics {
         if (note) {
             const k = (exp) => Math.pow(b0 / 1.5, exp).toFixed(2);
             if (b0 === 1.5) {
-                note.textContent = '1.5 T = reference values. Higher B0 → longer T1 (WM/GM ≈ ∝ B0^0.38) and larger R2′ (shorter T2*).';
+                note.textContent = say('1.5 T = reference values. Higher B0 → longer T1 (WM/GM ≈ ∝ B0^0.38) and larger R2′ (shorter T2*).');
             } else {
-                const effect = b0 > 1.5
+                const effect = say(b0 > 1.5
                     ? 'at the same TR, less T1 recovery; STIR fat-null TI lengthens'
-                    : 'at the same TR, more T1 recovery; STIR fat-null TI shortens';
-                note.textContent = `${b0} T: T1 ×${k(0.38)} (WM/GM), ×${k(0.2)} (fat), CSF ≈ same → ${effect}. `
-                    + `R2′ ×${(b0 / 1.5).toFixed(2)} → ${b0 > 1.5 ? 'shorter' : 'longer'} T2*. S ∝ B0.`;
+                    : 'at the same TR, more T1 recovery; STIR fat-null TI shortens');
+                note.textContent = say`${b0} T: T1 ×${k(0.38)} (WM/GM), ×${k(0.2)} (fat), CSF ≈ same → ${effect}. R2′ ×${(b0 / 1.5).toFixed(2)} → ${say(b0 > 1.5 ? 'shorter T2*' : 'longer T2*')}. S ∝ B0.`;
             }
-            note.title = 'Approximate model: T1(B0) ≈ T1(1.5 T)·(B0/1.5)^b, b ≈ 0.38 WM/GM (after Rooney et al., MRM 2007), ≈ 0.2 fat, ≈ 0 CSF. '
-                + 'R2′ ∝ B0. T2 treated as field-independent (simplification). Signal scaled ∝ B0 (≈ SNR), which cancels in the auto-windowed image.';
+            note.title = say('Approximate model: T1(B0) ≈ T1(1.5 T)·(B0/1.5)^b, b ≈ 0.38 WM/GM (after Rooney et al., MRM 2007), ≈ 0.2 fat, ≈ 0 CSF. R2′ ∝ B0. T2 treated as field-independent (simplification). Signal scaled ∝ B0 (≈ SNR), which cancels in the auto-windowed image.');
         }
 
         // R2' readout: units/convention, value at the current field and resulting T2*
@@ -891,7 +901,7 @@ class MRPhysics {
             const gm = this.tissues.find(t => t.id === 'gm');
             const r2pField = this.getFieldR2prime();
             const deltaF = this.params.r2prime / (2 * Math.PI);
-            r2pEl.innerHTML = `R2′ = 2π·Δf (Δf ≈ ${deltaF.toFixed(1)} Hz at 1.5 T), ∝ B0 → ${r2pField.toFixed(1)} s⁻¹ at ${b0} T<br>`
+            r2pEl.innerHTML = say`R2′ = 2π·Δf (Δf ≈ ${deltaF.toFixed(1)} Hz at 1.5 T), ∝ B0 → ${r2pField.toFixed(1)} s⁻¹ at ${b0} T<br>`
                 + `T2* = 1/(R2 + R2′): WM ${this.getT2star(wm.t2).toFixed(0)} ms, GM ${this.getT2star(gm.t2).toFixed(0)} ms`;
         }
     }
@@ -908,7 +918,7 @@ class MRPhysics {
             data: {
                 datasets: [
                     {
-                        label: 'T2 Decay (SE)',
+                        label: say('T2 Decay (SE)'),
                         data: [],
                         borderColor: '#3b82f6',
                         backgroundColor: 'rgba(59, 130, 246, 0.1)',
@@ -918,7 +928,7 @@ class MRPhysics {
                         pointRadius: 0
                     },
                     {
-                        label: 'T2* Decay (GRE)',
+                        label: say('T2* Decay (GRE)'),
                         data: [],
                         borderColor: '#10b981',
                         backgroundColor: 'rgba(16, 185, 129, 0.1)',
@@ -947,7 +957,7 @@ class MRPhysics {
                 scales: {
                     x: {
                         type: 'linear',
-                        title: { display: true, text: 'Time (ms)', font: { size: 11 }, color: '#94a3b8' },
+                        title: { display: true, text: say('Time (ms)'), font: { size: 11 }, color: '#94a3b8' },
                         grid: { color: 'rgba(148, 163, 184, 0.1)' },
                         ticks: { color: '#94a3b8' }
                     },
@@ -981,10 +991,10 @@ class MRPhysics {
             if (this.phaseWheelPlaying) {
                 clearInterval(this.phaseWheelInterval);
                 this.phaseWheelPlaying = false;
-                document.getElementById('play-animation').textContent = '▶ Play';
+                document.getElementById('play-animation').textContent = say('▶ Play');
             } else {
                 this.phaseWheelPlaying = true;
-                document.getElementById('play-animation').textContent = '⏸ Pause';
+                document.getElementById('play-animation').textContent = say('⏸ Pause');
                 this.phaseWheelInterval = setInterval(() => {
                     this.phaseWheelFrame = (this.phaseWheelFrame + 1) % this.totalFrames;
                     this.updatePhaseWheel();
@@ -1018,7 +1028,7 @@ class MRPhysics {
 
         // Get step info for current frame
         const stepInfo = this.getStepInfo(seq, frame);
-        document.getElementById('frame-label').textContent = `${frame + 1}/${this.totalFrames}: ${stepInfo.label}`;
+        document.getElementById('frame-label').textContent = `${frame + 1}/${this.totalFrames}: ${say(stepInfo.label)}`;
 
         // Clear SVG
         svg.innerHTML = '';
@@ -1270,12 +1280,12 @@ class MRPhysics {
         svg.appendChild(sigFill);
 
         // Signal label
-        this.addSvgText(svg, 150, signalBarY + 22, `Signal: ${Math.round(signalValue * 100)}%`, 'middle', '11px', '#f1f5f9', '500');
+        this.addSvgText(svg, 150, signalBarY + 22, say`Signal: ${Math.round(signalValue * 100)}%`, 'middle', '11px', '#f1f5f9', '500');
 
         // --- Educational Info Box ---
         const infoBox = document.getElementById('phase-info');
         if (infoBox) {
-            infoBox.innerHTML = `<strong>${stepInfo.label}</strong><br>${stepInfo.description}`;
+            infoBox.innerHTML = `<strong>${say(stepInfo.label)}</strong><br>${say(stepInfo.description)}`;
         }
 
         // Update parameter badge
@@ -1295,7 +1305,7 @@ class MRPhysics {
         textEl.setAttribute('font-weight', weight);
         textEl.setAttribute('fill', fill);
         textEl.setAttribute('font-family', 'Inter, sans-serif');
-        textEl.textContent = text;
+        textEl.textContent = say(text);
         svg.appendChild(textEl);
     }
 
@@ -1408,7 +1418,7 @@ class MRPhysics {
                 { label: 'Dephasing', description: 'Field inhomogeneities cause progressive phase spread' },
                 { label: 'Dephasing', description: 'Signal decreases as spins lose coherence' },
                 { label: 'Dephasing', description: 'T2* decay continues, spins spread across phase wheel' },
-                { label: 'Max Dephase', description: 'Maximum dephasing before 180° pulse' },
+                { label: 'Max Dephase', description: 'Dephasing close to its maximum before the 180° pulse' },
                 { label: 'Pre-180° Pulse', description: 'Preparing for refocusing pulse' },
                 { label: '180° Refocus', description: 'Refocusing pulse flips spin phases - fast spins now behind' },
                 { label: 'Rephasing', description: 'Spins begin to reconverge as fast ones catch up' },
@@ -1417,16 +1427,16 @@ class MRPhysics {
                 { label: 'Rephasing', description: 'Nearly rephased - signal recovering' },
                 { label: 'Rephasing', description: 'Almost at echo peak' },
                 { label: 'Near Echo', description: 'Spins nearly fully rephased' },
-                { label: 'Spin Echo!', description: 'Maximum signal - T2* effects cancelled, only T2 decay remains' }
+                { label: 'Spin Echo!', description: 'Maximum signal - field inhomogeneity refocused, only T2 decay remains' }
             ],
             'GRE': [
                 { label: 'Equilibrium', description: 'Mz aligned with B0, ready for excitation' },
-                { label: 'α° Excitation', description: `${this.params.fa}° pulse tips partial Mz into Mxy` },
+                { label: 'α° Excitation', description: say`${this.params.fa}° pulse tips partial Mz into Mxy` },
                 { label: 'Free Precession', description: 'Spins precess and dephase due to gradients + T2*' },
                 { label: 'Dephasing', description: 'Gradient dephasing + field inhomogeneity effects' },
                 { label: 'Dephasing', description: 'Rapid signal loss from gradient and T2*' },
                 { label: 'Dephasing', description: 'Continued dephasing - low signal' },
-                { label: 'Max Dephase', description: 'Maximum gradient-induced dephasing' },
+                { label: 'Max Dephase', description: 'Gradient-induced dephasing close to its maximum' },
                 { label: 'Gradient Reversal', description: 'Readout gradient polarity reversed' },
                 { label: 'Rephasing', description: 'Gradient rephasing begins - spins reconverging' },
                 { label: 'Rephasing', description: 'Partial recovery of phase coherence' },
@@ -1447,8 +1457,8 @@ class MRPhysics {
                 { label: 'T1 Recovery', description: 'Tissue-specific recovery rates create contrast' },
                 { label: 'T1 Recovery', description: 'Near TI - time for readout' },
                 { label: 'T1 Recovery', description: 'Mz value determines signal magnitude' },
-                { label: 'At TI', description: `TI=${this.params.ti}ms reached - readout pulse applied` },
-                { label: `${Math.round(this.params.fa)}° Excitation`, description: 'Excitation converts Mz to Mxy; a 180° refocusing pulse follows (IR spin echo)' },
+                { label: 'At TI', description: say`TI=${this.params.ti}ms reached - readout pulse applied` },
+                { label: say`${Math.round(this.params.fa)}° Excitation`, description: 'Excitation converts Mz to Mxy; a 180° refocusing pulse follows (IR spin echo)' },
                 { label: 'Dephasing', description: 'Spins dephase (field inhomogeneity + T2)' },
                 { label: '180° Refocus', description: 'Refocusing pulse at TI + TE/2 flips spin phases' },
                 { label: 'Rephasing', description: 'Spins reconverge as fast ones catch up' },
@@ -1481,7 +1491,7 @@ class MRPhysics {
         this.r2Chart.data.datasets[1].data = t2starData;
 
         // Highlight current sequence's curve
-        const isSE = this.params.sequence === 'SE';
+        const isSE = this.params.sequence !== 'GRE';     // the IR sequence here reads out a spin echo
         this.r2Chart.data.datasets[0].borderWidth = isSE ? 4 : 2;
         this.r2Chart.data.datasets[1].borderWidth = isSE ? 2 : 4;
         this.r2Chart.data.datasets[0].borderDash = isSE ? [] : [5, 5];
@@ -1492,7 +1502,7 @@ class MRPhysics {
             this.r2Chart.data.datasets.pop();
         }
         this.r2Chart.data.datasets.push({
-            label: 'Current TE',
+            label: say('Current TE'),
             data: [{ x: this.params.te, y: 0 }, { x: this.params.te, y: 1 }],
             borderColor: '#ef4444',
             borderWidth: 2,
@@ -1517,7 +1527,7 @@ class MRPhysics {
         // Update parameter badge with T2 values
         const r2Badge = document.getElementById('r2-params');
         if (r2Badge) {
-            r2Badge.textContent = `WM: T2=${t2}ms → T2*=${t2star.toFixed(0)}ms (R2′=${r2prime.toFixed(1)} s⁻¹ at ${this.params.b0} T)`;
+            r2Badge.textContent = say`WM: T2=${t2}ms → T2*=${t2star.toFixed(0)}ms (R2′=${r2prime.toFixed(1)} s⁻¹ at ${this.params.b0} T)`;
         }
     }
 
@@ -1709,7 +1719,7 @@ class MRPhysics {
 
             // Gz: Spoiler after the readout (spoiled GRE / FLASH, as in the signal model)
             lobe(echo + readWidth / 2 + 40, gzY, 40, 16, '#22c55e', 'up');
-            this.addTimelineText(svg, echo + readWidth / 2 + 40, gzY + 12, 'spoiler', 'middle', '8px', '#22c55e');
+            this.addTimelineText(svg, echo + readWidth / 2 + 40, gzY + 12, 'spoiler', 'middle', '12px', '#22c55e');
 
             // Signal echo (smaller due to T2*)
             this.addSignalEchoDark(svg, echo, signalY, seqColor, 0.7);
@@ -1772,8 +1782,8 @@ class MRPhysics {
         svg.appendChild(arrow);
 
         // Time labels
-        this.addTimelineText(svg, startX + 15, axisY + 12, '0', 'middle', '9px', '#64748b');
-        this.addTimelineText(svg, endX - 20, axisY + 12, 'TR', 'middle', '9px', '#64748b');
+        this.addTimelineText(svg, startX + 15, axisY + 12, '0', 'middle', '12px', '#64748b');
+        this.addTimelineText(svg, endX - 20, axisY + 12, 'TR', 'middle', '12px', '#64748b');
 
         // Update parameter badge
         const timelineBadge = document.getElementById('timeline-params');
@@ -1805,7 +1815,7 @@ class MRPhysics {
         const text = document.createElementNS(ns, 'text');
         text.setAttribute('x', x + width / 2);
         text.setAttribute('y', y - height - 5);
-        text.setAttribute('font-size', '9');
+        text.setAttribute('font-size', '12');
         text.setAttribute('font-weight', '600');
         text.setAttribute('fill', color);
         text.setAttribute('text-anchor', 'middle');
@@ -1867,7 +1877,7 @@ class MRPhysics {
         const text = document.createElementNS(ns, 'text');
         text.setAttribute('x', x);
         text.setAttribute('y', y1 - 3);
-        text.setAttribute('font-size', '8');
+        text.setAttribute('font-size', '12');
         text.setAttribute('font-weight', '500');
         text.setAttribute('fill', color);
         text.setAttribute('text-anchor', 'middle');
@@ -1890,7 +1900,7 @@ class MRPhysics {
         const text = document.createElementNS(ns, 'text');
         text.setAttribute('x', (x1 + x2) / 2);
         text.setAttribute('y', y - 3);
-        text.setAttribute('font-size', '8');
+        text.setAttribute('font-size', '12');
         text.setAttribute('font-weight', '600');
         text.setAttribute('fill', color);
         text.setAttribute('text-anchor', 'middle');
@@ -1904,7 +1914,7 @@ class MRPhysics {
         const label = document.createElementNS(ns, 'text');
         label.setAttribute('x', x);
         label.setAttribute('y', y + 4);
-        label.setAttribute('font-size', '12');
+        label.setAttribute('font-size', '14');
         label.setAttribute('font-weight', '600');
         label.setAttribute('fill', color);
         label.textContent = text;
@@ -2065,7 +2075,7 @@ class MRPhysics {
         textEl.setAttribute('text-anchor', anchor);
         textEl.setAttribute('font-size', size);
         textEl.setAttribute('fill', color);
-        textEl.textContent = text;
+        textEl.textContent = say(text);
         svg.appendChild(textEl);
     }
 }
