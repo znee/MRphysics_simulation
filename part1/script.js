@@ -218,7 +218,11 @@ function drawRow(canvas, places, { edge, range, e2 }) {
 }
 
 let views = {};
-const makeViews = (lesson, spec) => { views = {}; for (const id in spec) views[id] = new SpinView(lesson.canvas[id], spec[id]); };
+const makeViews = (lesson, spec) => {
+    views = {};
+    for (const id in spec) views[id] = new SpinView(lesson.canvas[id], spec[id]);
+    if (views.lab && views.rot) SpinView.link(views.lab, views.rot);
+};
 
 // ===================== Steps =====================
 
@@ -357,8 +361,8 @@ const steps = [
             <p><b>Rotating frame.</b> The axes x′ and y′ turn with the RF, so B₁ stands still along x′. If M turns at the same speed (resonance), precession drops out completely: M simply tips around B₁ and then stays where it is.</p>
             <p><b>The signal is still there.</b> M stands still only because you turn with it. The coil stays in the room, and M keeps sweeping past it. The scanner does the same by electronics: it subtracts the RF frequency from the received signal and keeps the slow difference.</p>
             <p><b>What stays visible</b> is a difference in speed. A group of protons that is 100 Hz faster runs ahead of the turntable, 36° in every millisecond. The next steps show many such groups at once.</p>
-            <p><b>About the picture.</b> The pulse lasts 1 ms (B₁ = 5.9 µT). The room view shows 4 turns per millisecond instead of about 64,000. Decay is left out here; it is the next step.</p>`,
-        views: [{ id: 'lab', title: 'Standing in the room', sub: 'laboratory frame' }, { id: 'rot', title: 'Riding on the turntable', sub: 'rotating frame' }],
+            <p><b>About the picture.</b> Both pictures show the same moment from the same direction; drag one and the other turns with it. The pulse lasts 1 ms (B₁ = 5.9 µT). The room view shows 4 turns per millisecond instead of about 64,000. Decay is left out here; it is the next step.</p>`,
+        views: [{ id: 'lab', title: 'Standing in the room', sub: 'laboratory frame, drag turns both' }, { id: 'rot', title: 'Riding on the turntable', sub: 'rotating frame' }],
         plots: [{ id: 'both', title: 'The transverse part of M, along one axis' }],
         setup: l => makeViews(l, { lab: '3d', rot: '3d' }),
         draw(u, l) {
@@ -367,18 +371,19 @@ const steps = [
             const trailR = [], trailL = [];
             for (let v = 0; v <= u; v += 0.002) { trailR.push(rotatingFrame(v * END, S.ride)); trailL.push(room(v * END)); }
             const voltage = t < PULSE_MS ? 0 : room(t)[1] / Math.hypot(...room(t).slice(0, 2));               // induced by the change of Mx
-            views.lab.draw({ M: room(t), trail: trailL, trailColor: color, B0: true, axes: 'lab', turn: table(t), coil: voltage, B1: on ? rotZ([0.6, 0, 0], table(t)) : null, B1label: 'B₁' });
-            views.rot.draw({ M: rotatingFrame(t, S.ride), trail: trailR, trailColor: color, axes: 'rot', turn: 0, B1: on ? [0.6, 0, 0] : null, B1label: 'B₁' });
+            const time = `${t.toFixed(2)} ms`;
+            views.lab.draw({ time, M: room(t), trail: trailL, trailColor: color, B0: true, axes: 'lab', turn: table(t), coil: voltage, B1: on ? rotZ([0.6, 0, 0], table(t)) : null, B1label: 'B₁' });
+            views.rot.draw({ time, besideCoil: true, M: rotatingFrame(t, S.ride), trail: trailR, trailColor: color, axes: 'rot', turn: 0, B1: on ? [0.6, 0, 0] : null, B1label: 'B₁' });
             const upto = Math.max(t, 1e-6);
             Plot.draw(l.canvas.both, {
                 x: { min: 0, max: END, label: 'Time (ms)', ticks: [0, 1, 2, 3] }, y: { min: -1.1, max: 1.1, label: 'M along y or y′', ticks: [-1, 0, 1] },
                 bands: [{ x0: 0, x1: PULSE_MS, label: 'RF pulse on', color: C.orange }],
                 series: [
-                    { name: 'From the room: M keeps turning', color: C.muted, width: 1.5, ...curve(x => room(x)[1], 0, upto, 600) },
+                    { name: 'From the room: M keeps turning', color: C.muted, width: 1.5, end: u > 0, ...curve(x => room(x)[1], 0, upto, 600) },
                     { name: 'From the turntable', color: '#ffffff', width: 3, end: u > 0, ...curve(x => rotatingFrame(x, S.ride)[1], 0, upto, 400) }
-                ]
+                ],
+                vlines: u > 0 ? [{ x: t }] : []
             });
-            const time = `${t.toFixed(2)} ms`;
             if (u === 0) return ['<strong>Before the pulse</strong> M lies along B₀ in both views. The disc with x′ and y′ is the turntable: it turns in the room and stands still for you.', time];
             if (on) return ['<strong>Pulse on.</strong> From the room M spirals down. From the turntable B₁ stands still and M simply tips around it.', time];
             if (S.ride === 0) return ['<strong>Pulse off.</strong> On the turntable M stands still, because you turn with it. In the room it keeps sweeping past the coil, and that is the signal.', time];
@@ -619,17 +624,18 @@ const steps = [
             <p><b>Off resonance</b> part of B₀ remains, so M turns around the tilted field B_eff instead. The further off resonance, the less M leaves the direction of B₀.</p>
             <p><b>Why it matters.</b> With a gradient switched on, the Larmor frequency differs from place to place, so one RF pulse excites only the slice whose frequency it matches (Part 3).</p>
             <p>The pulse is a 1 ms rectangular pulse with B₁ = 5.9 µT (250 Hz), a 90° pulse on resonance.</p>`,
-        views: [{ id: 'lab', title: 'Standing in the room', sub: 'laboratory frame' }, { id: 'rot', title: 'Riding on the turntable', sub: 'rotating frame' }],
+        views: [{ id: 'lab', title: 'Standing in the room', sub: 'laboratory frame, drag turns both' }, { id: 'rot', title: 'Riding on the turntable', sub: 'rotating frame' }],
         plots: [{ id: 'profile', title: 'Signal for each frequency difference' }],
         setup: l => makeViews(l, { lab: '3d', rot: '3d' }),
         draw(u, l) {
             const t = u * PULSE_MS, spin = v => -2 * Math.PI * (9 - S.off / 1000) * v;      // the RF; the protons make 9 turns per ms
             const trailR = [], trailL = [];
             for (let v = 0; v <= u; v += 0.004) { const m = rfRotation(v * PULSE_MS, S.off); trailR.push(m); trailL.push(rotZ(m, spin(v))); }
+            const time = `${t.toFixed(2)} ms`;
             const m = rfRotation(t, S.off), we = Math.hypot(B1_HZ, S.off), on = u > 0 && u < 1;
-            views.lab.draw({ M: rotZ(m, spin(u)), trail: trailL, B0: true, axes: 'lab', turn: spin(u), B1label: 'B₁', B1: on ? rotZ([0.6, 0, 0], spin(u)) : null });
+            views.lab.draw({ time, M: rotZ(m, spin(u)), trail: trailL, B0: true, axes: 'lab', turn: spin(u), B1label: 'B₁', B1: on ? rotZ([0.6, 0, 0], spin(u)) : null });
             views.rot.draw({
-                M: m, trail: trailR, axes: 'rot', turn: 0, B1label: 'B₁', B1: S.off === 0 && on ? [0.6, 0, 0] : null,
+                time, M: m, trail: trailR, axes: 'rot', turn: 0, B1label: 'B₁', B1: S.off === 0 && on ? [0.6, 0, 0] : null,
                 field: S.off !== 0 && u < 1 ? [0.8 * B1_HZ / we, 0, 0.8 * S.off / we] : null
             });
             const after = df => { const e = rfRotation(PULSE_MS, df); return Math.hypot(e[0], e[1]); };
@@ -638,7 +644,6 @@ const steps = [
                 series: [{ name: 'Signal after the pulse', color: '#ffffff', width: 2.5, ...curve(after, -1500, 1500, 300) }],
                 points: [{ x: S.off, y: after(S.off), color: C.orange, label: say`this pulse: ${pct(after(S.off))}` }]
             });
-            const time = `${t.toFixed(2)} ms`;
             if (u === 0) return ['<strong>Before the pulse</strong> M lies along B₀ in both frames.', time];
             if (S.off === 0) return [u < 1 ? '<strong>On resonance.</strong> In the room M spirals down; riding along it simply tips around B₁.' : '<strong>On resonance:</strong> M ends in the transverse plane. Full signal.', time];
             return [u < 1 ? '<strong>Off resonance.</strong> Part of B₀ is left over, so M turns around the tilted field B_eff instead of B₁.' : say`<strong>Off resonance by ${S.off} Hz:</strong> ${pct(after(S.off))} of the maximum signal.`, time];
