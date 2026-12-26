@@ -16,7 +16,7 @@ I18N.add({
     'Why is this tissue bright on one image and dark on another?':
         '같은 조직이 왜 어떤 영상에서는 밝고 어떤 영상에서는 어두울까요?',
     'TR, TE, flip angle, T2* and bleeds':
-        'TR, TE, flip angle, T2*와 hemorrhage',
+        'TR, TE, flip angle, T2*와 출혈',
     'Gadolinium, enhancement':
         'Gadolinium, 조영증강',
     'Simulator: all settings on one page →':

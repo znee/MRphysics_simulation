@@ -171,7 +171,7 @@ function sample(values, x, y) {
 
 const minutes = u => u < 0.45 ? u / 0.45 : 1 + 9 * (u - 0.45) / 0.55;               // the first minute is played slowly
 const clock = min => { const s = Math.floor(min * 60 + 0.01); return say`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`; };
-const CELL = 0.82;                  // share of its field in width and height: with round corners the cells fill 60%
+const CELL = 0.82, PACKED = 0.945;  // share of its field in width and height. With round corners the cells of the lesion leave 40% space, those of normal brain 20% as in 2.4
 const AREA_PER_DOT = 440;           // px² of blood or free space for one dot at 1 mM
 const agentDots = (() => { const r = random(11); return Array.from({ length: 320 }, () => ({ x: r(), y: r(), speed: 0.7 + 0.5 * r(), wave: 7 * r() })); })();
 
@@ -210,12 +210,12 @@ function drawCapillaries(canvas, u, min) {
             ctx.roundRect(x + (k - 0.5) * field + hole / 2 + 0.8, wallY, field - hole - 1.6, wall, hole ? 4 : 1); ctx.fill();
         }
         [0, 1, 2, 3, 0.5, 1.5, 2.5].forEach((q, k) => {
-            const cx = x + q * field, cy = tissue + (k < 4 ? 0.5 : 1.5) * row, a = CELL * field, b = CELL * row;
+            const cx = x + q * field, cy = tissue + (k < 4 ? 0.5 : 1.5) * row, size = i ? CELL : PACKED, a = size * field, b = size * row;
             ctx.fillStyle = i ? '#5b2a49' : '#33415c'; ctx.beginPath(); ctx.roundRect(cx - a / 2, cy - b / 2, a, b, 0.35 * Math.min(a, b)); ctx.fill();
             ctx.fillStyle = i ? '#7d3c65' : '#465777'; ctx.beginPath(); ctx.ellipse(cx, cy, a * (i ? 0.24 : 0.18), b * (i ? 0.24 : 0.18), 0, 0, 2 * Math.PI); ctx.fill();
         });
         agentDots.slice(0, Math.round(plasma * lumen * cw / AREA_PER_DOT)).forEach(d => dot(x + (d.x + 7 * u * d.speed) % 1 * cw, top + 4 + d.y * (lumen - 8)));
-        const inside = i ? between * 0.4 * 2 * row * cw / AREA_PER_DOT : 0;                 // as many dots per area and mM as in the blood
+        const inside = i ? between * VE * 2 * row * cw / AREA_PER_DOT : 0;                 // as many dots per area and mM as in the blood
         for (let k = 0; k < inside; k++) {
             const [q, p] = along(route(k, 4 / field, 4 / row), clamp((inside - k) / 2)), { wave } = agentDots[k];
             dot(x + q * field + 1.5 * Math.sin(40 * u + wave), tissue + p * row + 1.5 * Math.sin(33 * u + 2 * wave));
@@ -237,12 +237,20 @@ const collected = u => START * Math.pow(FULL / START, Math.min(1, u / DOSE_U));
 /** An assumed smooth layer: concentration at the depth d (0 = highest, 1 = lowest point) as a share of that at the lowest point */
 const layer = d => (1 + Math.exp(-(1 - 0.72) / 0.07)) / (1 + Math.exp(-(d - 0.72) / 0.07));
 const depthOf = share => 0.72 - 0.07 * Math.log((1 + Math.exp(-(1 - 0.72) / 0.07)) / share - 1);
-/** Agent in the full bladder, in units of its radii; every concentration shows its share of these dots. An even sequence, not chance */
+/**
+ * Agent in the full bladder, in units of its radii; every concentration shows its share of these dots, in this order.
+ * Of eight random places the one farthest from the dots before it is taken, so that the dots are spread evenly.
+ */
 const bladderDots = (() => {
-    const dots = [], even = (k, step) => (k * step) % 1;
-    for (let k = 1; dots.length < 420; k++) {
-        const x = 2 * even(k, 0.8191725) - 1, y = 2 * even(k, 0.6710436) - 1;
-        if (Math.hypot(x, y) < 0.97 && even(k, 0.5497005) < layer((y + 1) / 2)) dots.push([x, y]);
+    const r = random(3), dots = [], share = y => layer((y + 1) / 2);
+    const place = () => { for (;;) { const x = 2 * r() - 1, y = 2 * r() - 1; if (Math.hypot(x, y) < 0.97 && r() < share(y)) return [x, y]; } };
+    while (dots.length < 420) {
+        let best, far = -1;
+        for (let i = 0; i < 8; i++) {
+            const p = place(), near = share(p[1]) * Math.min(4, ...dots.map(d => (1.5 * (d[0] - p[0])) ** 2 + (d[1] - p[1]) ** 2));
+            if (near > far) { far = near; best = p; }
+        }
+        dots.push(best);
     }
     return dots;
 })();
@@ -255,7 +263,7 @@ function brightest() {
 }
 
 function drawBladder(canvas, image, conc) {
-    const { ctx, w, h } = Plot.prepare(canvas), rx = Math.min(0.36 * w, 0.62 * h), ry = 0.39 * h, cx = 0.45 * w, cy = 0.47 * h, wall = 6;
+    const { ctx, w, h } = Plot.prepare(canvas), rx = Math.min(0.33 * w, 0.62 * h), ry = 0.39 * h, cx = 0.45 * w, cy = 0.47 * h, wall = 6;
     const grey = v => { const g = Math.round(255 * clamp(v / 0.85)); return `rgb(${g},${g},${g})`; }, small = { px: 11, weight: 500, color: C.muted };
     const oval = (a, b) => { ctx.beginPath(); ctx.ellipse(cx, cy, a, b, 0, 0, 2 * Math.PI); };
     ctx.fillStyle = image ? grey(signal(Tissue.muscle, 0, { TR: 500, TE: S.te })) : '#33415c'; oval(rx + wall, ry + wall); ctx.fill();
@@ -265,7 +273,7 @@ function drawBladder(canvas, image, conc) {
     } else {
         ctx.fillStyle = DROP; ctx.fillRect(cx - rx, cy - ry, 2 * rx, 2 * ry);
         const shown = bladderDots.length * conc / FULL;
-        bladderDots.forEach(([x, y], k) => { if (k < shown) disc(ctx, cx + x * rx, cy + y * ry, 2.3, C.green); });
+        bladderDots.forEach(([x, y], k) => { if (k + 0.5 < shown) disc(ctx, cx + x * rx, cy + y * ry, 2.3, C.green); });
     }
     ctx.restore();
     // Beside the bladder: how much agent, and where the signal is highest
@@ -288,7 +296,7 @@ function drawBladder(canvas, image, conc) {
 const steps = [
     {
         id: 'agent', nav: 'Shorter T1', question: 'Do we see the gadolinium itself?',
-        lead: 'A gadolinium ion is a very strong small magnet, because it has seven unpaired electrons. Water that touches it recovers along B₀ much sooner. Compare two drops of tissue water, without and with the agent.',
+        lead: 'A gadolinium ion is a very strong small magnet, because it has seven unpaired electrons. Here are two drops of the same tissue, one without and one with the agent. Wait one TR and compare them.',
         predict: {
             q: 'What is bright in an enhancing lesion?',
             options: ['The gadolinium ions', 'Water, which has recovered faster', 'Cells that have taken up the agent'],
@@ -298,14 +306,14 @@ const steps = [
         run: 'Wait one TR, then pulse', duration: 9000,
         controls: [
             { type: 'range', key: 'conc', label: 'Agent in the tissue', min: 0, max: 1, step: 0.1, fmt: v => `${v.toFixed(1)} mM` },
-            { type: 'readout', html: ({ conc }) => say`T1 of the water: 1400 ms → <b>${Math.round(withAgent(TUMOUR, conc).T1)} ms</b>` }
+            { type: 'readout', html: ({ conc }) => say`T1 of the tissue: 1400 ms → <b>${Math.round(withAgent(TUMOUR, conc).T1)} ms</b>` }
         ],
         advanced: [{ type: 'range', key: 'tr', label: 'Repetition time TR', min: 200, max: 3000, step: 100, fmt: v => `${v} ms` }],
         explain: `
             <p><b>The formula.</b> The agent adds its rate to the rate of the tissue: 1/T1 = 1/T1₀ + r₁·C. C is the concentration in mM (millimoles per litre). r₁ is the relaxivity of the agent, about 4.5 per mM and second for the usual agents at 1.5 T.</p>
             <p><b>T2 becomes shorter too,</b> 1/T2 = 1/T2₀ + r₂·C, with an r₂ only a little larger than r₁. At 0.3 mM the T1 rate becomes three times larger (0.7 → 2.1 per second), but the T2 rate only 18% larger (9.1 → 10.7), because T2 was short to begin with. That is why the agent shows on T1-weighted images.</p>
             <p><b>What is in the syringe.</b> Free gadolinium ions are toxic. Each ion is therefore enclosed in a carrier molecule, the chelate. Macrocyclic chelates hold it more firmly than linear ones.</p>
-            <p><b>Safety.</b> In severe kidney failure some linear agents have caused nephrogenic systemic fibrosis. With group II agents this risk is very low. Ask about the kidneys and follow the local guideline. Traces of gadolinium stay in the body even when the kidneys are healthy, more after linear than after macrocyclic agents.</p>
+            <p><b>Safety.</b> In severe kidney failure some linear agents have caused nephrogenic systemic fibrosis. With the agents that the American College of Radiology lists as group II, among them the usual macrocyclic ones, this risk is very low. Allergic reactions are rare, but can be severe. Ask about earlier reactions and about the kidneys, and follow the local guideline. Traces of gadolinium stay in the body even when the kidneys are healthy, more after linear than after macrocyclic agents.</p>
             <p><b>The picture is not to scale.</b> Beside each ion there would be about 200,000 water molecules, each of them there for about a microsecond or less. Each circle stands for a share of the water, and the share of white circles is the recovered part of M. The tissue is a tumour with T1 1400 ms before the agent. T2 is left out here.</p>`,
         views: [{ id: 'drops', title: 'Tissue water after a 90° pulse', sub: 'white = recovered', cls: 'wide' }, { id: 'greys', title: 'What the next pulse shows', sub: 'image brightness' }],
         plots: [{ id: 'mz', title: 'Recovery along B₀' }],
@@ -317,7 +325,7 @@ const steps = [
             Plot.draw(lesson.canvas.mz, {
                 x: { min: 0, max: end, label: 'Time after the 90° pulse (ms)', short: 'Time (ms)' }, y: { min: 0, max: 1.05, label: 'Recovered', ticks: [0, 0.5, 1] },
                 series: [
-                    ...rows.map(([name, color], i) => ({ name, color, width: 3, end: true, ...curve(ms => mz(T1s[i], ms), 0, t || 1e-6) })),
+                    ...rows.map(([name, color], i) => ({ name, color, width: i ? 2.5 : 4, end: true, ...curve(ms => mz(T1s[i], ms), 0, t || 1e-6) })),
                     ...rows.map(([, color], i) => ({ name: 'without a next pulse', legend: !i, color, width: 1.5, dash: [4, 4], ...(u < PULSE ? { xs: [], ys: [] } : curve(ms => mz(T1s[i], ms), t, end)) }))
                 ],
                 vlines: [{ x: S.tr, label: 'TR: next 90° pulse', color: C.orange, dash: [6, 4] }]
@@ -342,11 +350,11 @@ const steps = [
         run: 'Inject the agent', duration: 16000,
         controls: [{ type: 'presets', id: 'leak', label: 'Wall of the lesion vessels', items: WALLS.map(({ label, leak }) => ({ label, set: { leak } })) }],
         explain: `
-            <p><b>Tight and leaky.</b> In the brain the cells of the capillary wall are joined by tight junctions, and the agent cannot pass. In many tumours, in abscesses and in active MS plaques it leaks into the space between the cells, and later back again. The usual agents do not enter cells.</p>
+            <p><b>Tight and leaky.</b> In the brain the cells of the capillary wall are joined by tight junctions, and the agent cannot pass. In many tumours, in abscesses, in active MS plaques and in infarcts that are about one to several weeks old it leaks into the space between the cells, and later back again. The usual agents do not enter cells.</p>
             <p><b>Bright without disease.</b> Choroid plexus, pituitary gland and stalk, pineal gland and dura have no blood-brain barrier and enhance in everybody. Veins are bright because they contain the agent.</p>
             <p><b>When to scan.</b> The agent needs minutes to collect in a lesion. Images 10 minutes or more after the injection can show additional small metastases.</p>
             <p><b>In most other organs</b> the capillaries let the agent through, so normal tissue enhances too. There the time tells: arterial, venous and delayed phase. Scarred heart muscle has more space between its cells and keeps the agent longer (late enhancement; 2.2, step 4).</p>
-            <p><b>The model.</b> Standard dose (0.1 mmol/kg), average blood curve of Parker et al. 2006 with a slower fall after 5 minutes. Two-compartment (Tofts) exchange: K<sup>trans</sup> is 0.06 per minute for the leaky wall and 0.02 for the slightly leaky one, with 40% space between the cells. Spin echo, TR 500, TE 10 ms at 1.5 T. The image is computed for one instant; a real scan takes minutes. Fast flowing blood can also be dark (2.5, step 2); this is left out.</p>`,
+            <p><b>About the model.</b> Standard dose (0.1 mmol/kg), average blood curve of Parker et al. 2006 with a slower fall after 5 minutes. Two-compartment (Tofts) exchange: K<sup>trans</sup> is 0.06 per minute for the leaky wall and 0.02 for the slightly leaky one, with 40% space between the cells of the lesion (about 20% in normal brain; 2.4, step 1). Spin echo, TR 500, TE 10 ms at 1.5 T. The image is computed for one instant; a real scan takes minutes. Fast flowing blood can also be dark (2.5, step 2); this is left out.</p>`,
         views: [{ id: 'wall', title: 'Two capillaries', sub: 'green = agent' }, { id: 'img', title: 'T1-weighted image', sub: 'same moment' }],
         plots: [{ id: 'sig', title: 'Signal on the T1-weighted image' }],
         setup: loadBrain,
@@ -383,27 +391,27 @@ const steps = [
             q: 'Which spot has a leaky barrier?',
             options: ['Both: bright means enhancement', 'Only A, because it has oedema around it', 'It cannot be told from this image alone'],
             answer: 2,
-            feedback: 'Fat, blood in the subacute stage and protein-rich fluid are bright on T1-weighted images without any agent. You need the image before contrast.'
+            feedback: 'Subacute blood, fat and protein-rich fluid are bright on T1-weighted images without any agent (2.1, step 4). Oedema is no proof either: a bleed can have it too. You need the image before contrast.'
         },
         run: 'Add the image before contrast', duration: 7000,
         controls: [{ type: 'range', key: 'move', label: 'Head movement between the scans', min: 0, max: 3, step: 0.5, fmt: v => `${v} mm` }],
         explain: `
-            <p><b>Bright without contrast</b> on T1-weighted images: fat, subacute blood, protein-rich or mucinous fluid, melanin, and some calcifications.</p>
-            <p><b>Blood changes with time.</b> From about one week to several weeks after a bleed it is bright (methaemoglobin). Months later only iron is left, and it is dark on T2 and T2* (2.1, step 5).</p>
+            <p><b>Blood changes with time.</b> From about day 3 to several weeks after a bleed it is bright on T1 (methaemoglobin), first at the edge. In the first week it is still dark on T2, later it is bright there too. After months mostly iron is left, and it is dark on T2 and T2* (2.1, step 5).</p>
+            <p><b>A bleed can enhance too.</b> From about one week to several weeks after the bleed a thin rim around it often enhances. It can look like a tumour or an abscess. The rim is left out here.</p>
             <p><b>The same sequence twice.</b> The two images can only be compared when sequence, slice and receiver settings are the same.</p>
-            <p><b>Fat</b> is at least as bright as an enhancing lesion. In the orbit, the skull base, the neck and the spine the image after contrast is therefore made with fat suppression.</p>
+            <p><b>Fat</b> is at least as bright as an enhancing lesion. In the orbit, the skull base, the neck and the spine the image after contrast is therefore made with fat suppression (2.2, step 3).</p>
             <p><b>FLAIR after contrast.</b> FLAIR is a T2-weighted image, but its inversion pulse (2.2, step 2) makes it sensitive to T1 as well. A small amount of agent in the sulci, as in meningitis, can show up on it.</p>
-            <p><b>The model.</b> TR 500, TE 10 ms at 1.5 T. The tumour has T1 1400 and T2 110 ms before contrast, the oedema 1200 and 160 ms, the blood 350 and 150 ms. These are typical values, not measurements of a patient. The whole head is shifted sideways between the scans; a real head also turns.</p>`,
+            <p><b>About the model.</b> TR 500, TE 10 ms at 1.5 T. The tumour has T1 1400 and T2 110 ms before contrast, the oedema 1200 and 160 ms, the blood 350 and 150 ms. These are typical values, not measurements of a patient. The whole head is shifted sideways between the scans; a real head also turns.</p>`,
         views: [{ id: 'post', title: 'After contrast' }, { id: 'pre', title: 'Before contrast' }, { id: 'diff', title: 'After minus before' }],
         plots: [{ id: 'change', title: 'Signal of five places', sub: 'ring = before, dot = after' }],
         setup: loadBrain,
         draw(u, lesson) {
             const before = signals(0, 0.06), after = signals(5, 0.06), values = twoSpotSlice.values(after), shift = 2.7 * S.move;        // map pixels per mm
-            const moved = (x, y) => sample(values, x - shift, y), arrows = SPOTS, showPre = u >= 0.15, showDiff = u >= 0.55;
+            const moved = (x, y) => sample(values, x - shift, y), movedSpots = SPOTS.map(a => ({ ...a, x: a.x + shift })), showPre = u >= 0.15, showDiff = u >= 0.55;
             const hidden = canvas => { const { ctx, w, h } = Plot.prepare(canvas); Plot.label(ctx, 'not shown yet', w / 2, h / 2, { align: 'center', color: C.muted, weight: 500 }); };
-            twoSpotSlice.draw(lesson.canvas.post, after, { ...T1W_WINDOW, arrows, each: (_, x, y) => moved(x, y) });
-            if (showPre) twoSpotSlice.draw(lesson.canvas.pre, before, { ...T1W_WINDOW, arrows }); else hidden(lesson.canvas.pre);
-            if (showDiff) twoSpotSlice.draw(lesson.canvas.diff, before, { max: 0.35, signed: true, arrows, names: NORMAL_NAMES, each: (v, x, y) => moved(x, y) - v }); else hidden(lesson.canvas.diff);
+            twoSpotSlice.draw(lesson.canvas.post, after, { ...T1W_WINDOW, arrows: movedSpots, each: (_, x, y) => moved(x, y) });
+            if (showPre) twoSpotSlice.draw(lesson.canvas.pre, before, { ...T1W_WINDOW, arrows: SPOTS }); else hidden(lesson.canvas.pre);
+            if (showDiff) twoSpotSlice.draw(lesson.canvas.diff, before, { max: 0.35, signed: true, arrows: movedSpots, names: NORMAL_NAMES, each: (v, x, y) => moved(x, y) - v }); else hidden(lesson.canvas.diff);
 
             const wide = lesson.canvas.change.clientWidth > 520;
             const places = [['lesion', showDiff ? 'A: tumour' : 'A', 'A', LESION], ['bleed', showDiff ? 'B: blood, 2 weeks old' : 'B', 'B', C.yellow],
@@ -415,13 +423,13 @@ const steps = [
                     disc(ctx, x, y1, 4.5, color);
                     if (showPre) { ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y0, 7, 0, 2 * Math.PI); ctx.stroke(); }
                     if (showDiff && far) Plot.arrow(ctx, x, y0 - 7, x, lerp(y0 - 7, y1 + 6, phase(u, 0.55, 0.85)), color, 3);
-                    if (u >= 0.85) Plot.label(ctx, `+${rise.toFixed(2)}`, x + 13, (y0 + y1) / 2, { px: 11 });
+                    if (u >= 0.85) Plot.label(ctx, `+${rise.toFixed(2)}`, wide ? x + 13 : x, wide ? (y0 + y1) / 2 : y1 - 17, { px: 11, align: wide ? 'left' : 'center' });
                 })
             });
             if (!showPre) return '<strong>After contrast.</strong> Two bright spots, A and B. What were they like before?';
             if (!showDiff) return '<strong>Before contrast</strong> A was dark, but B was already bright.';
             if (S.move) return say`<strong>The head moved by ${S.move} mm.</strong> Edges no longer cancel. The thin bright lines look like enhancement, but they are not.`;
-            return '<strong>The difference</strong> shows what the agent did: tumour A, the choroid plexus and the venous sinus. B cancels out: a two-week-old bleed, no enhancement.';
+            return '<strong>The difference</strong> shows what the agent did: tumour A, the choroid plexus and the venous sinus. B cancels out: this blood is bright without the agent.';
         }
     },
     {
@@ -439,7 +447,7 @@ const steps = [
             <p><b>Two effects, one agent.</b> Signal = (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup>. The first factor can grow only up to 1. The second one can fall to 0. With little agent the first wins, with much agent the second.</p>
             <p><b>Twice the dose</b> does not give twice the signal. When the agent in the tumour of step 2 rises from 0.3 to 0.6 mM, its signal rises only from 0.49 to 0.61.</p>
             <p><b>Where it matters.</b> Layers in the bladder, dark ureters and renal pelvis, and dark arteries or veins when the bolus is very dense. A shorter echo time (More controls) moves the peak to higher concentrations. That is one reason why contrast-enhanced angiography uses a very short TE.</p>
-            <p><b>The model.</b> Urine with T1 4500 and T2 2200 ms, spin echo with TR 500 and, in this step, TE 20 ms (steps 1 to 3: 10 ms). The layering is an assumed smooth profile. 40 mM at the lowest point is a typical value for the first urine after the injection. T2* and motion are left out.</p>`,
+            <p><b>About the model.</b> Urine with T1 4500 and T2 2200 ms, spin echo with TR 500 and, in this step, TE 20 ms (steps 1 to 3: 10 ms). The layering is an assumed smooth profile. 40 mM at the lowest point is a typical value for the first urine after the injection. T2* and motion are left out.</p>`,
         views: [{ id: 'conc', title: 'Agent in the bladder', sub: 'green = agent' }, { id: 'img', title: 'The same bladder, T1-weighted', sub: 'patient lying on the back' }],
         plots: [{ id: 'curve', title: 'Signal at the lowest point' }],
         draw(u, lesson) {
@@ -448,7 +456,7 @@ const steps = [
             drawBladder(lesson.canvas.img, true, conc);
             const line = f => curve(x => f(urine(10 ** x)), -2, Math.max(log, -1.999), 300);
             Plot.draw(lesson.canvas.curve, {
-                x: { min: -2, max: 1.7, ticks: [-2, -1, 0, 1], fmt: x => String(+(10 ** x).toPrecision(2)), label: 'Agent at the lowest point (mM), each mark is 10 times more', short: 'Agent (mM)' },
+                x: { min: -2, max: 1.7, ticks: [-2, -1, 0, 1], fmt: x => String(+(10 ** x).toPrecision(2)), label: 'Agent there (mM), each mark is 10 times more', short: 'Agent (mM)' },
                 y: { min: 0, max: 1.05, label: 'Signal', ticks: [0, 0.5, 1] },
                 bands: [{ x0: -1, x1: Math.log10(0.5), color: LESION, label: 'as in a lesion' }, { x0: 1, x1: Math.log10(FULL), color: C.green, label: 'first urine' }],
                 series: [
@@ -461,11 +469,11 @@ const steps = [
             if (conc < 0.05) return '<strong>Almost no agent.</strong> The T1 of urine is long, so the whole bladder is dark on the T1-weighted image.';
             const top = urine(peak).S, now = urine(conc).S;
             if (now < 0.95 * top && conc < peak) return '<strong>Little agent.</strong> The more agent, the brighter the lowest point: T1 recovery grows, and T2 hardly matters yet.';
-            if (now >= 0.95 * top) return say`<strong>As bright as it gets,</strong> at about ${peak.toFixed(1)} mM. Recovery is almost complete, and T2 is not yet too short.`;
+            if (now >= 0.95 * top) return say`<strong>As bright as it gets,</strong> at about ${peak.toFixed(1)} mM. Most of the water has recovered, and T2 is not yet too short.`;
             if (now < 0.05) return say`<strong>Black at the bottom.</strong> T2 is so short that the signal is gone before the echo. The brightest layer is higher up, where there is only about ${peak.toFixed(1)} mM.`;
             return '<strong>Too much.</strong> Recovery cannot improve any more, but T2 keeps getting shorter. The lowest point loses signal, and the bright layer moves up.';
         }
     }
 ];
 
-const lesson = new Lesson({ steps, state: S });
+const lesson = new Lesson({ steps, state: S, fresh: true });

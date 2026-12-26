@@ -326,9 +326,6 @@ function bleedLook(settings, wm, least) {
     return apparentWidth(large) > 3.2 && apparentWidth(small) > 2.1 ? 'blooming' : 'small';
 }
 
-/** A slider that is moved before the first run shows its result at once */
-const live = { change(key, l) { if (l.runState === 'idle' && key !== 'speed') { l.u = 1; l.setRunState('done'); } } };
-
 const steps = [
     {
         id: 'tr', nav: 'TR and T1',
@@ -340,17 +337,16 @@ const steps = [
             answer: 1,
             feedback: 'Fat has the shortest T1: 86% of its M is back after 500 ms. CSF has the most protons, but only 11% of its M is back.'
         },
-        run: 'Wait for the next pulse', duration: 10000,
+        run: 'Wait for the next pulse', duration: 10000, live: ['tr1'],
         controls: [{ type: 'range', key: 'tr1', label: 'Repetition time TR', min: 100, max: 6000, step: 100, fmt: ms }],
         explain: `
             <p><b>TR sets the T1 contrast.</b> At the next 90° pulse a tissue has got back 1 − e<sup>−TR/T1</sup> of its M. With a short TR this differs strongly between tissues, with a very long TR it is nearly 1 for all.</p>
             <p><b>How to read the bars.</b> The dashed outline is the proton density: all the signal a tissue could give. The hatched part is lost, the solid part is the signal. Its height is the brightness in the image. The strip at the left shows which height is black and which is white.</p>
             <p><b>Why some images are grainy.</b> The receiver noise is the same in every image. The weaker the signal, the more you see of it.</p>
             <p><b>In the clinic.</b> A T1-weighted spin echo at 1.5 T uses a TR of about 400 to 700 ms and a TE of 10 to 20 ms.</p>
-            <p><b>About the model.</b> Typical T1, T2 and proton density at 1.5 T. The signal is read right after the pulse here; the echo time follows in the next step. The deep grey nuclei are drawn as white matter.</p>`,
+            <p><b>About the model.</b> Typical T1, T2 and proton density at 1.5 T. The signal is read right after the pulse here; the echo time follows in the next step. The putamen, globus pallidus and thalamus are drawn as white matter.</p>`,
         views: [{ id: 'bars', title: 'How much of each tissue can give signal?', cls: 'wide' }, { id: 'img', title: 'The image', cls: 'narrow' }],
         plots: [{ id: 'rec', title: 'M grows back along B₀' }],
-        ...live,
         draw(u, l) {
             const TR = S.tr1, t = TR * phase(u, 0.05, 0.8), hit = phase(u, 0.8, 0.88), at = x => perTissue(k => Tissue.spinEcho(k, { TR: x }));
             const f = at(t), top = windowTop(at(TR)), span = TR > 2000 ? 8000 : 2000;           // one window for the whole run: the image brightens because M grows
@@ -384,9 +380,9 @@ const steps = [
             q: 'The signal is read 100 ms after the pulse instead of at once. What has happened to the signal of CSF?',
             options: ['It has grown, that is why CSF is bright', 'It is nearly the same, but the others have faded', 'It has faded as fast as the others'],
             answer: 1,
-            feedback: 'Nothing gets brighter by waiting. CSF keeps 96% of its signal, white matter only 29%, so CSF is what remains bright.'
+            feedback: 'Nothing gets brighter by waiting. CSF keeps 96% of its signal, white matter only 29%, so CSF is what remains bright. Fat fades too on this spin echo; on the usual fast spin echo it stays bright (Explain more).'
         },
-        run: 'Make TE longer', duration: 10000,
+        run: 'Make TE longer', duration: 10000, live: ['te2', 'tr2'],
         controls: [{ type: 'range', key: 'te2', label: 'Echo time TE', min: 10, max: 200, step: 5, fmt: ms }],
         advanced: [{ type: 'range', key: 'tr2', label: 'TR', min: 2000, max: 6000, step: 100, fmt: ms }],
         explain: `
@@ -397,7 +393,6 @@ const steps = [
             <p><b>Fat on real images.</b> Most T2-weighted images today are fast spin echo with many 180° pulses. Fat stays bright on them. This model is a spin echo with one 180° pulse, on which fat is dark.</p>`,
         views: [{ id: 'bars', title: 'How much signal is left at the echo?', cls: 'wide' }, { id: 'img', title: 'The image', cls: 'narrow' }],
         plots: [{ id: 'dec', title: 'Height of the echo' }],
-        ...live,
         draw(u, l) {
             const TR = S.tr2, TE = S.te2, te = TE * phase(u, 0.05, 0.82), at = x => perTissue(k => Tissue.spinEcho(k, { TR, TE: x }));
             const f = at(te), first = windowTop(at(0)), last = windowTop(at(TE)), set = phase(u, 0.88, 1), end = u >= 0.82;
@@ -444,7 +439,7 @@ const steps = [
             <p><b>Short TR, short TE:</b> T1-weighted. <b>Long TR, long TE:</b> T2-weighted. <b>Long TR, short TE:</b> both are kept small, and proton density remains.</p>
             <p><b>Short TR, long TE</b> is not used. A tissue with a long T1 usually has a long T2 as well. The long T1 makes it darker, the long T2 brighter, and the two effects cancel.</p>
             <p><b>It depends on the tissues.</b> The map compares grey and white matter. CSF has a much longer T1: at a TR of 4000 ms only 59% of its M is back. That is why CSF is not bright on a proton density image, although it has the most protons.</p>
-            <p><b>About the model.</b> S = PD · (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup>. The effect of the 180° pulse on the recovery is left out. This matters only where TE is not much shorter than TR, in the upper left corner of the map.</p>`,
+            <p><b>About the model.</b> The signal is calculated with the formula of step 2. The effect of the 180° pulse on the recovery is left out. This matters only where TE is not much shorter than TR, in the upper left corner of the map.</p>`,
         views: [{ id: 'img', title: 'The image', cls: 'narrow' }, { id: 'map', title: 'Map of all spin-echo images', sub: 'colour = what makes the largest difference', cls: 'wide' }],
         plots: [{ id: 'factors', title: 'White matter against grey matter' }],
         setup(l) {
@@ -486,17 +481,16 @@ const steps = [
             answer: 1,
             feedback: 'A long T1 means that less M has grown back at a short TR: dark. A long T2 means that more signal is left at a long TE: bright.'
         },
-        run: 'Add water to the tissue', duration: 6000,
+        run: 'Add water to the tissue', duration: 6000, live: ['water'],
         controls: [{ type: 'range', key: 'water', label: 'Water added', min: 0, max: 100, step: 5, fmt: v => `${v}%` }],
         explain: `
             <p><b>Why both at once.</b> Water that is not bound to large molecules has a long T1 and a long T2. Anything that adds such water shifts the tissue toward CSF. That is why so many different diseases look alike on T1 and T2, and why the location, the shape and other sequences are needed for a diagnosis.</p>
             <p><b>T2 is the more sensitive one.</b> A little extra water already makes a visible difference on T2-weighted images. On T1-weighted images the higher proton density partly hides the effect of the longer T1.</p>
-            <p><b>Exceptions.</b> Bright on T1 are substances that shorten T1: fat, methaemoglobin, protein-rich fluid, melanin and gadolinium (2.3). Dark on T2 are iron, calcification, very dense tissue and fast flow.</p>
+            <p><b>Exceptions.</b> Bright on T1 are substances that shorten T1: fat, methaemoglobin, protein-rich fluid, melanin, some calcifications and gadolinium (2.3). Dark on T2 are iron, calcification, very dense tissue and fast flow.</p>
             <p><b>What T2 cannot do.</b> CSF is bright as well. Beside a ventricle or in the cortex a lesion is easily missed. Lesson 2.2 removes the signal of CSF.</p>
-            <p><b>About the model.</b> The slider moves T1, T2 and proton density together from white matter (0%) to CSF (100%). Real lesions scatter around such a line. All lesion values in Part 2 are typical values, not measurements of a patient.</p>`,
+            <p><b>About the model.</b> The slider moves T1, T2 and proton density together from white matter (0%) to CSF (100%). Real lesions scatter around such a line. All lesion values in Part 2 are typical values, not measurements of a patient. The T2-weighted image is a spin echo with one 180° pulse, so fat is dark on it (step 2).</p>`,
         views: [{ id: 't1', title: 'T1-weighted', sub: 'TR 500, TE 10 ms' }, { id: 't2', title: 'T2-weighted', sub: 'TR 4000, TE 100 ms' }],
         plots: [{ id: 'b1', title: 'Signal on the T1-weighted image' }, { id: 'b2', title: 'Signal on the T2-weighted image' }],
-        ...live,
         draw(u, l) {
             const water = S.water * phase(u, 0.05, 0.95), lesion = watery(water / 100), ten = v => Math.round(v / 10) * 10;
             const ring = { ...LESION_A, rx: LESION_A.rx + 9, ry: LESION_A.ry + 9 };        // marks the place as long as the lesion is hard to see
@@ -516,27 +510,26 @@ const steps = [
     {
         id: 'bleeds', nav: 'T2* and bleeds',
         question: 'Why look for small bleeds with a gradient echo?',
-        lead: 'Months-old blood leaves haemosiderin behind. Its iron disturbs the field around it. The 180° pulse of a spin echo undoes this, a gradient echo does not (Part 1, steps 5 and 6). Everything else is the same in both images.',
+        lead: 'Months-old blood leaves haemosiderin behind. Its iron disturbs the field around it. The 180° pulse of a spin echo undoes this. A gradient echo has no such pulse, so its signal fades with the shorter T2* (Part 1, steps 5 and 6). All other settings are the same.',
         predict: {
             q: 'The largest bleed here is 3 mm wide. How large does it look on the gradient echo?',
             options: ['Smaller than 3 mm', '3 mm', 'Larger than 3 mm'],
             answer: 2,
             feedback: 'The iron disturbs the field outside the bleed as well. The protons there lose step and their signal is lost, so the dark spot is larger than the bleed. This is called blooming.'
         },
-        run: 'Make TE longer', duration: 9000,
+        run: 'Make TE longer', duration: 9000, live: ['teB', 'preset'],
         controls: [
             { type: 'range', key: 'teB', label: 'Echo time TE', min: 5, max: 40, step: 1, fmt: ms },
             { type: 'presets', label: 'Field strength B₀', items: [1.5, 3, 7].map(b => ({ label: `${b} T`, set: { b0B: b } })) }
         ],
         explain: `
-            <p><b>Blooming helps and misleads.</b> It makes bleeds visible that are smaller than a voxel. But the size on the image depends on TE and field strength, so compare follow-up examinations only if both are the same.</p>
-            <p><b>Field strength.</b> The disturbance grows in proportion to B₀. At 3 T the same effect needs only about half the TE.</p>
-            <p><b>Not only blood.</b> Calcification disturbs the field as well and is also dark here. The phase of the signal can tell the two apart (Part 5).</p>
+            <p><b>Blooming helps and misleads.</b> It makes bleeds visible that are smaller than a voxel. But the size on the image depends on TE and field strength, so compare follow-up examinations only if both are the same. The disturbance grows in proportion to B₀. At 3 T the same effect needs only about half the TE.</p>
+            <p><b>Not only blood.</b> Calcification disturbs the field as well and is also dark here. The phase of the signal can tell the two apart: iron has a higher susceptibility than the tissue (paramagnetic), calcification a lower one (diamagnetic), so they change the field in opposite directions. In Part 5 you can give an object a positive or a negative susceptibility and compare the fields.</p>
             <p><b>In the clinic.</b> T2*-weighted gradient echo at 1.5 T uses a TE of about 20 to 30 ms, a TR of 500 to 800 ms and a flip angle of about 20° (extra step). Here both images use a TR of 4000 ms and 90°, so that the 180° pulse is the only difference.</p>
+            <p><b>Small bleeds are usually looked for with SWI.</b> SWI (susceptibility-weighted imaging) is a 3D gradient echo with thin slices and a long TE, about 40 ms at 1.5 T and 20 ms at 3 T. It also uses the phase of the signal to make veins and iron darker. It shows more small bleeds than an ordinary T2*-weighted image.</p>
             <p><b>About the model.</b> Each bleed is a sphere with a susceptibility 2 ppm above the tissue, B₀ is perpendicular to the slice, voxels are 0.8 × 0.8 × 5 mm. The dark spot is measured where the signal is below 70% of white matter. On real T2-weighted spin echo images old blood is often dark too, because its T2 is short and because water diffuses through the uneven field. The model leaves the diffusion out.</p>`,
-        views: [{ id: 'se', title: 'Spin echo', sub: 'with the 180° pulse' }, { id: 'gre', title: 'Gradient echo', sub: 'without it' }],
+        views: [{ id: 'se', title: 'Spin echo', sub: 'with the 180° pulse: T2' }, { id: 'gre', title: 'Gradient echo', sub: 'without it: T2*' }],
         plots: [{ id: 'prof', title: 'Signal along a line through the largest bleed' }, { id: 'size', title: 'Width of the dark spot', sub: 'gradient echo' }],
-        ...live,
         draw(u, l) {
             const te = Math.round(S.teB * phase(u, 0.03, 0.9)), b0 = S.b0B, p = { TR: 4000, TE: te, b0 };
             const se = perTissue(k => Tissue.spinEcho(k, p)), gre = perTissue(k => Tissue.gradientEcho(k, { ...p, fa: 90 })), top = windowTop(se);
@@ -565,7 +558,11 @@ const steps = [
                 after(ctx, { m, pw, X, Y }) {
                     Plot.label(ctx, 'true size', m.l + pw - 4, Y(3) + 10, { align: 'right', weight: 400 });
                     let last = Infinity;            // names of the curves, kept apart
-                    if (te) fields.forEach(b => Plot.label(ctx, `${b} T`, X(te) + 9, last = Math.min(Y(greWidth(te, b)), last - 14), { color: b === b0 ? C.ink : C.muted }));
+                    if (te) fields.forEach(b => {
+                        last = Math.min(Y(greWidth(te, b)), last - 14, Y(0) - 9);
+                        if (Math.abs(last - Y(3)) < 9) last = Y(3) - 10;            // not on the line of the true size
+                        Plot.label(ctx, `${b} T`, X(te) + 9, last, { color: b === b0 ? C.ink : C.muted });
+                    });
                 }
             });
             const time = `TE ${te} ms`;
@@ -595,7 +592,7 @@ const steps = [
             { type: 'select', key: 'seq', label: 'Sequence', options: [['SE', 'Spin echo (SE)'], ['GRE', 'Gradient echo (spoiled GRE)']] },
             { type: 'range', key: 'iTR', label: 'TR', min: 0, max: TRS.length - 1, step: 1, fmt: i => `${TRS[i]} ms` },
             { type: 'range', key: 'TE', label: 'TE', min: 5, max: 300, step: 5, fmt: ms },
-            { type: 'range', key: 'FA', label: 'Flip angle α', min: 1, max: 90, step: 1, fmt: v => `${v}°`, when: s => s.seq === 'GRE' },
+            { type: 'range', key: 'FA', label: 'Flip angle α (extra step)', min: 1, max: 90, step: 1, fmt: v => `${v}°`, when: s => s.seq === 'GRE' },
             {
                 type: 'readout', html: s => {
                     const part = (color, text) => `<span style="color:${color}">${text}</span>`;
@@ -698,7 +695,7 @@ const steps = [
                 x: { min: 0, max: 90, label: 'Flip angle (°)', short: 'α (°)', ticks: [0, 15, 30, 45, 60, 75, 90] }, y: { min: 0, max: 1.1, label: 'Share of M', ticks: [0, 0.5, 1], fmt: pct },
                 series: [{ name: 'turned into signal', color: '#ffffff', width: 3, ...curve(x => Math.sin(x * DEG), 0, 90) }, { name: 'taken away from B₀', color: C.orange, width: 3, ...curve(x => 1 - Math.cos(x * DEG), 0, 90) }],
                 vlines: [{ x: S.fa, color: C.orange, dash: [6, 4] }],
-                points: [{ x: S.fa, y: signal, color: '#ffffff', label: share(signal) }, { x: S.fa, y: taken, color: C.orange, label: share(taken) }]
+                points: [{ x: S.fa, y: signal, color: '#ffffff', label: share(signal), dy: S.fa < 20 ? -24 : undefined }, { x: S.fa, y: taken, color: C.orange, label: share(taken) }]
             });
             if (f.csf.mz > 0.7) return say`<strong>T1 contrast is gone.</strong> The pulse gives ${share(signal)} signal but takes only ${share(taken)} of M away, so M stays nearly full (white matter ${m('wm')}, CSF ${m('csf')}). What is left is mostly proton density.`;
             if (r < 0.93) return say`<strong>T1-weighted.</strong> Each pulse takes ${share(taken)} of M away, and ${S.trG} ms is too short to make up for it. White matter is at ${m('wm')} of its M, CSF at only ${m('csf')}.`;
@@ -708,5 +705,5 @@ const steps = [
     }
 ];
 
-const lesson = new Lesson({ steps, state: S });
+const lesson = new Lesson({ steps, state: S, fresh: true });
 Brain.load().then(() => lesson.redraw());

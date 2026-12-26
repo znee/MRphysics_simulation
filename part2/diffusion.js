@@ -137,12 +137,17 @@ function walk(kind) {
     if (!walks.has(kind)) walks.set(kind, randomWalk(kind === 'free' ? {} : kind === 'fibres' ? FIBRES : { space: kind }));
     return walks.get(kind);
 }
-/** Calculate missing walks one by one while the reader looks at the first picture */
+/** Calculate the next missing walk while nothing moves: first the three that are shown, then those of the other slider values */
 let waiting = 0;
 function walkAhead(kinds, lesson) {
     const next = kinds.find(k => !walks.has(k));
     if (waiting || next === undefined) return;
-    waiting = setTimeout(() => { waiting = 0; walk(next); if (lesson.step.id === 'walk') lesson.redraw(); }, 30);
+    waiting = setTimeout(() => {
+        waiting = 0;
+        if (lesson.step.id !== 'walk' || lesson.runState === 'running') return;
+        walk(next);
+        lesson.redraw();                            // asks for the one after it
+    }, 30);
 }
 
 /** Cells around the centre of a w × h canvas, k pixels per µm: blue = water between the cells */
@@ -162,6 +167,7 @@ function drawCells(ctx, w, h, k, { space, sx = 1, sy = 1 }) {
 /** One panel: cells, molecules, the paths of a few, and a dashed outline at the typical distance. now = null: the walk is not ready, show the start */
 function drawWalk(canvas, now, u, { cells, color, k, name, paths = 1, oval = false }) {
     const { ctx, w, h } = Plot.prepare(canvas), frame = Math.round(u * FRAMES), at = now ? now.at[frame] : START, X = v => w / 2 + v * k, Y = v => h / 2 + v * k;
+    if (w < 40 || h < 40) return { ctx, w, h };
     if (cells) {
         const back = canvas._cells || (canvas._cells = document.createElement('canvas')), key = [w, h, k, cells.space].join();
         if (canvas._key !== key) {
@@ -204,6 +210,7 @@ const VIEW = 72;                                    // µm shown
 
 /** Value of a standard normal distribution below which the share p lies */
 function quantile(p) {
+    if (p >= 0.5) return p === 0.5 ? 0 : -quantile(1 - p);
     let z = -4, sum = 0;
     while (sum < p) { sum += Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) * 0.001; z += 0.001; }
     return z;
@@ -309,17 +316,19 @@ const GREY_ADC = 1.6;                               // ADC shown white, 10⁻³ 
 const normalSlice = new Slice();
 const onBrain = { on: ['gm', 'wm'] }, onWhite = { on: ['wm'] };
 /** Infarct in the territory of the middle cerebral artery at three ages; oedema in the white matter of both occipital lobes; abscess in the frontal lobe */
-const INFARCT = [{ x: 392, y: 222, rx: 50, ry: 40, ...onBrain }, { x: 396, y: 272, rx: 48, ry: 34, ...onBrain }, { x: 358, y: 240, rx: 26, ry: 48, ...onBrain }];
+const INFARCT = [{ x: 392, y: 222, rx: 50, ry: 40 }, { x: 396, y: 272, rx: 48, ry: 34 }, { x: 358, y: 240, rx: 26, ry: 48 }].map(e => ({ ...e, ...onBrain, wobble: 0.15 }));
 const infarctSlice = new Slice({ lesion: INFARCT });
+/** Day 2: the swelling closes the sulci inside the infarct */
+const swollenSlice = new Slice({ lesion: [...INFARCT, ...INFARCT.map(e => ({ ...e, rx: 0.85 * e.rx, ry: 0.85 * e.ry, on: ['csf'] }))] });
 const oedemaSlice = new Slice({ lesion: [{ x: 172, y: 372, rx: 62, ry: 44, ...onWhite }, { x: 338, y: 372, rx: 62, ry: 44, ...onWhite }] });
 const abscessSlice = new Slice({ oedema: [{ x: 188, y: 164, rx: 56, ry: 42, ...onWhite }], wall: [{ x: 188, y: 164, rx: 23 }], lesion: [{ x: 188, y: 164, rx: 19 }] });
 const AT_INFARCT = [{ x: 402, y: 190, dx: 0.7, dy: -1, gap: 12 }];
 const LESIONS = {
-    acute: { name: 'Acute infarct', chip: 'Acute infarct (day 2)', tissue: Tissue.acute, slice: infarctSlice, arrows: AT_INFARCT },
-    subacute: { name: 'Infarct, day 10', chip: 'Infarct, day 10', tissue: Tissue.subacute, slice: infarctSlice, arrows: AT_INFARCT },
-    old: { name: 'Old infarct', chip: 'Old infarct (months)', tissue: Tissue.old, slice: infarctSlice, arrows: AT_INFARCT },
-    oedema: { name: 'Vasogenic oedema', chip: 'Vasogenic oedema', tissue: Tissue.oedema, slice: oedemaSlice, arrows: [{ x: 122, y: 396, dx: -1, dy: 0.75 }, { x: 388, y: 392, dx: 1, dy: 0.75 }] },
-    abscess: { name: 'Pus', chip: 'Abscess', tissue: Tissue.pus, slice: abscessSlice, arrows: [{ x: 188, y: 164, dx: 1, dy: -1, gap: 25 }] }
+    acute: { chip: 'Acute infarct (day 2)', tissue: Tissue.acute, slice: swollenSlice, arrows: AT_INFARCT },
+    subacute: { chip: 'Infarct, day 10', tissue: Tissue.subacute, slice: infarctSlice, arrows: AT_INFARCT },
+    old: { chip: 'Old infarct (months)', tissue: Tissue.old, slice: infarctSlice, arrows: AT_INFARCT },
+    oedema: { chip: 'Vasogenic oedema', tissue: Tissue.oedema, slice: oedemaSlice, arrows: [{ x: 122, y: 396, dx: -1, dy: 0.75 }, { x: 388, y: 392, dx: 1, dy: 0.75 }] },
+    abscess: { chip: 'Abscess', tissue: Tissue.pus, slice: abscessSlice, arrows: [{ x: 188, y: 164, dx: 1, dy: -1, gap: 25 }] }
 };
 
 /** Three tracts of the white matter with one fibre direction each: lr = left to right, ap = front to back, hf = head to foot */
@@ -373,8 +382,13 @@ function drawFactors(canvas, start, loss) {
     Plot.label(ctx, 'white matter', X(1), 10, { align: 'center', color: WM.color });
     Plot.label(ctx, '← darker', x0 - 48, 10, { color: C.muted, weight: 500 });
     Plot.label(ctx, 'brighter →', w - 6, 10, { align: 'right', color: C.muted, weight: 500 });
-    [['b = 0', small ? '' : 'T2-weighted', C.aqua, 1, start], ['× diffusion', small ? '' : 'ADC', C.violet, start, start * loss], ['= DWI', '', '#ffffff', 1, start * loss]].forEach(([name, sub, color, from, to], i) => {
-        const y = top + (i + 0.5) * row, thick = Math.min(20, row * 0.62), a = X(from), b = X(to), right = b >= a, value = i === 1 ? loss : to;
+    const rows = [
+        ['b = 0', small ? '' : 'T2-weighted', C.aqua, 1, start],
+        ['× diffusion', small ? '' : 'ADC', C.violet, start, start * loss],
+        ['= DWI', '', '#ffffff', 1, start * loss]
+    ];
+    rows.forEach(([name, sub, color, from, to], i) => {
+        const y = top + (i + 0.5) * row, thick = Math.min(36, row * 0.55), a = X(from), b = X(to), right = b >= a, value = i === 1 ? loss : to;
         ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5;
         if (i < 2) { ctx.beginPath(); ctx.moveTo(b, y); ctx.lineTo(b, y + row); ctx.stroke(); }                 // the next bar goes on from here
         ctx.fillStyle = color; ctx.fillRect(Math.min(a, b) - 1, y - thick / 2, Math.abs(b - a) + 2, thick);
@@ -440,20 +454,25 @@ const steps = [
         },
         run: 'Let them walk', duration: 9000,
         controls: [
-            { type: 'presets', id: 'kind', label: 'Changed tissue', items: [{ label: 'Swollen cells (acute infarct)', set: { space: 0.05 } }, { label: 'Fluid between the cells (vasogenic oedema)', set: { space: 0.5 } }] },
+            {
+                type: 'presets', id: 'kind', label: 'Changed tissue', items: [
+                    { label: 'Swollen cells (acute infarct)', set: { space: 0.05 } },
+                    { label: 'Fluid between the cells (vasogenic oedema)', set: { space: 0.5 } }
+                ]
+            },
             { type: 'range', key: 'space', label: 'Space between the cells', min: 0.05, max: 0.5, step: 0.05, fmt: percent }
         ],
         advanced: [{ type: 'range', key: 'paths', label: 'Paths drawn', min: 0, max: 5, step: 1 }],
         explain: `
-            <p><b>Typical distance</b> is the root mean square distance from the start. In free water its square grows evenly with time: distance² = 4 · D · t in the plane of the picture. With D = 3.0 × 10⁻³ mm²/s, the diffusion coefficient of water at 37 °C, this gives 22 µm after 40 ms.</p>
+            <p><b>Typical distance</b> is the root mean square distance from the start. In free water its square grows evenly with time: distance² = 4·D·t in the plane of the picture. With D = 3.0 × 10⁻³ mm²/s, the diffusion coefficient of water at 37 °C, this gives 22 µm after 40 ms.</p>
             <p><b>Why 40 ms?</b> This is about the time a diffusion sequence gives the water to move (step 2). So structures of a few micrometres change the signal, although a pixel is 1 to 2 mm wide.</p>
             <p><b>Swelling and oedema.</b> In severe ischaemia the cells take up water (cytotoxic oedema), and the space between them falls from about 20% to less than half of that. In vasogenic oedema fluid leaks out of the vessels into the space between the cells, and water moves more freely there.</p>
-            <p><b>The model.</b> A real random walk: every molecule makes 800 steps, and a membrane lets 3 of 100 attempts through. Only the space between the cells differs between the pictures. The circle and the curves use 1000 molecules, 400 of them are drawn. Why water moves less in ischaemia is still debated. Cell swelling is one important cause.</p>`,
+            <p><b>About the model.</b> A real random walk: every molecule makes 800 steps, and a membrane lets 3 of 100 attempts through. Only the space between the cells differs between the pictures. The circle and the curves use 1000 molecules, 400 of them are drawn. Why water moves less in ischaemia is still debated. Cell swelling is one important cause.</p>`,
         views: [{ id: 'free', title: 'Free water', sub: 'CSF' }, { id: 'normal', title: 'Normal tissue' }, { id: 'changed', title: 'Changed tissue', sub: 'you set the space' }],
         plots: [{ id: 'dist', title: 'Typical distance from the start' }, { id: 'space', title: 'Distance after 40 ms and the space between the cells' }],
         draw(u, lesson) {
             const f = +S.space.toFixed(2), kinds = ['free', NORMAL, f], boxes = ['free', 'normal', 'changed'].map(id => lesson.canvas[id]), ready = u > 0 || kinds.every(k => walks.has(k));
-            if (!ready) walkAhead(kinds, lesson);
+            walkAhead([...kinds, ...SPACES.map(p => p / 100)], lesson);
             const k = Math.min(...boxes.flatMap(c => [c.clientWidth, c.clientHeight])) / 68, all = kinds.map(kind => ready ? walk(kind) : null);
             const colors = [CSF.color, WM.color, C.magenta], names = ['no obstacles', 'normal cells', cellName(f)];
             boxes.forEach((canvas, i) => drawWalk(canvas, all[i], u, { cells: i ? { space: kinds[i] } : null, color: colors[i], k, name: names[i], paths: S.paths }));
@@ -461,14 +480,17 @@ const steps = [
             const n = Math.round(u * FRAMES) + 1, xs = Array.from({ length: n }, (_, i) => i * TIME / FRAMES);
             Plot.draw(lesson.canvas.dist, {
                 x: { min: 0, max: TIME, label: 'Time (ms)' }, y: DISTANCE,
-                series: ['Free water', 'Normal tissue', 'Changed tissue'].map((name, i) => ({ name, color: colors[i], width: 2.5, end: u > 0, xs, ys: ready ? all[i].typical.slice(0, n) : xs.map(() => 0) }))
+                series: ['Free water', 'Normal tissue', 'Changed tissue'].map((name, i) => ({
+                    name, color: colors[i], width: 2.5, end: u > 0, xs, ys: ready ? all[i].typical.slice(0, n) : xs.map(() => 0)
+                }))
             });
             const end = u === 1 ? all.map(w => w.typical[FRAMES]) : null;                      // the answer comes with the end of the walk
             Plot.draw(lesson.canvas.space, {
                 x: { min: 0, max: 55, label: 'Space between the cells (%)', ticks: [5, 20, 35, 50] }, y: DISTANCE,
                 hlines: end ? [{ y: end[0], label: 'free water', color: CSF.color }] : [],
                 series: end ? [{ color: C.muted, xs: SPACES, ys: WALKED }] : [],
-                points: end ? [{ x: 20, y: end[1], color: WM.color, label: f === NORMAL ? '' : 'normal cells', dy: f < NORMAL ? 13 : -12 }, { x: f * 100, y: end[2], color: C.magenta, label: cellName(f), dy: f > NORMAL ? 13 : -12 }] : [],
+                points: end ? [{ x: 20, y: end[1], color: WM.color, label: f === NORMAL ? '' : 'normal cells', dy: -12, side: -1 },
+                    { x: f * 100, y: end[2], color: C.magenta, label: f > NORMAL ? 'pushed apart' : cellName(f), ...(f > 0.35 ? { dy: 22, side: -1 } : { dy: 13, side: 1 }) }] : [],     // below the curve
                 after(ctx, { X, Y }) { if (!end) Plot.label(ctx, 'shown when the walk is over', X(27.5), Y(12), { align: 'center', color: C.muted, weight: 500 }); }
             });
 
@@ -494,17 +516,23 @@ const steps = [
             answer: 1,
             feedback: 'The second pulse turns it back by the amount of the new place, not of the old one. Here 10 µm leave an error of about 90°.'
         },
-        run: 'Play the pulses', duration: 15000,
+        run: 'Play the pulses', duration: 15000, live: ['moved', 'water'],
         controls: [
-            { type: 'presets', id: 'water', label: 'Movement along the gradient', items: [{ label: 'Acute infarct', set: { moved: 6 } }, { label: 'Normal', set: { moved: 8 } }, { label: 'Free water', set: { moved: 15.5 } }] },
-            { type: 'range', key: 'moved', label: 'Typical distance', min: 0, max: 16, step: 0.5, fmt: v => `${v} µm` }
+            {
+                type: 'presets', id: 'water', label: 'Movement along the gradient', items: [
+                    { label: 'Acute infarct', set: { moved: 6 } },
+                    { label: 'Normal', set: { moved: 8 } },
+                    { label: 'Free water', set: { moved: 15.5 } }
+                ]
+            },
+            { type: 'range', key: 'moved', label: 'Typical distance along the gradient', min: 0, max: 16, step: 0.5, fmt: v => `${v} µm` }
         ],
         explain: `
             <p><b>Compare with the gradient echo</b> (Part 1, step 6). There the gradient is reversed. Here the 180° pulse mirrors the arrows, so two pulses of the same direction undo each other.</p>
-            <p><b>The numbers.</b> Two pulses of 29 mT/m, 20 ms long, 47 ms from start to start. Each pulse turns an arrow by 9° per µm, one full turn over 40 µm. Only movement along the gradient counts. In this one direction the typical distance is √(2 · D · t): 8 µm in normal tissue, against 11 µm in the plane of step 1.</p>
+            <p><b>The numbers.</b> Two pulses of 29 mT/m, 20 ms long, 47 ms from start to start. Each pulse turns an arrow by 9° per µm, one full turn over 40 µm. Only movement along the gradient counts. In this one direction the typical distance is √(2·D·t): 8 µm in normal tissue, against 11 µm in the plane of step 1.</p>
             <p><b>Why the sum gets shorter but does not turn.</b> As many protons move to the right as to the left, so their errors cancel sideways.</p>
             <p><b>When the whole head moves</b> by a few µm, all arrows turn by the same angle, and this angle differs from one excitation to the next. DWI therefore usually collects the whole image after one excitation (single-shot EPI, Part 4).</p>
-            <p><b>The model.</b> The picture shows one full turn. A real pixel holds dozens of them. The protons are drawn moving only between the pulses. The calculation uses 40 ms, which includes the movement during the pulses. T2 decay is left out.</p>`,
+            <p><b>About the model.</b> The picture shows one full turn. A real pixel holds dozens of them. The protons are drawn moving only between the pulses. The calculation uses 40 ms, which includes the movement during the pulses. T2 decay is left out.</p>`,
         views: [{ id: 'stay', title: 'Protons that stay' }, { id: 'move', title: 'Protons that move' }, { id: 'sum', title: 'All arrows added up', cls: 'narrow' }],
         plots: [{ id: 'seq', title: 'The sequence and its signal', sub: 'T2 decay left out' }],
         draw(u, lesson) {
@@ -554,10 +582,10 @@ const steps = [
         advanced: [{ type: 'range', key: 'noise', label: 'Noise (% of white matter at b = 0)', min: 0, max: 10, step: 1 }],
         explain: `
             <p><b>The b-value</b> is b = γ² G² δ² (Δ − δ/3), with the gradient strength G, the duration δ of a pulse and the time Δ from one start to the other. With δ = 20 ms and Δ = 47 ms, 29 mT/m give b = 1000 s/mm². The slider changes G.</p>
-            <p><b>The ADC.</b> From S = S₀ · e<sup>−b · ADC</sup> follows ADC = ln(S₀ / S<sub>b</sub>) / b, for every pixel. Some scanners use the unit 10⁻⁶ mm²/s: 0.70 is then 700. It is called apparent because membranes hold the water back: it describes the obstacles as much as the water.</p>
+            <p><b>The ADC.</b> From S = S₀ · e<sup>−b·ADC</sup> follows ADC = ln(S₀ / S<sub>b</sub>) / b, for every pixel. Some scanners use the unit 10⁻⁶ mm²/s: 0.70 is then 700. It is called apparent because membranes hold the water back: it describes the obstacles as much as the water.</p>
             <p><b>Why b = 1000?</b> With a small b the loss is hardly larger than the noise. With a large b little signal is left. For the brain 1000 s/mm² is the usual compromise. Change the noise under “More controls” to see both.</p>
             <p><b>Limits.</b> Below b of about 200, blood flow in the capillaries adds to the loss. Far above 1000 the lines of real tissue are no longer straight.</p>
-            <p><b>The model.</b> One ADC per tissue, typical values of adults: CSF 3.0, grey matter 0.85, white matter 0.70. TR 5000 ms, TE 80 ms. The scalp is missing because its fat is suppressed, as in almost every DWI.</p>`,
+            <p><b>About the model.</b> One ADC per tissue, typical values of adults: CSF 3.0, grey matter 0.85, white matter 0.70. TR 5000 ms, TE 80 ms. The scalp is missing because its fat is suppressed, as in almost every DWI.</p>`,
         views: [{ id: 'img', title: 'Image at this b-value', sub: 'brightness scale fixed' }, { id: 'map', title: 'ADC map', sub: 'from b = 0 and this image' }],
         plots: [{ id: 'lin', title: 'Signal left' }, { id: 'log', title: 'The same, logarithmic scale', sub: 'slope = ADC' }],
         draw(u, lesson) {
@@ -573,7 +601,8 @@ const steps = [
             Plot.draw(lesson.canvas.lin, { x: B_AXIS, y: { min: 0, max: 1.02, label: 'of S at b = 0', ticks: [0, 0.5, 1], fmt: percent }, series: lines(v => v), points: now(v => v), vlines });
             Plot.draw(lesson.canvas.log, {
                 x: B_AXIS, y: { min: Math.log(0.0099), max: 0.05, label: 'log scale', ticks: [1, 0.3, 0.1, 0.03, 0.01].map(Math.log), fmt: v => percent(Math.exp(v)) },
-                series: lines(Math.log), points: now(Math.log), vlines, legend: false, rightPad: 74, endLabels: b ? tissues.map(t => ({ y: -1.5 * t.adc, color: t.color, text: `ADC ${t.adc.toFixed(2)}` })) : []
+                series: lines(Math.log), points: now(Math.log), vlines, legend: false, rightPad: 74,
+                endLabels: b ? tissues.map(t => ({ y: -1.5 * t.adc, color: t.color, text: `ADC ${t.adc.toFixed(2)}` })) : []
             });
             return weightingCaption(b, S.noise);
         }
@@ -595,12 +624,12 @@ const steps = [
         ],
         advanced: [{ type: 'range', key: 'TE', label: 'Echo time TE', min: 50, max: 120, step: 5, fmt: v => `${v} ms` }],
         explain: `
-            <p><b>Infarct and time.</b> In the first hours the ADC is already dark while b = 0 and FLAIR can still be normal. The example is about two days old. In the second week the ADC passes through normal values (pseudonormalisation), and the DWI is still bright. The DWI fades over weeks and is dark once the tissue has turned into fluid-like scar.</p>
+            <p><b>Infarct and time.</b> In the first hours the ADC is already dark while b = 0 and FLAIR can still be normal. The example is about two days old. In the second week the ADC passes through normal values (pseudonormalisation), and the DWI is still bright. The DWI fades over weeks. It is dark once the dead tissue has become a cavity filled with fluid (encephalomalacia).</p>
             <p><b>Vasogenic oedema:</b> ADC bright. The DWI is dark, normal or slightly bright, depending on T2, TE and b. The picture shows it in both occipital lobes, as in posterior reversible encephalopathy syndrome (PRES).</p>
             <p><b>A dark ADC is not always an infarct.</b> Pus and cell-rich tumours such as lymphoma can also have a low ADC. The necrotic centre of a tumour usually has a high one. Blood products disturb both images.</p>
-            <p><b>The two factors.</b> The DWI signal is S₀ · e<sup>−b · ADC</sup>. S₀ is the b = 0 signal with its T2 decay. A shorter TE weakens the T2 part, a larger b strengthens the diffusion part.</p>
-            <p><b>The model.</b> One set of typical values per lesion, not measurements of one patient (T2 in ms, ADC in 10⁻³ mm²/s): acute infarct 120, 0.45; day 10 150, 0.75; old infarct 250, 2.0; vasogenic oedema 160, 1.4; pus 150, 0.5; white matter 80, 0.70. TR 5000 ms, fat suppressed.</p>`,
-        views: [{ id: 'b0', title: 'b = 0', sub: 'T2-weighted' }, { id: 'dwi', title: 'DWI', sub: 'T2 and diffusion' }, { id: 'map', title: 'ADC map', sub: 'diffusion alone' }],
+            <p><b>The two factors.</b> The DWI signal is S₀ · e<sup>−b·ADC</sup>. S₀ is the b = 0 signal with its T2 decay. A shorter TE weakens the T2 part, a larger b strengthens the diffusion part.</p>
+            <p><b>About the model.</b> One set of typical values per lesion, not measurements of one patient (T2 in ms, ADC in 10⁻³ mm²/s): acute infarct 120, 0.45; ten-day-old infarct 150, 0.75; old infarct 250, 2.0; vasogenic oedema 160, 1.4; pus 150, 0.5; white matter 80, 0.70. TR 5000 ms, fat suppressed. The DWI is shown with a window that keeps white matter equally bright, as at the workstation. In fact every tissue loses signal when b rises. The acute infarct only loses less than the rest: at b = 1500 it keeps 51%, white matter 35%. Real DWI is usually read out with EPI and is distorted near air and bone (Part 4). This is left out here.</p>`,
+        views: [{ id: 'b0', title: 'b = 0', sub: 'T2-weighted' }, { id: 'dwi', title: 'DWI', sub: 'scaled to white matter' }, { id: 'map', title: 'ADC map', sub: 'diffusion alone' }],
         plots: [{ id: 'factors', title: 'Brightness of the lesion compared with white matter' }],
         draw(u, lesson) {
             const { bLesion: b, TE } = S, { slice, tissue, arrows } = LESIONS[S.lesion], at = (t, value) => signal(t, value, TE);
@@ -618,22 +647,29 @@ const steps = [
     {
         id: 'dir', nav: 'Fibre direction', extra: true,
         question: 'Does the direction of the gradient matter?',
-        lead: 'The cells of step 1 were round. Nerve fibres are long: water moves easily along them, but hardly across. The two pulses only see movement along their own gradient.',
+        lead: 'The cells of step 1 were as long as they were wide. Nerve fibres are long: water moves easily along them, but hardly across. The two pulses only see movement along their own gradient.',
         predict: {
             q: 'The gradient points from front to back. How does the corpus callosum look, whose fibres run from left to right?',
             options: ['Bright, a little like an infarct', 'Dark, like CSF', 'Like the other white matter'],
             answer: 0,
             feedback: 'The gradient sees only movement across these fibres, and there is little of it. Three directions combined into the mean ADC remove this trap.'
         },
-        controls: [{ type: 'presets', id: 'dir', label: 'Gradient direction', items: [{ label: 'Left to right', set: { dir: 'lr' } }, { label: 'Front to back', set: { dir: 'ap' } }, { label: 'Head to foot', set: { dir: 'hf' } }] }],
+        controls: [{
+            type: 'presets', id: 'dir', label: 'Gradient direction', items: [
+                { label: 'Left to right', set: { dir: 'lr' } },
+                { label: 'Front to back', set: { dir: 'ap' } },
+                { label: 'Head to foot', set: { dir: 'hf' } }
+            ]
+        }],
         explain: `
             <p><b>Trace image.</b> The scanner measures at least three directions at right angles. The three images are multiplied and the cube root is taken (geometric mean). This is the same as averaging the ADC. A plain average of the signals would leave some of the direction in the image. The DWI and the ADC map of everyday work are combined in this way.</p>
             <p><b>From directions to tracts.</b> With six or more directions the scanner can calculate, for every pixel, in which direction water moves most easily. This is diffusion tensor imaging (DTI). The usual colours are red for left to right, green for front to back, and blue for head to foot.</p>
-            <p><b>The model.</b> ADC along the fibres 1.7, across them 0.2 × 10⁻³ mm²/s, typical of the corpus callosum and the pyramidal tract. The three tracts are drawn into the slice by hand, each with one direction. The cells on the left are those of step 1, stretched. Real axons are only about 1 µm thick.</p>`,
+            <p><b>About the model.</b> ADC along the fibres 1.7, across them 0.2 × 10⁻³ mm²/s, typical of the corpus callosum and the pyramidal tract. The three tracts are drawn into the slice by hand, each with one direction. The part of the internal capsule drawn here is the posterior limb, where the pyramidal tract runs from head to foot. Most fibres of the anterior limb run from front to back. The cells on the left are those of step 1, stretched. Real axons are only about 1 µm thick.</p>`,
         views: [{ id: 'fib', title: 'Corpus callosum' }, { id: 'one', title: 'One direction', sub: 'b = 1000' }, { id: 'all', title: 'Three directions combined', sub: 'trace image' }],
         plots: [{ id: 'angle', title: 'Signal and the angle between gradient and fibres', sub: 'b = 1000' }],
         draw(u, lesson) {
-            const canvas = lesson.canvas.fib, { ctx, w, h } = drawWalk(canvas, walk('fibres'), 1, { cells: FIBRES, color: WM.color, k: Math.min(canvas.clientWidth, canvas.clientHeight) / 68, paths: 0, oval: true });
+            const canvas = lesson.canvas.fib, k = Math.min(canvas.clientWidth, canvas.clientHeight) / 68;
+            const { ctx, w, h } = drawWalk(canvas, walk('fibres'), 1, { cells: FIBRES, color: WM.color, k, paths: 0, oval: true });
             const R = Math.min(34, Math.min(w, h) * 0.15), x = w - R - 6, y = h - R - 6;                 // the gradient, seen in the same picture
             ctx.fillStyle = C.surface; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
             if (S.dir === 'hf') {
@@ -652,10 +688,11 @@ const steps = [
 
             const at = angle => Math.exp(-b / 1000 * (ALONG * Math.cos(angle * DEG) ** 2 + ACROSS * Math.sin(angle * DEG) ** 2)), mean = Math.exp(-b / 1000 * WM.adc);
             Plot.draw(lesson.canvas.angle, {
-                x: { min: 0, max: 90, label: 'Angle between gradient and fibres (°)', short: 'Angle (°)', ticks: [0, 30, 60, 90] }, y: { min: 0, max: 1, label: 'Signal left', ticks: [0, 0.5, 1], fmt: percent },
+                x: { min: 0, max: 90, label: 'Angle between gradient and fibres (°)', short: 'Angle (°)', ticks: [0, 30, 60, 90] },
+                y: { min: 0, max: 1, label: 'Signal left', ticks: [0, 0.5, 1], fmt: percent },
                 series: [{ name: 'Signal left', color: WM.color, width: 2.5, ...curve(at, 0, 90) }], hlines: [{ y: mean }],
-                after: (c, { X, Y, fs }) => Plot.label(c, say`mean ADC of three directions: ${percent(mean)}`, X(1.5), Y(mean) - 10, { px: fs, weight: 500 }),
-                points: [{ x: 0, y: at(0), color: C.violet, label: DIRECTIONS[S.dir].along.text, dy: -12 }, { x: 90, y: at(90), color: C.violet, label: DIRECTIONS[S.dir].across, dy: -12 }]
+                after: (c, { X, Y, fs }) => Plot.label(c, X(90) - X(0) > 360 ? say`mean ADC of three directions: ${percent(mean)}` : say`mean ADC: ${percent(mean)}`, X(1.5), Y(mean) - 10, { px: fs, weight: 500 }),
+                points: [{ x: 0, y: at(0), color: C.violet, label: DIRECTIONS[S.dir].along.text, dy: 13 }, { x: 90, y: at(90), color: C.violet, label: DIRECTIONS[S.dir].across, dy: -12 }]
             });
             return {
                 lr: '<strong>Left to right.</strong> The gradient runs along the callosal fibres, so the corpus callosum is dark. The internal capsule and the optic radiation are bright.',
@@ -666,5 +703,5 @@ const steps = [
     }
 ];
 
-const lesson = new Lesson({ steps, state: S });
+const lesson = new Lesson({ steps, state: S, fresh: true });
 Brain.load().then(() => lesson.redraw());

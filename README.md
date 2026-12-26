@@ -201,7 +201,7 @@ The page opens with a finished image. Watch k-space fill line by line, change th
 
 ### Simplifications
 - The SNR shown follows the √samples rule. With symmetry-filled partial Fourier the simulated noise is about 5% higher than that rule predicts.
-- TR and echo train length change only the scan time here; their effect on contrast is shown in Part 2.1.
+- TR and echo train length change only the scan time here. The effect of TR on contrast is shown in Part 2.1, that of the echo train (effective TE) in Part 4.1.
 - Parallel imaging is idealized: skipped lines are recovered exactly, and noise is raised so that SNR = SNR_full/(g·√R) with g = 1 + 0.1·(R − 1). A real SENSE or GRAPPA reconstruction uses coil sensitivities, leaves some residual aliasing, and has a g-factor that varies over the image.
 
 ---

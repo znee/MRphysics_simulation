@@ -1,6 +1,6 @@
 /**
  * One brain slice as a tissue label map (needs brain_seg_data.js).
- * Labels: 0 background, 1 CSF, 2 grey matter, 3 white matter, 4 scalp fat.
+ * Labels: 0 background and skull, 1 CSF, 2 grey matter, 3 white matter, 4 scalp fat.
  * T1/T2 in ms at 1.5 T, the same reference values as Part 2.
  */
 const Brain = (() => {
@@ -25,12 +25,26 @@ const Brain = (() => {
                 const px = ctx.getImageData(0, 0, SIZE, SIZE).data;
                 labels = new Uint8Array(SIZE * SIZE);
                 for (let i = 0; i < labels.length; i++) labels[i] = px[4 * i];
+                addSkull();
                 resolve();
             };
             img.onerror = reject;
             img.src = brainSegBase64;
         });
         return pending;
+    }
+
+    /** The map has fat right on the brain. Its inner 4 mm (11 pixels) become bone, which gives no signal */
+    function addSkull() {
+        const map = labels.slice(), brain = i => map[i] > 0 && map[i] < 4, R = 11;
+        for (let y = R; y < SIZE - R; y++) for (let x = R; x < SIZE - R; x++) {
+            const i = y * SIZE + x;
+            if (!brain(i) || (brain(i - 1) && brain(i + 1) && brain(i - SIZE) && brain(i + SIZE))) continue;      // only the surface of the brain
+            for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+                const k = i + dy * SIZE + dx;
+                if (map[k] === 4 && dx * dx + dy * dy <= R * R) labels[k] = 0;
+            }
+        }
     }
 
     /** Spin-echo signal of a tissue */

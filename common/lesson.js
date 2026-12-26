@@ -78,6 +78,7 @@ class Controls {
  *   controls: [], advanced: [],
  *   views: [panel], plots: [panel]     panel = { id, title, sub?, cls? } → one canvas each
  *   run (button label) + duration (ms) only for steps that play over time,
+ *   live: [key]                        controls that show the end of the run when they are moved before it
  *   setup(lesson)                      called once when the step opens
  *   draw(u, lesson) → caption | [caption, time]     u = progress 0..1
  *   extra (listed after the numbered steps), link: { label, href } (last step)
@@ -85,14 +86,17 @@ class Controls {
  * draw() must depend only on u and the state. That is what lets a reader pause,
  * scrub, or move a slider mid-run without the picture and the curves drifting apart.
  *
+ * With fresh: true a step always opens with the first values of the state, and Reset returns to them.
+ *
  * All text is written in English and translated here (see i18n.js). Only text with a
  * value in the middle needs a tag: say`Tone of ${f} Hz`.
  */
 class Lesson extends Controls {
-    constructor({ steps, state, onChange }) {
+    constructor({ steps, state, onChange, fresh = false }) {
         super(state);
         this.steps = steps;
         this.S.speed = this.S.speed || 1;
+        this.first = fresh ? { ...state } : null;
         this.onChange = onChange;
         this.answers = {};
         this.canvas = {};
@@ -155,6 +159,7 @@ class Lesson extends Controls {
             b.classList.toggle('active', j === i);
             if (j === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
         });
+        this.restore();
         this.renderPanel();
         this.renderStage();
         this.u = 0;
@@ -162,6 +167,14 @@ class Lesson extends Controls {
         if (this.step.setup) this.step.setup(this);
         this.redraw();
     }
+
+    /** The first values again, only the playback speed stays */
+    restore() {
+        if (this.first) Object.assign(this.S, this.first, { speed: this.S.speed });
+    }
+
+    /** Has the reader changed a value that Reset would restore? */
+    touched() { return !!this.first && Object.keys(this.first).some(k => k !== 'speed' && this.first[k] !== this.S[k]); }
 
     // ---------- Stage ----------
 
@@ -185,18 +198,20 @@ class Lesson extends Controls {
 
     /** Draw the current step at the current progress and refresh the read-outs */
     redraw() {
+        if (!document.getElementById('workspace').offsetWidth) return;       // hidden page: a resize event follows when it is shown
         const box = document.querySelector('.caption'), before = box.offsetHeight;
         const out = this.step.draw(this.u, this);
         const [text, time] = Array.isArray(out) ? out : [out, ''];
         this.caption(say(text || ''), say(time));
         if (box.offsetHeight !== before) this.step.draw(this.u, this);     // the panels changed size with the caption
         this.scrub.value = Math.round(this.u * 1000);
+        document.getElementById('btn-reset').disabled = this.runState === 'idle' && !this.touched();
         this.refresh();
     }
 
     caption(text, time = '') {
         const t = document.getElementById('caption-text');
-        if (t.dataset.text !== text) { t.dataset.text = text; t.innerHTML = text; }
+        if (t.dataset.text !== text) { t.dataset.text = text; t.innerHTML = I18N.bind(text); }
         document.getElementById('caption-time').textContent = time;
     }
 
@@ -206,8 +221,8 @@ class Lesson extends Controls {
         this.u = 0;
         this.play();
         // On a phone the picture can sit below the button
-        const stage = document.querySelector('.stage');
-        if (stage.getBoundingClientRect().top > innerHeight * 0.4) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const views = document.getElementById('views');
+        if (views.getBoundingClientRect().top > innerHeight * 0.4) views.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     play() {
@@ -230,6 +245,7 @@ class Lesson extends Controls {
     }
 
     reset() {
+        this.restore();
         this.u = 0;
         this.setRunState('idle');
         this.redraw();
@@ -259,12 +275,12 @@ class Lesson extends Controls {
         this.root.innerHTML = `
             <section class="card question-card">
                 <p class="kicker">${s.extra ? say('Advanced') : say`Step ${this.index + 1} of ${this.numbered}`}</p>
-                <h2>${say(s.question)}</h2>
-                <p class="lead">${say(s.lead)}</p>
+                <h2 tabindex="-1">${say(s.question)}</h2>
+                <p class="lead">${I18N.bind(say(s.lead))}</p>
             </section>
             <section class="card predict-card" ${s.predict ? '' : 'hidden'}>
                 <h3>${say('Predict first')}</h3>
-                <p class="predict-q">${s.predict ? say(s.predict.q) : ''}</p>
+                <p class="predict-q">${s.predict ? I18N.bind(say(s.predict.q)) : ''}</p>
                 <div class="predict-options"></div>
                 <p class="predict-feedback" role="status"></p>
             </section>
@@ -278,7 +294,7 @@ class Lesson extends Controls {
             <section class="card control-card" ${(s.controls || []).length ? '' : 'hidden'}></section>
             <section class="more">
                 <details class="card" ${advanced.length ? '' : 'hidden'}><summary>${say('More controls')}</summary><div class="adv"></div></details>
-                <details class="card" ${s.explain ? '' : 'hidden'}><summary>${say('Explain more')}</summary><div class="explain">${s.explain || ''}</div></details>
+                <details class="card" ${s.explain ? '' : 'hidden'}><summary>${say('Explain more')}</summary><div class="explain">${I18N.lang === 'en' ? I18N.bind(s.explain || '') : s.explain || ''}</div></details>
                 <div class="step-nav"></div>
                 <p class="credit">Jinhee Jang, MD, PhD<br>Department of Radiology, Seoul St. Mary's Hospital</p>
             </section>`;
@@ -293,13 +309,15 @@ class Lesson extends Controls {
         this.root.querySelector('#btn-reset').addEventListener('click', () => this.reset());
 
         const nav = this.root.querySelector('.step-nav');
-        if (this.index > 0) nav.appendChild(this.navButton(`← ${say('Back')}`, () => this.go(this.index - 1)));
-        if (s.link) {
+        const turn = i => { this.go(i); this.root.querySelector('h2').focus({ preventScroll: true }); };      // the button is gone: go on reading at the new question
+        const link = s.link || (s.extra && this.steps[this.numbered - 1].link);
+        if (this.index > 0) nav.appendChild(this.navButton(`← ${say('Back')}`, () => turn(this.index - 1)));
+        if (link) {
             const a = document.createElement('a');
-            a.className = 'btn next'; a.href = s.link.href; a.textContent = say(s.link.label);
+            a.className = 'btn next'; a.href = link.href; a.textContent = say(link.label);
             nav.appendChild(a);
         } else if (this.steps[this.index + 1] && !s.extra) {
-            const n = this.navButton(say`Next: ${say(this.steps[this.index + 1].nav)} →`, () => this.go(this.index + 1));
+            const n = this.navButton(say`Next: ${say(this.steps[this.index + 1].nav)} →`, () => turn(this.index + 1));
             n.classList.add('next');
             nav.appendChild(n);
         }
@@ -324,18 +342,27 @@ class Lesson extends Controls {
                 b.classList.toggle('wrong', i === pick && pick !== s.predict.answer);
                 b.setAttribute('aria-pressed', i === pick);
             });
-            feedback.innerHTML = `<strong>${pick === s.predict.answer ? `✓ ${say('Yes.')}` : `✗ ${say('Not quite.')}`}</strong> ${say(s.predict.feedback)}`;
+            feedback.innerHTML = `<strong>${pick === s.predict.answer ? `✓ ${say('Yes.')}` : `✗ ${say('Not quite.')}`}</strong> ${I18N.bind(say(s.predict.feedback))}`;
         };
         s.predict.options.forEach((text, i) => {
             const b = document.createElement('button');
             b.className = 'option'; b.textContent = say(text);
-            b.addEventListener('click', () => { this.answers[s.id] = i; show(); });
+            b.addEventListener('click', () => { this.answers[s.id] = i; show(); this.showControls(); });
             box.appendChild(b);
         });
         show();
     }
 
+    /** The feedback pushes the controls down: scroll until they are in view, but keep the prediction there */
+    showControls() {
+        const box = this.root, card = box.querySelector('.control-card'), top = box.getBoundingClientRect().top;
+        if (!box.clientHeight || card.hidden) return;                   // on a phone the whole page scrolls
+        const below = card.getBoundingClientRect().bottom - top - box.clientHeight;
+        if (below > 0) box.scrollTop += Math.min(below, box.querySelector('.predict-card').getBoundingClientRect().top - top);
+    }
+
     changed(key) {
+        if (this.runState === 'idle' && (this.step.live || []).includes(key)) { this.u = 1; this.setRunState('done'); }
         if (this.onChange) this.onChange(key, this);
         if (this.step.change) this.step.change(key, this);
         this.redraw();
