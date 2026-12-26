@@ -16,11 +16,11 @@ I18N.add({
     'grey matter':
         'gray matter',
     'not grown back (T1)':
-        '회복 안 된 몫 (T1)',
+        '회복 안 됨 (T1)',
     'not back':
         '회복 안 됨',
     'not used (flip angle)':
-        '쓰지 않은 몫 (flip angle)',
+        '쓰지 않음 (flip angle)',
     'not used':
         '쓰지 않음',
     'faded by TE (T2)':
@@ -46,7 +46,7 @@ I18N.add({
     'Every tissue gets the same pulse. Why is one bright and another dark?':
         '모든 조직에 같은 pulse를 주는데 왜 밝기가 다를까요?',
     'An image needs many pulses. Each 90° pulse uses up the M along B₀, and M has to grow back before the next one (T1, Part 1, step 1). The time between two pulses is TR. Every tissue grows back at its own speed.':
-        '영상 하나를 얻으려면 pulse를 여러 번 주어야 합니다. 90° pulse를 줄 때마다 B₀ 방향의 M을 모두 쓰고, M은 다음 pulse 전까지 다시 회복합니다(T1, Part 1의 1단계). 두 pulse 사이의 시간이 TR입니다. 회복하는 속도는 조직마다 다릅니다.',
+        '영상 하나를 얻는 동안 pulse를 여러 번 줍니다. 90° pulse는 B₀ 방향의 M을 모두 써 버리고, M은 다음 pulse 전까지 다시 회복합니다(T1, Part 1, 1단계). Pulse 사이의 시간이 TR입니다. 회복 속도는 조직마다 다릅니다.',
     'The next pulse comes early, after 500 ms. Which tissue gives the most signal?':
         '다음 pulse를 500 ms 만에 일찍 줍니다. Signal이 가장 큰 조직은 무엇일까요?',
     'CSF, because it has the most protons':
@@ -62,13 +62,13 @@ I18N.add({
     '<b>TR sets the T1 contrast.</b> At the next 90° pulse a tissue has got back 1 − e<sup>−TR/T1</sup> of its M. With a short TR this differs strongly between tissues, with a very long TR it is nearly 1 for all.':
         '<b>T1 contrast는 TR이 정합니다.</b> 다음 90° pulse를 줄 때까지 조직은 M의 1 − e<sup>−TR/T1</sup>만큼 회복합니다. TR이 짧으면 이 값이 조직마다 크게 다르고, TR이 아주 길면 모두 1에 가까워집니다.',
     '<b>How to read the bars.</b> The dashed outline is the proton density: all the signal a tissue could give. The hatched part is lost, the solid part is the signal. Its height is the brightness in the image. The strip at the left shows which height is black and which is white.':
-        '<b>막대 읽는 법.</b> 점선 테두리는 proton density, 곧 그 조직이 낼 수 있는 signal 전체입니다. 빗금 친 부분은 잃은 몫이고 채워진 부분이 signal입니다. 채워진 높이가 영상의 밝기가 됩니다. 왼쪽 띠는 어느 높이가 검은색이고 어느 높이가 흰색인지 보여 줍니다.',
+        '<b>막대 읽는 법.</b> 점선 테두리는 proton density, 곧 그 조직이 낼 수 있는 signal 전체입니다. 빗금 친 부분은 잃은 양이고 채워진 부분이 signal입니다. 채워진 높이가 영상의 밝기가 됩니다. 왼쪽 띠는 어느 높이가 검은색이고 어느 높이가 흰색인지 보여 줍니다.',
     '<b>Why some images are grainy.</b> The receiver noise is the same in every image. The weaker the signal, the more you see of it.':
         '<b>거친 영상이 생기는 이유.</b> Receiver noise의 크기는 어느 영상에서나 같습니다. Signal이 약할수록 noise가 더 잘 보입니다.',
     '<b>In the clinic.</b> A T1-weighted spin echo at 1.5 T uses a TR of about 400 to 700 ms and a TE of 10 to 20 ms.':
         '<b>임상 영상.</b> 1.5 T의 T1-weighted spin echo에서는 TR을 약 400~700 ms, TE를 10~20 ms로 씁니다.',
-    '<b>About the model.</b> Typical T1, T2 and proton density at 1.5 T. The signal is read right after the pulse here; the echo time follows in the next step. The deep grey nuclei are drawn as white matter.':
-        '<b>모델에 대하여.</b> 1.5 T에서의 대표적인 T1, T2, proton density 값을 썼습니다. 여기서는 pulse 직후에 signal을 읽는다고 봅니다. Echo time은 다음 단계에서 다룹니다. Deep gray nuclei는 white matter로 그렸습니다.',
+    '<b>About the model.</b> Typical T1, T2 and proton density at 1.5 T. The signal is read right after the pulse here; the echo time follows in the next step. The putamen, globus pallidus and thalamus are drawn as white matter.':
+        '<b>모델에 대하여.</b> 1.5 T에서의 대표적인 T1, T2, proton density 값을 썼습니다. 여기서는 pulse 직후에 signal을 읽는다고 봅니다. Echo time은 다음 단계에서 다룹니다. Putamen, globus pallidus, thalamus는 white matter로 그렸습니다.',
     'How much of each tissue can give signal?':
         '조직마다 signal을 얼마나 낼 수 있을까요?',
     'M grows back along B₀':
@@ -76,7 +76,7 @@ I18N.add({
     'if the pulse came after {0} ms':
         '{0} ms 만에 pulse를 준다면',
     'Time since the last 90° pulse (ms)':
-        '앞 90° pulse 이후 시간 (ms)',
+        '직전 90° pulse 이후 시간 (ms)',
     'M along B₀':
         'B₀ 방향 M',
     'next 90° pulse':
@@ -102,7 +102,7 @@ I18N.add({
     'Why is the same CSF bright on another image?':
         '같은 CSF가 다른 영상에서는 왜 밝을까요?',
     'Now TR is long, so fat, white and grey matter are nearly back before each pulse. What you change here is the echo time TE: the time from the pulse to the echo that the scanner reads (Part 1, step 5). Make TE longer and watch the bars.':
-        '이번에는 TR이 길어서 fat, white matter, gray matter가 pulse 전에 거의 다 회복됩니다. 여기서 바꾸는 것은 echo time TE, 곧 pulse부터 스캐너가 읽는 echo까지의 시간입니다(Part 1의 5단계). TE를 늘리면서 막대를 살펴보세요.',
+        '이번에는 TR이 길어서 fat, white matter, gray matter가 pulse 전에 거의 다 회복됩니다. 여기서 바꾸는 것은 echo time TE, 곧 pulse부터 스캐너가 읽는 echo까지의 시간입니다(Part 1, 5단계). TE를 늘리면서 막대를 살펴보세요.',
     'The signal is read 100 ms after the pulse instead of at once. What has happened to the signal of CSF?':
         'Pulse 직후가 아니라 100 ms 뒤에 signal을 읽습니다. 그동안 CSF의 signal은 어떻게 되었을까요?',
     'It has grown, that is why CSF is bright':
@@ -111,20 +111,20 @@ I18N.add({
         '거의 그대로인데 다른 조직이 줄었다',
     'It has faded as fast as the others':
         '다른 조직만큼 빨리 줄었다',
-    'Nothing gets brighter by waiting. CSF keeps 96% of its signal, white matter only 29%, so CSF is what remains bright.':
-        '기다린다고 밝아지는 조직은 없습니다. CSF는 signal의 96%가 남고 white matter는 29%만 남습니다. 그래서 CSF가 밝게 보입니다.',
+    'Nothing gets brighter by waiting. CSF keeps 96% of its signal, white matter only 29%, so CSF is what remains bright. Fat fades too on this spin echo; on the usual fast spin echo it stays bright (Explain more).':
+        '기다린다고 밝아지는 조직은 없습니다. CSF는 signal의 96%가 남고 white matter는 29%만 남습니다. 그래서 CSF가 밝게 보입니다. 이 spin echo에서는 fat도 어두워지지만, 흔히 쓰는 fast spin echo에서는 밝게 남습니다(자세히 보기).',
     'Make TE longer':
         'TE 늘리기',
     '<b>TE sets the T2 contrast.</b> At the echo a tissue has kept e<sup>−TE/T2</sup> of its signal. Together with step 1: S = PD · (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup>.':
         '<b>T2 contrast는 TE가 정합니다.</b> Echo 때 조직에는 signal의 e<sup>−TE/T2</sup>만큼 남습니다. 1단계와 합치면 S = PD · (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup>입니다.',
     '<b>Why T2 and not T2*.</b> This is a spin echo. Its 180° pulse at TE/2 undoes the effect of field inhomogeneity (Part 1, step 5).':
-        '<b>T2*가 아니라 T2인 이유.</b> 이 영상은 spin echo입니다. TE/2에 주는 180° pulse가 자기장 불균일의 효과를 되돌립니다(Part 1의 5단계).',
+        '<b>T2*가 아니라 T2인 이유.</b> 이 영상은 spin echo입니다. TE/2에 주는 180° pulse가 자기장 불균일의 효과를 되돌립니다(Part 1, 5단계).',
     '<b>Contrast costs signal.</b> A later echo separates the tissues better, but all of them have less signal. A TE of 80 to 120 ms is the usual compromise in the brain, with a TR of 3000 ms or more.':
         '<b>Contrast를 얻으면 signal이 줄어듭니다.</b> TE가 길수록 조직이 더 잘 구별되지만 모든 조직의 signal이 줄어듭니다. 뇌에서는 보통 TR 3000 ms 이상에 TE 80~120 ms를 씁니다.',
     '<b>The window.</b> At the end white is set a little above the brightest brain tissue, so the image is bright again although the signals have dropped. You do the same when you set the window at the workstation. Scalp fat may be saturated.':
         '<b>Window.</b> 마지막에 뇌에서 가장 밝은 조직보다 조금 높은 값을 흰색으로 정합니다. 그래서 signal이 줄었는데도 영상이 다시 밝아집니다. 판독할 때 window를 조절하는 것과 같습니다. Scalp fat은 완전히 하얗게 보일 수 있습니다.',
     '<b>Fat on real images.</b> Most T2-weighted images today are fast spin echo with many 180° pulses. Fat stays bright on them. This model is a spin echo with one 180° pulse, on which fat is dark.':
-        '<b>실제 영상의 fat.</b> 요즘 T2-weighted 영상은 대부분 180° pulse를 여러 번 주는 fast spin echo이고, 여기서는 fat이 밝게 남습니다. 이 모델은 180° pulse를 한 번만 주는 spin echo여서 fat이 어둡습니다.',
+        '<b>실제 영상의 fat.</b> 요즘 T2-weighted 영상은 대부분 180° pulse를 여러 번 주는 fast spin echo이고, 그런 영상에서는 fat이 밝습니다. 이 모델은 180° pulse를 한 번만 주는 spin echo여서 fat이 어둡습니다.',
     'How much signal is left at the echo?':
         'Echo 때 signal이 얼마나 남을까요?',
     'Height of the echo':
@@ -171,8 +171,8 @@ I18N.add({
         '<b>짧은 TR, 긴 TE</b>는 쓰지 않습니다. T1이 긴 조직은 대개 T2도 깁니다. 긴 T1은 조직을 어둡게, 긴 T2는 밝게 하므로 두 효과가 상쇄됩니다.',
     '<b>It depends on the tissues.</b> The map compares grey and white matter. CSF has a much longer T1: at a TR of 4000 ms only 59% of its M is back. That is why CSF is not bright on a proton density image, although it has the most protons.':
         '<b>어떤 조직을 비교하느냐에 따라 다릅니다.</b> 지도는 gray matter와 white matter를 비교합니다. CSF는 T1이 훨씬 길어 TR 4000 ms에서도 M의 59%만 회복됩니다. 그래서 proton이 가장 많은데도 proton density 영상에서 밝지 않습니다.',
-    '<b>About the model.</b> S = PD · (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup>. The effect of the 180° pulse on the recovery is left out. This matters only where TE is not much shorter than TR, in the upper left corner of the map.':
-        '<b>모델에 대하여.</b> S = PD · (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup>. 180° pulse가 recovery에 주는 영향은 넣지 않았습니다. TE가 TR보다 그리 짧지 않은 곳, 곧 지도의 왼쪽 위 구석에서만 차이가 납니다.',
+    '<b>About the model.</b> The signal is calculated with the formula of step 2. The effect of the 180° pulse on the recovery is left out. This matters only where TE is not much shorter than TR, in the upper left corner of the map.':
+        '<b>모델에 대하여.</b> Signal은 2단계의 식으로 계산했습니다. 180° pulse가 recovery에 주는 영향은 넣지 않았습니다. TE가 TR보다 그리 짧지 않은 곳, 곧 지도의 왼쪽 위 구석에서만 차이가 납니다.',
     'Map of all spin-echo images':
         '모든 spin echo 영상의 지도',
     'colour = what makes the largest difference':
@@ -188,9 +188,9 @@ I18N.add({
     'Protons':
         'Proton',
     'Grown back':
-        '회복된 몫',
+        '회복한 비율',
     'Not faded':
-        '남은 몫',
+        '남은 비율',
     'in the image':
         '영상의 밝기',
     '<strong>Hardly any contrast.</strong> T1 makes white matter brighter, T2 and proton density make grey matter brighter. Here they cancel.':
@@ -231,12 +231,12 @@ I18N.add({
         '<b>둘 다 함께 길어지는 이유.</b> 큰 분자에 붙어 있지 않은 물은 T1도 T2도 깁니다. 이런 물이 늘면 조직은 원인과 관계없이 CSF에 가까워집니다. 그래서 서로 다른 질환이 T1과 T2에서 비슷하게 보이고, 진단하려면 위치와 모양, 다른 sequence가 필요합니다.',
     '<b>T2 is the more sensitive one.</b> A little extra water already makes a visible difference on T2-weighted images. On T1-weighted images the higher proton density partly hides the effect of the longer T1.':
         '<b>T2가 더 민감합니다.</b> T2-weighted 영상에서는 물이 조금만 늘어도 차이가 보입니다. T1-weighted 영상에서는 proton density가 높아지는 효과가 길어진 T1의 효과를 일부 가립니다.',
-    '<b>Exceptions.</b> Bright on T1 are substances that shorten T1: fat, methaemoglobin, protein-rich fluid, melanin and gadolinium (2.3). Dark on T2 are iron, calcification, very dense tissue and fast flow.':
-        '<b>예외.</b> T1을 짧게 하는 물질은 T1에서 밝습니다. Fat, methemoglobin, 단백질이 많은 액체, melanin, gadolinium(2.3)이 그렇습니다. 철, calcification, 세포가 아주 빽빽한 조직, 빠른 흐름은 T2에서 어둡습니다.',
+    '<b>Exceptions.</b> Bright on T1 are substances that shorten T1: fat, methaemoglobin, protein-rich fluid, melanin, some calcifications and gadolinium (2.3). Dark on T2 are iron, calcification, very dense tissue and fast flow.':
+        '<b>예외.</b> T1을 짧게 하는 물질은 T1에서 밝습니다. Fat, methemoglobin, 단백질이 많은 액체, melanin, 일부 calcification, gadolinium(2.3)이 그렇습니다. 철, calcification, 세포가 아주 빽빽한 조직, 빠른 흐름은 T2에서 어둡습니다.',
     '<b>What T2 cannot do.</b> CSF is bright as well. Beside a ventricle or in the cortex a lesion is easily missed. Lesson 2.2 removes the signal of CSF.':
         '<b>T2의 한계.</b> CSF도 밝습니다. 그래서 ventricle 옆이나 cortex에 있는 lesion은 놓치기 쉽습니다. 2.2에서는 CSF의 signal을 없앱니다.',
-    '<b>About the model.</b> The slider moves T1, T2 and proton density together from white matter (0%) to CSF (100%). Real lesions scatter around such a line. All lesion values in Part 2 are typical values, not measurements of a patient.':
-        '<b>모델에 대하여.</b> 슬라이더는 T1, T2, proton density를 white matter(0%)에서 CSF(100%)까지 함께 바꿉니다. 실제 lesion의 값은 이 선 주위에 흩어져 있습니다. Part 2의 lesion 값은 모두 대표적인 값이며 실제 환자에서 측정한 값이 아닙니다.',
+    '<b>About the model.</b> The slider moves T1, T2 and proton density together from white matter (0%) to CSF (100%). Real lesions scatter around such a line. All lesion values in Part 2 are typical values, not measurements of a patient. The T2-weighted image is a spin echo with one 180° pulse, so fat is dark on it (step 2).':
+        '<b>모델에 대하여.</b> 슬라이더는 T1, T2, proton density를 white matter(0%)에서 CSF(100%)까지 함께 바꿉니다. 실제 lesion의 값은 이 선 주위에 흩어져 있습니다. Part 2의 lesion 값은 모두 대표적인 값이며 실제 환자에서 측정한 값이 아닙니다. T2-weighted 영상은 180° pulse가 한 번인 spin echo여서 fat이 어둡습니다(2단계).',
     'Signal on the T1-weighted image':
         'T1-weighted 영상의 signal',
     'Signal on the T2-weighted image':
@@ -257,8 +257,8 @@ I18N.add({
         'T2*와 출혈',
     'Why look for small bleeds with a gradient echo?':
         '작은 출혈을 왜 gradient echo로 찾을까요?',
-    'Months-old blood leaves haemosiderin behind. Its iron disturbs the field around it. The 180° pulse of a spin echo undoes this, a gradient echo does not (Part 1, steps 5 and 6). Everything else is the same in both images.':
-        '몇 달 지난 출혈은 hemosiderin을 남깁니다. 그 안의 철이 주변 자기장을 흐트러뜨립니다. Spin echo의 180° pulse는 이 효과를 되돌리지만 gradient echo는 되돌리지 못합니다(Part 1의 5, 6단계). 두 영상의 나머지 설정은 모두 같습니다.',
+    'Months-old blood leaves haemosiderin behind. Its iron disturbs the field around it. The 180° pulse of a spin echo undoes this. A gradient echo has no such pulse, so its signal fades with the shorter T2* (Part 1, steps 5 and 6). All other settings are the same.':
+        '몇 달 지난 출혈은 hemosiderin을 남깁니다. 그 안의 철이 주변 자기장을 흐트러뜨립니다. Spin echo의 180° pulse는 이 효과를 되돌립니다. Gradient echo에는 이 pulse가 없어 signal이 더 짧은 T2*로 사라집니다(Part 1, 5·6단계). 나머지 설정은 모두 같습니다.',
     'The largest bleed here is 3 mm wide. How large does it look on the gradient echo?':
         '여기서 가장 큰 출혈은 지름이 3 mm입니다. Gradient echo에서는 얼마나 크게 보일까요?',
     'Smaller than 3 mm':
@@ -269,20 +269,20 @@ I18N.add({
         '철은 출혈 바깥의 자기장도 흐트러뜨립니다. 그곳 proton의 phase가 어긋나 signal이 사라지므로 어두운 점이 실제 출혈보다 큽니다. 이를 blooming이라고 합니다.',
     'Field strength B₀':
         '자기장 세기 B₀',
-    '<b>Blooming helps and misleads.</b> It makes bleeds visible that are smaller than a voxel. But the size on the image depends on TE and field strength, so compare follow-up examinations only if both are the same.':
-        '<b>Blooming은 도움이 되지만 오해도 부릅니다.</b> Voxel보다 작은 출혈도 보이게 해 줍니다. 하지만 영상에서 보이는 크기는 TE와 자기장 세기에 따라 달라집니다. 추적 검사는 두 조건이 같을 때만 비교하세요.',
-    '<b>Field strength.</b> The disturbance grows in proportion to B₀. At 3 T the same effect needs only about half the TE.':
-        '<b>자기장 세기.</b> 자기장이 흐트러지는 정도는 B₀에 비례합니다. 3 T에서는 절반 정도의 TE로도 같은 효과가 나타납니다.',
-    '<b>Not only blood.</b> Calcification disturbs the field as well and is also dark here. The phase of the signal can tell the two apart (Part 5).':
-        '<b>출혈만 어두운 것은 아닙니다.</b> Calcification도 자기장을 흐트러뜨려 똑같이 어둡게 보입니다. 둘은 signal의 phase로 구별할 수 있습니다(Part 5).',
+    '<b>Blooming helps and misleads.</b> It makes bleeds visible that are smaller than a voxel. But the size on the image depends on TE and field strength, so compare follow-up examinations only if both are the same. The disturbance grows in proportion to B₀. At 3 T the same effect needs only about half the TE.':
+        '<b>Blooming은 도움이 되지만 오해도 부릅니다.</b> Voxel보다 작은 출혈도 보이게 해 줍니다. 하지만 영상에서 보이는 크기는 TE와 자기장 세기에 따라 달라집니다. 추적 검사는 두 조건이 같을 때만 비교하세요. 자기장이 흐트러지는 정도는 B₀에 비례합니다. 3 T에서는 절반 정도의 TE로도 같은 효과가 나타납니다.',
+    '<b>Not only blood.</b> Calcification disturbs the field as well and is also dark here. The phase of the signal can tell the two apart: iron has a higher susceptibility than the tissue (paramagnetic), calcification a lower one (diamagnetic), so they change the field in opposite directions. In Part 5 you can give an object a positive or a negative susceptibility and compare the fields.':
+        '<b>출혈만 어두운 것은 아닙니다.</b> Calcification도 자기장을 흐트러뜨려 똑같이 어둡게 보입니다. 둘은 signal의 phase로 구별할 수 있습니다. 철은 주변 조직보다 susceptibility가 크고(paramagnetic) calcification은 작아서(diamagnetic) 자기장이 서로 반대로 바뀝니다. Part 5에서 물체의 susceptibility를 양수와 음수로 바꾸어 자기장을 비교해 보세요.',
     '<b>In the clinic.</b> T2*-weighted gradient echo at 1.5 T uses a TE of about 20 to 30 ms, a TR of 500 to 800 ms and a flip angle of about 20° (extra step). Here both images use a TR of 4000 ms and 90°, so that the 180° pulse is the only difference.':
         '<b>임상 영상.</b> 1.5 T의 T2*-weighted gradient echo에서는 TE 약 20~30 ms, TR 500~800 ms, flip angle 약 20°를 씁니다(심화 단계). 여기서는 180° pulse의 차이만 보려고 두 영상 모두 TR 4000 ms, 90°로 맞추었습니다.',
+    '<b>Small bleeds are usually looked for with SWI.</b> SWI (susceptibility-weighted imaging) is a 3D gradient echo with thin slices and a long TE, about 40 ms at 1.5 T and 20 ms at 3 T. It also uses the phase of the signal to make veins and iron darker. It shows more small bleeds than an ordinary T2*-weighted image.':
+        '<b>작은 출혈은 보통 SWI로 찾습니다.</b> SWI(susceptibility-weighted imaging)는 slice가 얇고 TE가 긴 3D gradient echo입니다. TE는 1.5 T에서 약 40 ms, 3 T에서 약 20 ms입니다. Signal의 phase까지 이용해 정맥과 철을 더 어둡게 만듭니다. 그래서 보통의 T2*-weighted 영상보다 작은 출혈이 더 많이 보입니다.',
     '<b>About the model.</b> Each bleed is a sphere with a susceptibility 2 ppm above the tissue, B₀ is perpendicular to the slice, voxels are 0.8 × 0.8 × 5 mm. The dark spot is measured where the signal is below 70% of white matter. On real T2-weighted spin echo images old blood is often dark too, because its T2 is short and because water diffuses through the uneven field. The model leaves the diffusion out.':
         '<b>모델에 대하여.</b> 출혈은 조직보다 susceptibility가 2 ppm 높은 구이고, B₀는 slice에 수직이며, voxel은 0.8 × 0.8 × 5 mm입니다. 어두운 점의 폭은 signal이 white matter의 70%보다 낮은 범위로 쟀습니다. 실제 T2-weighted spin echo에서도 오래된 출혈은 어두울 때가 많습니다. T2가 짧은 데다 물이 고르지 않은 자기장 속에서 diffusion하기 때문입니다. 이 모델에는 diffusion을 넣지 않았습니다.',
-    'with the 180° pulse':
-        '180° pulse 있음',
-    'without it':
-        '180° pulse 없음',
+    'with the 180° pulse: T2':
+        '180° pulse 있음: T2',
+    'without it: T2*':
+        '180° pulse 없음: T2*',
     'Signal along a line through the largest bleed':
         '가장 큰 출혈을 지나는 선의 signal',
     'Width of the dark spot':
@@ -322,7 +322,9 @@ I18N.add({
     'Brighter than white matter':
         'White matter보다 밝다',
     'With a long TR its long T1 no longer costs much signal, and it has more protons. At a TR of about 1500 ms it is as bright as white matter and cannot be seen.':
-        'TR이 길면 T1이 길어도 signal을 많이 잃지 않고, lesion에는 proton이 더 많습니다. TR이 1500 ms쯤이면 white matter와 밝기가 같아 보이지 않습니다.',
+        'TR이 길면 T1이 길어도 signal을 많이 잃지 않고, lesion에는 proton이 더 많습니다. TR이 약 1500 ms일 때는 lesion과 white matter의 밝기가 똑같아져 lesion이 구별되지 않습니다.',
+    'Flip angle α (extra step)':
+        'Flip angle α (심화 단계)',
     'Field inhomogeneity R2′ (at 1.5 T)':
         '자기장 불균일 R2′ (1.5 T 기준)',
     'Show the lesion and the bleeds':
@@ -338,7 +340,7 @@ I18N.add({
     '<b>Field strength</b> higher: T1 gets longer, T2* gets shorter, more signal and so less grain.':
         '<b>자기장 세기</b>가 크면: T1은 길어지고 T2*는 짧아집니다. Signal이 커져 영상이 덜 거칩니다.',
     '<b>The numbers beside the bars</b> multiply: proton density × grown back × (gradient echo: sin α) × not faded = signal.':
-        '<b>막대 옆의 숫자</b>를 모두 곱하면 signal이 됩니다. Proton density × 회복된 몫 × (gradient echo: sin α) × TE 뒤에 남은 몫 = signal.',
+        '<b>막대 옆의 숫자</b>를 모두 곱하면 signal이 됩니다. Proton density × 회복한 비율 × (gradient echo: sin α) × TE 뒤에 남은 비율 = signal.',
     '<b>Why several sequences.</b> The lesion shows best on the T2-weighted spin echo, the bleeds on the T2*-weighted gradient echo, the anatomy on the T1-weighted image. Inversion recovery, FLAIR and STIR follow in <a href="inversion.html">2.2</a>.':
         '<b>여러 sequence를 쓰는 이유.</b> Lesion은 T2-weighted spin echo에서, 출혈은 T2*-weighted gradient echo에서, 해부학 구조는 T1-weighted 영상에서 가장 잘 보입니다. Inversion recovery, FLAIR, STIR는 <a href="inversion.html">2.2</a>에서 다룹니다.',
     '<b>Limits of TE.</b> The echo has to come before the next pulse. Here TE is at most TR/2 for the spin echo and TR − 5 ms for the gradient echo; the other setting follows.':
@@ -400,7 +402,7 @@ I18N.add({
     'What does the flip angle do to the contrast?':
         'Flip angle은 contrast를 어떻게 바꿀까요?',
     'With 90° pulses a short TR gives a T1-weighted image (step 1). A gradient echo may also use smaller pulses (Part 1, step 7). TR stays short here. Change only the flip angle and watch the blue parts of the bars.':
-        '90° pulse를 쓰면 짧은 TR에서 T1-weighted 영상이 됩니다(1단계). Gradient echo에서는 더 작은 pulse도 쓸 수 있습니다(Part 1의 7단계). 여기서는 TR을 짧게 둡니다. Flip angle만 바꾸면서 막대의 파란 부분을 살펴보세요.',
+        '90° pulse를 쓰면 짧은 TR에서 T1-weighted 영상이 됩니다(1단계). Gradient echo에서는 더 작은 pulse도 쓸 수 있습니다(Part 1, 7단계). 여기서는 TR을 짧게 둡니다. Flip angle만 바꾸면서 막대의 파란 부분을 살펴보세요.',
     'TR stays at 250 ms. You lower the flip angle from 80° to 10°. What happens to the image?':
         'TR은 250 ms 그대로 두고 flip angle을 80°에서 10°로 줄입니다. 영상은 어떻게 될까요?',
     'It only gets darker':
@@ -412,11 +414,11 @@ I18N.add({
     'At 10° the pulse turns 17% of M into signal but takes only 1.5% of it away from B₀. That is soon made up. Grey and white matter stay above 95%, CSF at 79%, so all tissues give a similar, weak signal.':
         '10° pulse는 M의 17%를 signal로 만들지만 B₀ 방향에서는 1.5%만 줄입니다. 이만큼은 금방 회복됩니다. Gray matter와 white matter는 95% 이상, CSF는 79%를 유지하므로 모든 조직의 signal이 비슷하게 약합니다.',
     '<b>Two ways to little T1 contrast.</b> Wait long (long TR), or take little away (small flip angle). The second one is much faster. That is why gradient echo sequences can be proton density- or T2*-weighted with a TR of a few hundred milliseconds.':
-        '<b>T1 contrast를 줄이는 두 가지 방법.</b> 오래 기다리거나(긴 TR) 조금만 줄이면(작은 flip angle) 됩니다. 두 번째 방법이 훨씬 빠릅니다. 그래서 gradient echo는 TR이 수백 ms여도 proton density-weighted나 T2*-weighted가 될 수 있습니다.',
+        '<b>T1 contrast를 줄이는 두 가지 방법.</b> 오래 기다리거나(긴 TR), pulse마다 M을 조금만 쓰면(작은 flip angle) 됩니다. 두 번째 방법이 훨씬 빠릅니다. 그래서 gradient echo는 TR이 수백 ms여도 proton density-weighted나 T2*-weighted가 될 수 있습니다.',
     '<b>Signal and loss are not two parts of one whole.</b> Of the M before the pulse, sin α becomes signal and cos α stays along B₀. For a small angle sin α is still clearly above zero, while cos α is nearly 1: some signal at almost no cost.':
-        '<b>Signal이 되는 몫과 줄어드는 몫을 더해도 100%가 되지 않습니다.</b> Pulse 직전의 M 가운데 sin α만큼이 signal이 되고 cos α만큼이 B₀ 방향에 남습니다. 각도가 작으면 sin α는 0보다 뚜렷이 크지만 cos α는 거의 1입니다. M을 거의 잃지 않고 signal을 얻습니다.',
+        '<b>Signal이 되는 비율과 줄어드는 비율을 더해도 100%가 되지 않습니다.</b> Pulse 직전의 M 가운데 sin α만큼이 signal이 되고 cos α만큼이 B₀ 방향에 남습니다. 각도가 작으면 sin α는 0보다 뚜렷이 크지만 cos α는 거의 1입니다. M을 거의 잃지 않고 signal을 얻습니다.',
     '<b>Compared with the Ernst angle</b> (Part 1, step 7): each tissue has its own. Well above it the image is T1-weighted, well below it T1 hardly matters.':
-        '<b>Ernst angle과 비교하면</b>(Part 1의 7단계): Ernst angle은 조직마다 다릅니다. 이보다 훨씬 큰 각도에서는 T1-weighted가 되고, 훨씬 작은 각도에서는 T1의 영향이 거의 없습니다.',
+        '<b>Ernst angle과 비교하면</b>(Part 1, 7단계): Ernst angle은 조직마다 다릅니다. 이보다 훨씬 큰 각도에서는 T1-weighted가 되고, 훨씬 작은 각도에서는 T1의 영향이 거의 없습니다.',
     '<b>The cost.</b> A small angle also gives little signal, so the image is grainier.':
         '<b>단점.</b> 각도가 작으면 signal도 적어 영상이 더 거칩니다.',
     '<b>In the clinic.</b> T1-weighted: for example TR 250 ms, 80°. T2*-weighted: TR 500 to 800 ms, about 20°, with a longer TE (step 5).':
@@ -432,9 +434,9 @@ I18N.add({
     'Share of M':
         'M의 비율',
     'turned into signal':
-        'signal이 되는 몫',
+        'signal이 되는 비율',
     'taken away from B₀':
-        'B₀ 방향에서 줄어드는 몫',
+        'B₀ 방향에서 줄어드는 비율',
     '<strong>T1 contrast is gone.</strong> The pulse gives {0} signal but takes only {1} of M away, so M stays nearly full (white matter {2}, CSF {3}). What is left is mostly proton density.':
         '<strong>T1 contrast가 사라졌습니다.</strong> Pulse로 얻는 signal은 {0}인데 M은 {1}만 줄어 거의 그대로 유지됩니다(white matter {2}, CSF {3}). 남은 차이는 주로 proton density입니다.',
     '<strong>T1-weighted.</strong> Each pulse takes {0} of M away, and {1} ms is too short to make up for it. White matter is at {2} of its M, CSF at only {3}.':

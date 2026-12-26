@@ -171,7 +171,7 @@ function sample(values, x, y) {
 
 const minutes = u => u < 0.45 ? u / 0.45 : 1 + 9 * (u - 0.45) / 0.55;               // the first minute is played slowly
 const clock = min => { const s = Math.floor(min * 60 + 0.01); return say`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`; };
-const CELL = 0.82;                  // share of its field in width and height: with round corners the cells fill 60%
+const CELL = 0.82, PACKED = 0.945;  // share of its field in width and height. With round corners the cells of the lesion leave 40% space, those of normal brain 20% as in 2.4
 const AREA_PER_DOT = 440;           // px² of blood or free space for one dot at 1 mM
 const agentDots = (() => { const r = random(11); return Array.from({ length: 320 }, () => ({ x: r(), y: r(), speed: 0.7 + 0.5 * r(), wave: 7 * r() })); })();
 
@@ -210,7 +210,7 @@ function drawCapillaries(canvas, u, min) {
             ctx.roundRect(x + (k - 0.5) * field + hole / 2 + 0.8, wallY, field - hole - 1.6, wall, hole ? 4 : 1); ctx.fill();
         }
         [0, 1, 2, 3, 0.5, 1.5, 2.5].forEach((q, k) => {
-            const cx = x + q * field, cy = tissue + (k < 4 ? 0.5 : 1.5) * row, a = CELL * field, b = CELL * row;
+            const cx = x + q * field, cy = tissue + (k < 4 ? 0.5 : 1.5) * row, size = i ? CELL : PACKED, a = size * field, b = size * row;
             ctx.fillStyle = i ? '#5b2a49' : '#33415c'; ctx.beginPath(); ctx.roundRect(cx - a / 2, cy - b / 2, a, b, 0.35 * Math.min(a, b)); ctx.fill();
             ctx.fillStyle = i ? '#7d3c65' : '#465777'; ctx.beginPath(); ctx.ellipse(cx, cy, a * (i ? 0.24 : 0.18), b * (i ? 0.24 : 0.18), 0, 0, 2 * Math.PI); ctx.fill();
         });
@@ -296,7 +296,7 @@ function drawBladder(canvas, image, conc) {
 const steps = [
     {
         id: 'agent', nav: 'Shorter T1', question: 'Do we see the gadolinium itself?',
-        lead: 'A gadolinium ion is a very strong small magnet, because it has seven unpaired electrons. Water that touches it recovers along B₀ much sooner. Compare two drops of tissue water, without and with the agent.',
+        lead: 'A gadolinium ion is a very strong small magnet, because it has seven unpaired electrons. Here are two drops of the same tissue, one without and one with the agent. Wait one TR and compare them.',
         predict: {
             q: 'What is bright in an enhancing lesion?',
             options: ['The gadolinium ions', 'Water, which has recovered faster', 'Cells that have taken up the agent'],
@@ -306,14 +306,14 @@ const steps = [
         run: 'Wait one TR, then pulse', duration: 9000,
         controls: [
             { type: 'range', key: 'conc', label: 'Agent in the tissue', min: 0, max: 1, step: 0.1, fmt: v => `${v.toFixed(1)} mM` },
-            { type: 'readout', html: ({ conc }) => say`T1 of the water: 1400 ms → <b>${Math.round(withAgent(TUMOUR, conc).T1)} ms</b>` }
+            { type: 'readout', html: ({ conc }) => say`T1 of the tissue: 1400 ms → <b>${Math.round(withAgent(TUMOUR, conc).T1)} ms</b>` }
         ],
         advanced: [{ type: 'range', key: 'tr', label: 'Repetition time TR', min: 200, max: 3000, step: 100, fmt: v => `${v} ms` }],
         explain: `
             <p><b>The formula.</b> The agent adds its rate to the rate of the tissue: 1/T1 = 1/T1₀ + r₁·C. C is the concentration in mM (millimoles per litre). r₁ is the relaxivity of the agent, about 4.5 per mM and second for the usual agents at 1.5 T.</p>
             <p><b>T2 becomes shorter too,</b> 1/T2 = 1/T2₀ + r₂·C, with an r₂ only a little larger than r₁. At 0.3 mM the T1 rate becomes three times larger (0.7 → 2.1 per second), but the T2 rate only 18% larger (9.1 → 10.7), because T2 was short to begin with. That is why the agent shows on T1-weighted images.</p>
             <p><b>What is in the syringe.</b> Free gadolinium ions are toxic. Each ion is therefore enclosed in a carrier molecule, the chelate. Macrocyclic chelates hold it more firmly than linear ones.</p>
-            <p><b>Safety.</b> In severe kidney failure some linear agents have caused nephrogenic systemic fibrosis. With group II agents this risk is very low. Ask about the kidneys and follow the local guideline. Traces of gadolinium stay in the body even when the kidneys are healthy, more after linear than after macrocyclic agents.</p>
+            <p><b>Safety.</b> In severe kidney failure some linear agents have caused nephrogenic systemic fibrosis. With the agents that the American College of Radiology lists as group II, among them the usual macrocyclic ones, this risk is very low. Allergic reactions are rare, but can be severe. Ask about earlier reactions and about the kidneys, and follow the local guideline. Traces of gadolinium stay in the body even when the kidneys are healthy, more after linear than after macrocyclic agents.</p>
             <p><b>The picture is not to scale.</b> Beside each ion there would be about 200,000 water molecules, each of them there for about a microsecond or less. Each circle stands for a share of the water, and the share of white circles is the recovered part of M. The tissue is a tumour with T1 1400 ms before the agent. T2 is left out here.</p>`,
         views: [{ id: 'drops', title: 'Tissue water after a 90° pulse', sub: 'white = recovered', cls: 'wide' }, { id: 'greys', title: 'What the next pulse shows', sub: 'image brightness' }],
         plots: [{ id: 'mz', title: 'Recovery along B₀' }],
@@ -350,11 +350,11 @@ const steps = [
         run: 'Inject the agent', duration: 16000,
         controls: [{ type: 'presets', id: 'leak', label: 'Wall of the lesion vessels', items: WALLS.map(({ label, leak }) => ({ label, set: { leak } })) }],
         explain: `
-            <p><b>Tight and leaky.</b> In the brain the cells of the capillary wall are joined by tight junctions, and the agent cannot pass. In many tumours, in abscesses and in active MS plaques it leaks into the space between the cells, and later back again. The usual agents do not enter cells.</p>
+            <p><b>Tight and leaky.</b> In the brain the cells of the capillary wall are joined by tight junctions, and the agent cannot pass. In many tumours, in abscesses, in active MS plaques and in infarcts that are about one to several weeks old it leaks into the space between the cells, and later back again. The usual agents do not enter cells.</p>
             <p><b>Bright without disease.</b> Choroid plexus, pituitary gland and stalk, pineal gland and dura have no blood-brain barrier and enhance in everybody. Veins are bright because they contain the agent.</p>
             <p><b>When to scan.</b> The agent needs minutes to collect in a lesion. Images 10 minutes or more after the injection can show additional small metastases.</p>
             <p><b>In most other organs</b> the capillaries let the agent through, so normal tissue enhances too. There the time tells: arterial, venous and delayed phase. Scarred heart muscle has more space between its cells and keeps the agent longer (late enhancement; 2.2, step 4).</p>
-            <p><b>The model.</b> Standard dose (0.1 mmol/kg), average blood curve of Parker et al. 2006 with a slower fall after 5 minutes. Two-compartment (Tofts) exchange: K<sup>trans</sup> is 0.06 per minute for the leaky wall and 0.02 for the slightly leaky one, with 40% space between the cells. Spin echo, TR 500, TE 10 ms at 1.5 T. The image is computed for one instant; a real scan takes minutes. Fast flowing blood can also be dark (2.5, step 2); this is left out.</p>`,
+            <p><b>About the model.</b> Standard dose (0.1 mmol/kg), average blood curve of Parker et al. 2006 with a slower fall after 5 minutes. Two-compartment (Tofts) exchange: K<sup>trans</sup> is 0.06 per minute for the leaky wall and 0.02 for the slightly leaky one, with 40% space between the cells of the lesion (about 20% in normal brain; 2.4, step 1). Spin echo, TR 500, TE 10 ms at 1.5 T. The image is computed for one instant; a real scan takes minutes. Fast flowing blood can also be dark (2.5, step 2); this is left out.</p>`,
         views: [{ id: 'wall', title: 'Two capillaries', sub: 'green = agent' }, { id: 'img', title: 'T1-weighted image', sub: 'same moment' }],
         plots: [{ id: 'sig', title: 'Signal on the T1-weighted image' }],
         setup: loadBrain,
@@ -391,17 +391,17 @@ const steps = [
             q: 'Which spot has a leaky barrier?',
             options: ['Both: bright means enhancement', 'Only A, because it has oedema around it', 'It cannot be told from this image alone'],
             answer: 2,
-            feedback: 'Fat, blood in the subacute stage and protein-rich fluid are bright on T1-weighted images without any agent. You need the image before contrast.'
+            feedback: 'Subacute blood, fat and protein-rich fluid are bright on T1-weighted images without any agent (2.1, step 4). Oedema is no proof either: a bleed can have it too. You need the image before contrast.'
         },
         run: 'Add the image before contrast', duration: 7000,
         controls: [{ type: 'range', key: 'move', label: 'Head movement between the scans', min: 0, max: 3, step: 0.5, fmt: v => `${v} mm` }],
         explain: `
-            <p><b>Bright without contrast</b> on T1-weighted images: fat, subacute blood, protein-rich or mucinous fluid, melanin, and some calcifications.</p>
-            <p><b>Blood changes with time.</b> From about one week to several weeks after a bleed it is bright (methaemoglobin). Months later only iron is left, and it is dark on T2 and T2* (2.1, step 5).</p>
+            <p><b>Blood changes with time.</b> From about day 3 to several weeks after a bleed it is bright on T1 (methaemoglobin), first at the edge. In the first week it is still dark on T2, later it is bright there too. After months mostly iron is left, and it is dark on T2 and T2* (2.1, step 5).</p>
+            <p><b>A bleed can enhance too.</b> From about one week to several weeks after the bleed a thin rim around it often enhances. It can look like a tumour or an abscess. The rim is left out here.</p>
             <p><b>The same sequence twice.</b> The two images can only be compared when sequence, slice and receiver settings are the same.</p>
-            <p><b>Fat</b> is at least as bright as an enhancing lesion. In the orbit, the skull base, the neck and the spine the image after contrast is therefore made with fat suppression.</p>
+            <p><b>Fat</b> is at least as bright as an enhancing lesion. In the orbit, the skull base, the neck and the spine the image after contrast is therefore made with fat suppression (2.2, step 3).</p>
             <p><b>FLAIR after contrast.</b> FLAIR is a T2-weighted image, but its inversion pulse (2.2, step 2) makes it sensitive to T1 as well. A small amount of agent in the sulci, as in meningitis, can show up on it.</p>
-            <p><b>The model.</b> TR 500, TE 10 ms at 1.5 T. The tumour has T1 1400 and T2 110 ms before contrast, the oedema 1200 and 160 ms, the blood 350 and 150 ms. These are typical values, not measurements of a patient. The whole head is shifted sideways between the scans; a real head also turns.</p>`,
+            <p><b>About the model.</b> TR 500, TE 10 ms at 1.5 T. The tumour has T1 1400 and T2 110 ms before contrast, the oedema 1200 and 160 ms, the blood 350 and 150 ms. These are typical values, not measurements of a patient. The whole head is shifted sideways between the scans; a real head also turns.</p>`,
         views: [{ id: 'post', title: 'After contrast' }, { id: 'pre', title: 'Before contrast' }, { id: 'diff', title: 'After minus before' }],
         plots: [{ id: 'change', title: 'Signal of five places', sub: 'ring = before, dot = after' }],
         setup: loadBrain,
@@ -429,7 +429,7 @@ const steps = [
             if (!showPre) return '<strong>After contrast.</strong> Two bright spots, A and B. What were they like before?';
             if (!showDiff) return '<strong>Before contrast</strong> A was dark, but B was already bright.';
             if (S.move) return say`<strong>The head moved by ${S.move} mm.</strong> Edges no longer cancel. The thin bright lines look like enhancement, but they are not.`;
-            return '<strong>The difference</strong> shows what the agent did: tumour A, the choroid plexus and the venous sinus. B cancels out: a two-week-old bleed, no enhancement.';
+            return '<strong>The difference</strong> shows what the agent did: tumour A, the choroid plexus and the venous sinus. B cancels out: this blood is bright without the agent.';
         }
     },
     {
@@ -447,7 +447,7 @@ const steps = [
             <p><b>Two effects, one agent.</b> Signal = (1 − e<sup>−TR/T1</sup>) · e<sup>−TE/T2</sup>. The first factor can grow only up to 1. The second one can fall to 0. With little agent the first wins, with much agent the second.</p>
             <p><b>Twice the dose</b> does not give twice the signal. When the agent in the tumour of step 2 rises from 0.3 to 0.6 mM, its signal rises only from 0.49 to 0.61.</p>
             <p><b>Where it matters.</b> Layers in the bladder, dark ureters and renal pelvis, and dark arteries or veins when the bolus is very dense. A shorter echo time (More controls) moves the peak to higher concentrations. That is one reason why contrast-enhanced angiography uses a very short TE.</p>
-            <p><b>The model.</b> Urine with T1 4500 and T2 2200 ms, spin echo with TR 500 and, in this step, TE 20 ms (steps 1 to 3: 10 ms). The layering is an assumed smooth profile. 40 mM at the lowest point is a typical value for the first urine after the injection. T2* and motion are left out.</p>`,
+            <p><b>About the model.</b> Urine with T1 4500 and T2 2200 ms, spin echo with TR 500 and, in this step, TE 20 ms (steps 1 to 3: 10 ms). The layering is an assumed smooth profile. 40 mM at the lowest point is a typical value for the first urine after the injection. T2* and motion are left out.</p>`,
         views: [{ id: 'conc', title: 'Agent in the bladder', sub: 'green = agent' }, { id: 'img', title: 'The same bladder, T1-weighted', sub: 'patient lying on the back' }],
         plots: [{ id: 'curve', title: 'Signal at the lowest point' }],
         draw(u, lesson) {
@@ -476,4 +476,4 @@ const steps = [
     }
 ];
 
-const lesson = new Lesson({ steps, state: S });
+const lesson = new Lesson({ steps, state: S, fresh: true });

@@ -35,14 +35,14 @@ I18N.add({
         '세포 사이의 공간',
     'Paths drawn':
         '경로를 그릴 분자 수',
-    '<b>Typical distance</b> is the root mean square distance from the start. In free water its square grows evenly with time: distance² = 4 · D · t in the plane of the picture. With D = 3.0 × 10⁻³ mm²/s, the diffusion coefficient of water at 37 °C, this gives 22 µm after 40 ms.':
-        '<b>대표 거리</b>는 출발점에서 잰 거리의 root mean square입니다. 자유로운 물에서는 거리의 제곱이 시간에 비례합니다. 그림의 평면에서는 거리² = 4 · D · t입니다. 37 °C 물의 diffusion coefficient인 D = 3.0 × 10⁻³ mm²/s를 넣으면 40 ms 뒤에 22 µm가 됩니다.',
+    '<b>Typical distance</b> is the root mean square distance from the start. In free water its square grows evenly with time: distance² = 4·D·t in the plane of the picture. With D = 3.0 × 10⁻³ mm²/s, the diffusion coefficient of water at 37 °C, this gives 22 µm after 40 ms.':
+        '<b>이동 거리의 대푯값</b>은 출발점에서 잰 거리의 root mean square입니다. 자유로운 물에서는 거리의 제곱이 시간에 비례합니다. 그림의 평면에서는 거리² = 4·D·t입니다. 37 °C 물의 diffusion coefficient인 D = 3.0 × 10⁻³ mm²/s를 넣으면 40 ms 뒤에 22 µm가 됩니다.',
     '<b>Why 40 ms?</b> This is about the time a diffusion sequence gives the water to move (step 2). So structures of a few micrometres change the signal, although a pixel is 1 to 2 mm wide.':
-        '<b>왜 40 ms일까요?</b> Diffusion sequence가 물에게 움직일 시간으로 주는 것이 이 정도입니다(2단계). 그래서 pixel은 1~2 mm이지만 몇 µm 크기의 구조가 signal을 바꿉니다.',
+        '<b>왜 40 ms일까요?</b> Diffusion sequence에서 물이 움직이는 시간이 이 정도이기 때문입니다(2단계). 그래서 pixel은 1~2 mm이지만 몇 µm 크기의 구조가 signal을 바꿉니다.',
     '<b>Swelling and oedema.</b> In severe ischaemia the cells take up water (cytotoxic oedema), and the space between them falls from about 20% to less than half of that. In vasogenic oedema fluid leaks out of the vessels into the space between the cells, and water moves more freely there.':
-        '<b>세포의 부종과 edema.</b> 심한 ischemia에서는 세포가 물을 빨아들여 붓고(cytotoxic edema), 세포 사이의 공간이 약 20%에서 그 절반 아래로 줄어듭니다. Vasogenic edema에서는 혈관에서 새어 나온 액체가 세포 사이에 고여 물이 더 자유롭게 움직입니다.',
-    '<b>The model.</b> A real random walk: every molecule makes 800 steps, and a membrane lets 3 of 100 attempts through. Only the space between the cells differs between the pictures. The circle and the curves use 1000 molecules, 400 of them are drawn. Why water moves less in ischaemia is still debated. Cell swelling is one important cause.':
-        '<b>모델에 대하여.</b> 실제로 계산한 random walk입니다. 분자마다 800번씩 무작위로 움직이고, 세포막은 100번 중 3번만 통과시킵니다. 두 조직 그림의 차이는 세포 사이의 공간뿐입니다. 원과 곡선은 분자 1000개로 계산했고, 그림에는 그중 400개만 그렸습니다. Ischemia에서 물이 덜 움직이는 이유는 아직 논란이 있지만, 세포의 부종이 중요한 원인 가운데 하나입니다.',
+        '<b>세포가 붓는 경우와 vasogenic edema.</b> 심한 ischemia에서는 세포가 물을 빨아들여 붓고(cytotoxic edema), 세포 사이의 공간이 약 20%에서 그 절반 아래로 줄어듭니다. Vasogenic edema에서는 혈관에서 새어 나온 액체가 세포 사이에 고여 물이 더 자유롭게 움직입니다.',
+    '<b>About the model.</b> A real random walk: every molecule makes 800 steps, and a membrane lets 3 of 100 attempts through. Only the space between the cells differs between the pictures. The circle and the curves use 1000 molecules, 400 of them are drawn. Why water moves less in ischaemia is still debated. Cell swelling is one important cause.':
+        '<b>모델에 대하여.</b> 실제로 계산한 random walk입니다. 분자마다 800번씩 무작위로 움직이고, 세포막은 100번 중 3번만 통과시킵니다. 두 조직 그림의 차이는 세포 사이의 공간뿐입니다. 원과 곡선은 분자 1000개로 계산했고, 그림에는 그중 400개만 그렸습니다. Ischemia에서 물이 덜 움직이는 이유는 아직 논란이 있지만, 세포가 붓는 것이 중요한 원인 가운데 하나입니다.',
     'Free water':
         '자유로운 물',
     'Normal tissue':
@@ -56,13 +56,13 @@ I18N.add({
     'swollen cells':
         '부은 세포',
     'cells pushed apart':
-        '벌어진 세포',
+        '세포 간격이 넓음',
     'pushed apart':
-        '벌어진 세포',
+        '간격 넓음',
     'free water':
         '자유로운 물',
     'Typical distance from the start':
-        '출발점에서의 대표 거리',
+        '출발점에서 이동한 거리 (대푯값)',
     'Distance after 40 ms and the space between the cells':
         '40 ms 뒤의 거리와 세포 사이의 공간',
     'Distance (µm)':
@@ -76,19 +76,21 @@ I18N.add({
     '<strong>The first steps.</strong> The molecules set off in all directions. Among cells they soon meet a membrane, and only few get through.':
         '<strong>첫걸음.</strong> 분자가 사방으로 흩어집니다. 조직에서는 곧 세포막에 부딪치고, 일부만 통과합니다.',
     '<strong>The clouds grow at different rates.</strong> The dashed circle is the typical distance from the start.':
-        '<strong>퍼지는 속도가 서로 다릅니다.</strong> 점선 원은 출발점에서의 대표 거리입니다.',
+        '<strong>퍼지는 속도가 서로 다릅니다.</strong> 점선 원의 반지름은 이동 거리의 대푯값입니다.',
     '<strong>The clouds grow at different rates.</strong> The dashed circle is the typical distance from the start. Yellow: the path of one molecule.':
-        '<strong>퍼지는 속도가 서로 다릅니다.</strong> 점선 원은 출발점에서의 대표 거리입니다. 노란 선은 분자 하나의 경로입니다.',
+        '<strong>퍼지는 속도가 서로 다릅니다.</strong> 점선 원의 반지름은 이동 거리의 대푯값입니다. 노란 선은 분자 하나의 경로입니다.',
     '<strong>The clouds grow at different rates.</strong> The dashed circle is the typical distance from the start. Yellow: the paths of some molecules.':
-        '<strong>퍼지는 속도가 서로 다릅니다.</strong> 점선 원은 출발점에서의 대표 거리입니다. 노란 선은 몇몇 분자의 경로입니다.',
+        '<strong>퍼지는 속도가 서로 다릅니다.</strong> 점선 원의 반지름은 이동 거리의 대푯값입니다. 노란 선은 몇몇 분자의 경로입니다.',
     '<strong>After 40 ms:</strong> {0} µm in free water, {1} µm in both tissues, because their cells now have the same space.':
-        '<strong>40 ms 뒤:</strong> 자유로운 물에서 {0}\u00a0µm, 두 조직에서 모두 {1}\u00a0µm입니다. 세포 사이의 공간이 서로 같기 때문입니다.',
+        '<strong>40 ms 동안 이동한 거리:</strong> 자유로운 물 {0} µm, 두 조직 모두 {1} µm입니다. 세포 사이의 공간이 서로 같기 때문입니다.',
     '<strong>After 40 ms:</strong> {0} µm in free water, {1} µm in normal tissue, {2} µm among swollen cells. The water is the same, only the obstacles differ.':
-        '<strong>40 ms 뒤:</strong> 자유로운 물 {0}\u00a0µm, 정상 조직 {1}\u00a0µm, 부은 세포 사이 {2}\u00a0µm입니다. 물은 똑같고 장애물만 다릅니다.',
+        '<strong>40 ms 동안 이동한 거리:</strong> 자유로운 물 {0} µm, 정상 조직 {1} µm, 세포가 부은 조직 {2} µm입니다. 물은 똑같고 장애물만 다릅니다.',
     '<strong>After 40 ms:</strong> {0} µm in free water, {1} µm in normal tissue, {2} µm where the cells are pushed apart. The water is the same, only the obstacles differ.':
-        '<strong>40 ms 뒤:</strong> 자유로운 물 {0}\u00a0µm, 정상 조직 {1}\u00a0µm, 벌어진 세포 사이 {2}\u00a0µm입니다. 물은 똑같고 장애물만 다릅니다.',
+        '<strong>40 ms 동안 이동한 거리:</strong> 자유로운 물 {0} µm, 정상 조직 {1} µm, 세포 간격이 넓은 조직 {2} µm입니다. 물은 똑같고 장애물만 다릅니다.',
 
     // Step 2: two gradients
+    'Two gradients':
+        'Gradient 두 번',
     'How can a scanner see a movement of 10 µm?':
         '스캐너는 10 µm의 움직임을 어떻게 알아챌까요?',
     'Two equal gradient pulses surround the 180° pulse of a spin echo. The first turns each arrow by an angle that depends on its place. The second should undo it.':
@@ -109,17 +111,17 @@ I18N.add({
         'Gradient 방향의 움직임',
     'Normal':
         '정상',
-    'Typical distance':
-        '대표 거리',
+    'Typical distance along the gradient':
+        'Gradient 방향 이동 거리 (대푯값)',
     '<b>Compare with the gradient echo</b> (Part 1, step 6). There the gradient is reversed. Here the 180° pulse mirrors the arrows, so two pulses of the same direction undo each other.':
         '<b>Gradient echo와 비교</b>(Part 1, 6단계). Gradient echo에서는 gradient의 방향을 뒤집습니다. 여기서는 180° pulse가 화살표를 거울처럼 뒤집으므로, 방향이 같은 두 pulse가 서로를 상쇄합니다.',
-    '<b>The numbers.</b> Two pulses of 29 mT/m, 20 ms long, 47 ms from start to start. Each pulse turns an arrow by 9° per µm, one full turn over 40 µm. Only movement along the gradient counts. In this one direction the typical distance is √(2 · D · t): 8 µm in normal tissue, against 11 µm in the plane of step 1.':
-        '<b>사용한 값.</b> 29 mT/m, 20 ms짜리 pulse 두 개이고, 시작 시각의 간격은 47 ms입니다. Pulse 하나가 화살표를 1 µm마다 9°씩 돌리므로 40 µm마다 한 바퀴입니다. Gradient 방향의 움직임만 영향을 줍니다. 이 한 방향의 대표 거리는 √(2 · D · t)이고 정상 조직에서 8 µm입니다. 1단계의 평면에서는 11 µm였습니다.',
+    '<b>The numbers.</b> Two pulses of 29 mT/m, 20 ms long, 47 ms from start to start. Each pulse turns an arrow by 9° per µm, one full turn over 40 µm. Only movement along the gradient counts. In this one direction the typical distance is √(2·D·t): 8 µm in normal tissue, against 11 µm in the plane of step 1.':
+        '<b>사용한 값.</b> 29 mT/m, 20 ms짜리 pulse 두 개이고, 시작 시각의 간격은 47 ms입니다. Pulse 하나가 화살표를 1 µm마다 9°씩 돌리므로 40 µm마다 한 바퀴입니다. Gradient 방향의 움직임만 영향을 줍니다. 이 한 방향의 이동 거리(대푯값)는 √(2·D·t)이고 정상 조직에서 8 µm입니다. 1단계의 평면에서는 11 µm였습니다.',
     '<b>Why the sum gets shorter but does not turn.</b> As many protons move to the right as to the left, so their errors cancel sideways.':
         '<b>합이 짧아지기만 하고 돌아가지 않는 이유.</b> 오른쪽으로 가는 proton과 왼쪽으로 가는 proton의 수가 같아서 옆으로 벗어난 성분은 서로 상쇄됩니다.',
     '<b>When the whole head moves</b> by a few µm, all arrows turn by the same angle, and this angle differs from one excitation to the next. DWI therefore usually collects the whole image after one excitation (single-shot EPI, Part 4).':
         '<b>머리 전체가 움직이면</b> 단 몇 µm라도 모든 화살표가 같은 각도로 돌아가고, 이 각도는 excitation마다 달라집니다. 그래서 DWI에서는 보통 excitation 한 번으로 영상 전체를 얻습니다(single-shot EPI, Part 4).',
-    '<b>The model.</b> The picture shows one full turn. A real pixel holds dozens of them. The protons are drawn moving only between the pulses. The calculation uses 40 ms, which includes the movement during the pulses. T2 decay is left out.':
+    '<b>About the model.</b> The picture shows one full turn. A real pixel holds dozens of them. The protons are drawn moving only between the pulses. The calculation uses 40 ms, which includes the movement during the pulses. T2 decay is left out.':
         '<b>모델에 대하여.</b> 그림은 한 바퀴에 해당하는 폭만 보여 줍니다. 실제 pixel에는 수십 바퀴가 들어 있습니다. Proton은 두 pulse 사이에서만 움직이게 그렸지만, 계산에는 pulse 도중의 움직임까지 포함한 40 ms를 썼습니다. T2 decay는 뺐습니다.',
     'Protons that stay':
         '제자리에 있는 proton',
@@ -140,13 +142,13 @@ I18N.add({
     'faster':
         '빠름',
     'Nobody moves':
-        '아무도 안 움직임',
+        '움직임 없음',
     'Everybody moves':
-        '모두 움직임',
+        '움직임 있음',
     'Sum = {0}':
         '합 = {0}',
     'Time after the 90° pulse (ms)':
-        '90° pulse 뒤의 시간 (ms)',
+        '90° pulse 이후 시간 (ms)',
     '<strong>Right after the 90° pulse</strong> all arrows point the same way. Every row holds one proton. Its colour shows its place at the first pulse.':
         '<strong>90° pulse 직후</strong>에는 모든 화살표가 같은 방향을 가리킵니다. 한 줄에 proton이 하나씩 있고, 색은 첫 번째 pulse 때의 위치를 나타냅니다.',
     '<strong>First gradient pulse.</strong> Protons on the right precess faster, on the left slower. In the end every arrow tells the place of its proton: 9° per µm.':
@@ -158,11 +160,11 @@ I18N.add({
     '<strong>180° pulse.</strong> It mirrors every arrow (Part 1, step 5). An equal gradient pulse will now turn the arrows back instead of further away.':
         '<strong>180° pulse.</strong> 모든 화살표를 거울처럼 뒤집습니다(Part 1, 5단계). 이제 똑같은 gradient pulse를 주면 화살표가 더 벌어지지 않고 되돌아옵니다.',
     '<strong>Still waiting.</strong> Together with the time during the pulses, the water has about 40 ms to move.':
-        '<strong>계속 기다립니다.</strong> Pulse가 켜져 있는 시간까지 합하면 물이 움직일 시간은 약\u00a040\u00a0ms입니다.',
+        '<strong>계속 기다립니다.</strong> Pulse가 켜져 있는 시간까지 합하면 물이 움직일 시간은 약 40 ms입니다.',
     '<strong>Second gradient pulse.</strong> Every arrow is turned back, by the amount that fits the place where its proton is now.':
         '<strong>두 번째 gradient pulse.</strong> 모든 화살표를 되돌립니다. 되돌리는 각도는 proton이 지금 있는 위치로 정해집니다.',
     '<strong>Echo.</strong> Nobody has moved, so every arrow is back in step: full signal.':
-        '<strong>Echo.</strong> 아무도 움직이지 않아 모든 화살표가 다시 나란합니다. Signal이 온전히 돌아옵니다.',
+        '<strong>Echo.</strong> 움직인 proton이 없어 모든 화살표가 다시 나란합니다. Signal이 온전히 돌아옵니다.',
     '<strong>Echo.</strong> Whoever moved keeps an error of 9° per µm. The numbers give distance and error. The arrows point different ways, so the sum is shorter.':
         '<strong>Echo.</strong> 움직인 proton에는 1 µm마다 9°의 오차가 남습니다. 숫자는 움직인 거리와 오차입니다. 화살표의 방향이 서로 달라 합이 짧아집니다.',
     '<strong>Echo.</strong> Whoever moved keeps an error of 9° per µm. The arrows point different ways, so the sum is shorter.':
@@ -171,6 +173,8 @@ I18N.add({
         '<strong>Echo.</strong> 움직인 proton에는 1 µm마다 9°의 오차가 남습니다. 이렇게 짧은 거리에서는 오차가 작아 signal이 줄지 않습니다.',
 
     // Step 3: b-value and ADC
+    'b-value & ADC':
+        'b-value와 ADC',
     'How do we turn the lost signal into a number?':
         '줄어든 signal을 어떻게 숫자로 나타낼까요?',
     'The <b>b-value</b> says how sensitive the two pulses are to movement: stronger pulses or a longer wait give a larger b. The farther water moves, the faster the signal falls with b. This rate is the <b>apparent diffusion coefficient (ADC)</b>.':
@@ -187,14 +191,14 @@ I18N.add({
         'Noise (b = 0에서 white matter의 %)',
     '<b>The b-value</b> is b = γ² G² δ² (Δ − δ/3), with the gradient strength G, the duration δ of a pulse and the time Δ from one start to the other. With δ = 20 ms and Δ = 47 ms, 29 mT/m give b = 1000 s/mm². The slider changes G.':
         '<b>b-value</b>는 b = γ² G² δ² (Δ − δ/3)입니다. G는 gradient 세기, δ는 pulse의 길이, Δ는 두 pulse의 시작 시각 사이의 간격입니다. δ = 20 ms, Δ = 47 ms일 때 29 mT/m이면 b = 1000 s/mm²가 됩니다. 슬라이더는 G를 바꿉니다.',
-    '<b>The ADC.</b> From S = S₀ · e<sup>−b · ADC</sup> follows ADC = ln(S₀ / S<sub>b</sub>) / b, for every pixel. Some scanners use the unit 10⁻⁶ mm²/s: 0.70 is then 700. It is called apparent because membranes hold the water back: it describes the obstacles as much as the water.':
-        '<b>ADC.</b> S = S₀ · e<sup>−b · ADC</sup>이므로 pixel마다 ADC = ln(S₀ / S<sub>b</sub>) / b로 계산합니다. 10⁻⁶ mm²/s 단위를 쓰는 스캐너에서는 0.70이 700으로 표시됩니다. Apparent라는 말이 붙은 것은 세포막이 물을 막기 때문입니다. ADC는 물뿐 아니라 장애물의 영향까지 담은 값입니다.',
+    '<b>The ADC.</b> From S = S₀ · e<sup>−b·ADC</sup> follows ADC = ln(S₀ / S<sub>b</sub>) / b, for every pixel. Some scanners use the unit 10⁻⁶ mm²/s: 0.70 is then 700. It is called apparent because membranes hold the water back: it describes the obstacles as much as the water.':
+        '<b>ADC.</b> S = S₀ · e<sup>−b·ADC</sup>이므로 pixel마다 ADC = ln(S₀ / S<sub>b</sub>) / b로 계산합니다. 10⁻⁶ mm²/s 단위를 쓰는 스캐너에서는 0.70이 700으로 표시됩니다. Apparent라는 말이 붙은 것은 세포막이 물을 막기 때문입니다. ADC는 물뿐 아니라 장애물의 영향까지 담은 값입니다.',
     '<b>Why b = 1000?</b> With a small b the loss is hardly larger than the noise. With a large b little signal is left. For the brain 1000 s/mm² is the usual compromise. Change the noise under “More controls” to see both.':
         '<b>왜 b = 1000일까요?</b> b가 작으면 줄어든 signal이 noise와 비슷하고, b가 크면 남는 signal이 적습니다. 뇌에서는 보통 그 중간인 1000 s/mm²를 씁니다. “추가 설정”에서 noise를 바꾸면 두 경우를 모두 볼 수 있습니다.',
     '<b>Limits.</b> Below b of about 200, blood flow in the capillaries adds to the loss. Far above 1000 the lines of real tissue are no longer straight.':
         '<b>한계.</b> b가 약 200보다 작으면 모세혈관의 혈류도 signal을 줄입니다. b가 1000보다 훨씬 크면 실제 조직의 선은 더 이상 직선이 아닙니다.',
-    '<b>The model.</b> One ADC per tissue, typical values of adults: CSF 3.0, grey matter 0.85, white matter 0.70. TR 5000 ms, TE 80 ms. The scalp is missing because its fat is suppressed, as in almost every DWI.':
-        '<b>모델에 대하여.</b> 조직마다 성인의 대표적인 ADC 값을 하나씩 썼습니다. CSF 3.0, gray matter 0.85, white matter 0.70입니다. TR은 5000 ms, TE는 80 ms입니다. 거의 모든 DWI처럼 fat을 suppression했기 때문에 두피가 보이지 않습니다.',
+    '<b>About the model.</b> One ADC per tissue, typical values of adults: CSF 3.0, grey matter 0.85, white matter 0.70. TR 5000 ms, TE 80 ms. The scalp is missing because its fat is suppressed, as in almost every DWI.':
+        '<b>모델에 대하여.</b> 조직마다 성인의 대표적인 ADC 값을 하나씩 썼습니다. CSF 3.0, gray matter 0.85, white matter 0.70입니다. TR은 5000 ms, TE는 80 ms입니다. 거의 모든 DWI처럼 fat suppression을 적용했으므로 scalp이 보이지 않습니다.',
     'Grey matter':
         'Gray matter',
     'Image at this b-value':
@@ -231,6 +235,8 @@ I18N.add({
         '<strong>b = {0}.</strong> CSF의 signal은 {1}만 남았습니다. 물이 멀리 움직이므로 이 영상에서는 어둡고 ADC map에서는 밝습니다.',
 
     // Step 4: reading DWI
+    'Reading DWI':
+        'DWI 판독',
     'Bright on DWI: is diffusion really restricted?':
         'DWI에서 밝으면 정말 restricted diffusion일까요?',
     'A <b>diffusion-weighted image (DWI)</b> starts as the T2-weighted image at b = 0 and loses signal where water moves. The ADC map shows the movement alone.':
@@ -245,16 +251,16 @@ I18N.add({
         '물이 더 빨리 움직인다',
     'The b = 0 image is already bright there, and the DWI inherits this. It is called T2 shine-through.':
         'b = 0 영상에서 이미 밝고, 이 밝기가 DWI에도 그대로 남습니다. 이것을 T2 shine-through라고 합니다.',
-    '<b>Infarct and time.</b> In the first hours the ADC is already dark while b = 0 and FLAIR can still be normal. The example is about two days old. In the second week the ADC passes through normal values (pseudonormalisation), and the DWI is still bright. The DWI fades over weeks and is dark once the tissue has turned into fluid-like scar.':
-        '<b>Infarct의 시기.</b> 처음 몇 시간 동안은 ADC가 이미 어두워도 b = 0 영상과 FLAIR는 정상일 수 있습니다. 여기의 acute infarct는 약 이틀 된 경우입니다. 둘째 주에는 ADC가 정상 값을 지나가지만(pseudonormalization) DWI는 아직 밝습니다. DWI의 밝기는 몇 주에 걸쳐 줄고, 조직이 액체에 가까운 흉터로 바뀌면 어두워집니다.',
+    '<b>Infarct and time.</b> In the first hours the ADC is already dark while b = 0 and FLAIR can still be normal. The example is about two days old. In the second week the ADC passes through normal values (pseudonormalisation), and the DWI is still bright. The DWI fades over weeks. It is dark once the dead tissue has become a cavity filled with fluid (encephalomalacia).':
+        '<b>Infarct의 시기.</b> 처음 몇 시간 동안은 ADC가 이미 어두워도 b = 0 영상과 FLAIR는 정상일 수 있습니다. 여기의 acute infarct는 약 이틀 된 경우입니다. 둘째 주에는 ADC가 정상 값을 지나가지만(pseudonormalization) DWI는 아직 밝습니다. DWI의 밝기는 몇 주에 걸쳐 줄고, 죽은 조직이 액체로 찬 공간(encephalomalacia)으로 바뀌면 어두워집니다.',
     '<b>Vasogenic oedema:</b> ADC bright. The DWI is dark, normal or slightly bright, depending on T2, TE and b. The picture shows it in both occipital lobes, as in posterior reversible encephalopathy syndrome (PRES).':
         '<b>Vasogenic edema:</b> ADC map에서 밝습니다. DWI에서는 T2, TE, b에 따라 어둡거나, 정상과 비슷하거나, 조금 밝습니다. 그림에서는 posterior reversible encephalopathy syndrome(PRES)처럼 양쪽 occipital lobe에 두었습니다.',
     '<b>A dark ADC is not always an infarct.</b> Pus and cell-rich tumours such as lymphoma can also have a low ADC. The necrotic centre of a tumour usually has a high one. Blood products disturb both images.':
         '<b>ADC가 어둡다고 모두 infarct는 아닙니다.</b> Pus나 lymphoma처럼 세포가 빽빽한 tumor도 ADC가 낮을 수 있습니다. Tumor의 necrotic center는 대개 ADC가 높습니다. 혈액 산물은 DWI와 ADC map에 모두 영향을 줍니다.',
-    '<b>The two factors.</b> The DWI signal is S₀ · e<sup>−b · ADC</sup>. S₀ is the b = 0 signal with its T2 decay. A shorter TE weakens the T2 part, a larger b strengthens the diffusion part.':
-        '<b>두 가지 요인.</b> DWI의 signal은 S₀ · e<sup>−b · ADC</sup>입니다. S₀는 T2 decay를 거친 b = 0의 signal입니다. TE를 줄이면 T2의 영향이 약해지고, b를 올리면 diffusion의 영향이 강해집니다.',
-    '<b>The model.</b> One set of typical values per lesion, not measurements of one patient (T2 in ms, ADC in 10⁻³ mm²/s): acute infarct 120, 0.45; day 10 150, 0.75; old infarct 250, 2.0; vasogenic oedema 160, 1.4; pus 150, 0.5; white matter 80, 0.70. TR 5000 ms, fat suppressed.':
-        '<b>모델에 대하여.</b> 환자 한 명의 측정값이 아니라 lesion마다 대표적인 값을 하나씩 썼습니다(T2는 ms, ADC는 10⁻³ mm²/s). Acute infarct 120, 0.45; 10일 된 infarct 150, 0.75; old infarct 250, 2.0; vasogenic edema 160, 1.4; pus 150, 0.5; white matter 80, 0.70입니다. TR은 5000 ms이고 fat은 suppression했습니다.',
+    '<b>The two factors.</b> The DWI signal is S₀ · e<sup>−b·ADC</sup>. S₀ is the b = 0 signal with its T2 decay. A shorter TE weakens the T2 part, a larger b strengthens the diffusion part.':
+        '<b>두 가지 요인.</b> DWI의 signal은 S₀ · e<sup>−b·ADC</sup>입니다. S₀는 T2 decay를 거친 b = 0의 signal입니다. TE를 줄이면 T2의 영향이 약해지고, b를 올리면 diffusion의 영향이 강해집니다.',
+    '<b>About the model.</b> One set of typical values per lesion, not measurements of one patient (T2 in ms, ADC in 10⁻³ mm²/s): acute infarct 120, 0.45; ten-day-old infarct 150, 0.75; old infarct 250, 2.0; vasogenic oedema 160, 1.4; pus 150, 0.5; white matter 80, 0.70. TR 5000 ms, fat suppressed. The DWI is shown with a window that keeps white matter equally bright, as at the workstation. In fact every tissue loses signal when b rises. The acute infarct only loses less than the rest: at b = 1500 it keeps 51%, white matter 35%. Real DWI is usually read out with EPI and is distorted near air and bone (Part 4). This is left out here.':
+        '<b>모델에 대하여.</b> 환자 한 명의 측정값이 아니라 lesion마다 대표적인 값을 하나씩 썼습니다(T2는 ms, ADC는 10⁻³ mm²/s). Acute infarct 120, 0.45; 10일 된 infarct 150, 0.75; old infarct 250, 2.0; vasogenic edema 160, 1.4; pus 150, 0.5; white matter 80, 0.70입니다. TR은 5000 ms이고 fat suppression을 적용했습니다. DWI는 판독 화면에서처럼 white matter의 밝기가 늘 같게 보이도록 window를 맞추었습니다. 실제로는 b를 올리면 모든 조직의 signal이 줄어듭니다. Acute infarct는 다른 곳보다 덜 줄어들 뿐입니다. b = 1500에서 acute infarct에는 51%, white matter에는 35%가 남습니다. 실제 DWI는 대개 EPI로 얻으므로 공기와 뼈 근처가 왜곡됩니다(Part 4). 여기서는 이 왜곡을 넣지 않았습니다.',
     'Vasogenic oedema':
         'Vasogenic edema',
     'Infarct, day 10':
@@ -263,8 +269,8 @@ I18N.add({
         'Acute infarct (2일째)',
     'Old infarct (months)':
         'Old infarct (몇 달 뒤)',
-    'T2 and diffusion':
-        'T2와 diffusion',
+    'scaled to white matter':
+        'white matter 기준 밝기',
     'diffusion alone':
         'diffusion만',
     'Brightness of the lesion compared with white matter':
@@ -301,8 +307,8 @@ I18N.add({
         'Fiber 방향',
     'Does the direction of the gradient matter?':
         'Gradient의 방향도 중요할까요?',
-    'The cells of step 1 were round. Nerve fibres are long: water moves easily along them, but hardly across. The two pulses only see movement along their own gradient.':
-        '1단계의 세포는 둥글었습니다. Nerve fiber는 길쭉해서 물이 fiber를 따라서는 쉽게 움직이고 가로질러서는 거의 움직이지 못합니다. 그런데 두 pulse는 gradient 방향의 움직임만 알아챕니다.',
+    'The cells of step 1 were as long as they were wide. Nerve fibres are long: water moves easily along them, but hardly across. The two pulses only see movement along their own gradient.':
+        '1단계의 세포는 길이와 너비가 비슷했습니다. Nerve fiber는 길쭉해서 물이 fiber를 따라서는 쉽게 움직이고 가로질러서는 거의 움직이지 못합니다. 그런데 두 pulse는 gradient 방향의 움직임만 알아챕니다.',
     'The gradient points from front to back. How does the corpus callosum look, whose fibres run from left to right?':
         'Gradient가 앞뒤 방향입니다. Fiber가 좌우로 지나가는 corpus callosum은 어떻게 보일까요?',
     'Bright, a little like an infarct':
@@ -325,8 +331,8 @@ I18N.add({
         '<b>Trace image.</b> 스캐너는 서로 직각인 방향을 적어도 세 개 측정합니다. 세 영상을 곱한 다음 세제곱근을 구합니다(geometric mean). 이렇게 하면 ADC를 평균한 것과 같습니다. Signal을 그냥 평균하면 방향의 영향이 영상에 조금 남습니다. 평소에 보는 DWI와 ADC map은 이렇게 합친 영상입니다.',
     '<b>From directions to tracts.</b> With six or more directions the scanner can calculate, for every pixel, in which direction water moves most easily. This is diffusion tensor imaging (DTI). The usual colours are red for left to right, green for front to back, and blue for head to foot.':
         '<b>방향에서 tract로.</b> 여섯 방향 이상을 측정하면 물이 어느 쪽으로 가장 쉽게 움직이는지 pixel마다 계산할 수 있습니다. 이것이 diffusion tensor imaging(DTI)입니다. 보통 좌우 방향은 빨간색, 앞뒤 방향은 초록색, 위아래(머리에서 발) 방향은 파란색으로 표시합니다.',
-    '<b>The model.</b> ADC along the fibres 1.7, across them 0.2 × 10⁻³ mm²/s, typical of the corpus callosum and the pyramidal tract. The three tracts are drawn into the slice by hand, each with one direction. The cells on the left are those of step 1, stretched. Real axons are only about 1 µm thick.':
-        '<b>모델에 대하여.</b> ADC는 fiber를 따라서는 1.7, 가로질러서는 0.2 × 10⁻³ mm²/s로 두었습니다. Corpus callosum과 pyramidal tract의 대표적인 값입니다. 세 tract는 slice에 손으로 그려 넣었고 방향은 하나씩입니다. 왼쪽 그림의 세포는 1단계의 세포를 길게 늘인 것입니다. 실제 axon의 굵기는 약 1 µm에 지나지 않습니다.',
+    '<b>About the model.</b> ADC along the fibres 1.7, across them 0.2 × 10⁻³ mm²/s, typical of the corpus callosum and the pyramidal tract. The three tracts are drawn into the slice by hand, each with one direction. The part of the internal capsule drawn here is the posterior limb, where the pyramidal tract runs from head to foot. Most fibres of the anterior limb run from front to back. The cells on the left are those of step 1, stretched. Real axons are only about 1 µm thick.':
+        '<b>모델에 대하여.</b> ADC는 fiber를 따라서는 1.7, 가로질러서는 0.2 × 10⁻³ mm²/s로 두었습니다. Corpus callosum과 pyramidal tract의 대표적인 값입니다. 세 tract는 slice에 손으로 그려 넣었고 방향은 하나씩입니다. 여기에 그린 부분은 internal capsule의 posterior limb이며, pyramidal tract가 위아래로 지나갑니다. Anterior limb의 fiber는 대부분 앞뒤로 달립니다. 왼쪽 그림의 세포는 1단계의 세포를 길게 늘인 것입니다. 실제 axon의 굵기는 약 1 µm에 지나지 않습니다.',
     'after {0} ms':
         '{0} ms 뒤',
     'One direction':
@@ -341,6 +347,8 @@ I18N.add({
         '각도 (°)',
     'mean ADC of three directions: {0}':
         '세 방향의 평균 ADC: {0}',
+    'mean ADC: {0}':
+        '세 방향의 평균 ADC: {0}',
     '<strong>Left to right.</strong> The gradient runs along the callosal fibres, so the corpus callosum is dark. The internal capsule and the optic radiation are bright.':
         '<strong>좌우 방향.</strong> Gradient가 corpus callosum의 fiber와 나란하므로 corpus callosum이 어둡습니다. Internal capsule과 optic radiation은 밝습니다.',
     '<strong>Front to back.</strong> The gradient crosses the fibres of the corpus callosum and the internal capsule. Both look bright, although nothing is wrong with them.':
@@ -349,9 +357,6 @@ I18N.add({
         '<strong>위아래 방향.</strong> Gradient가 internal capsule의 fiber와 나란하므로 internal capsule이 어두워집니다. Corpus callosum은 밝습니다.'
 }, [
     'Random walk',
-    'Two gradients',
-    'b-value & ADC',
-    'Reading DWI',
     'CSF',
     '{0} ms',
     '10 µm',

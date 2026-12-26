@@ -92,6 +92,7 @@ const speedColor = hz => Plot.speed(clamp(0.5 + hz / 36));
 
 function drawTissue(canvas, sec) {
     const { ctx, w, h } = Plot.prepare(canvas), gap = 14, top = 20, side = Math.min((w - gap - 4) / 2, h - top - 28), x0 = (w - 2 * side - gap) / 2;
+    if (side < 20) return;                              // the canvas has no size yet
     const c = inCapillaries(sec);
     [['White matter', 100 * BLOOD_SHARE.wm, Tissue.wm.color], ['Lesion', S.vb, C.yellow]].forEach(([name, count, color], i) => {
         const left = x0 + i * (side + gap), { ground, water } = pattern(count);
@@ -158,7 +159,7 @@ function drawLanes(canvas, { t, started, taken }) {
     const { ctx, w, h } = Plot.prepare(canvas), T1 = Tissue.T1_BLOOD[S.field], PORTION = 200;
     const block = 84, neck = 40, brain = w - block - 4, X = q => neck + q / ARRIVAL.gm * (brain - neck), cell = X(PORTION) - X(0);
     const high = Math.min(74, (h - 76) / 2), less = labelInTissue(FLOW.gm, ARRIVAL.gm, t);
-    [['Control: nothing is done in the neck', false], ['Label: RF inverts the blood in the neck', true]].forEach(([name, labelled], i) => {
+    [['Control: the blood is not inverted', false], ['Label: RF inverts the blood in the neck', true]].forEach(([name, labelled], i) => {
         const y = 22 + i * (high + 32), mid = y + high / 2;
         Plot.label(ctx, name, 4, y - 12);
         ctx.fillStyle = '#0f1a2e'; ctx.fillRect(4, y, brain - 4, high);
@@ -184,9 +185,9 @@ function drawLanes(canvas, { t, started, taken }) {
         if (taken) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.strokeRect(brain + 1.5, y - 2.5, block - 3, high + 5); }
         const inBlock = { align: 'center', color: C.surface, rim: null };
         Plot.label(ctx, 'grey matter', brain + block / 2, y + 12, { ...inBlock, px: 11 });
-        Plot.label(ctx, percent(labelled ? 1 - less : 1, 1), brain + block / 2, mid + 6, { ...inBlock, px: 17, weight: 700 });
+        Plot.label(ctx, percent(labelled ? 1 - less : 1, started ? 1 : 0), brain + block / 2, mid + 6, { ...inBlock, px: 17, weight: 700 });
     });
-    const bottom = h - 9, style = { align: 'center', color: C.muted, weight: 500 };
+    const bottom = Math.min(h - 9, 2 * high + 74), style = { align: 'center', color: C.muted, weight: 500 };
     Plot.label(ctx, 'neck', neck, bottom, style);
     if (less >= 0.0005) Plot.label(ctx, say`${percent(less, 1)} less`, brain + block / 2, bottom, { align: 'center', color: C.magenta });
     else Plot.label(ctx, 'brain', brain + block / 2, bottom, style);
@@ -209,7 +210,7 @@ function drawSubtraction(canvas, t) {
     const x = wide + 24;
     const g = aslSlice.paint(ctx, { x, y: 18, w: w - x, h: h - 20 }, difference, { max: WINDOW.difference, n: 64, signed: true, noise: 0.0004, rings: [{ ...REGION_A, color: C.yellow, dash: [4, 3] }] });
     Plot.label(ctx, '=', wide + 12, h / 2 + 8, { align: 'center', px: 18, weight: 700 });
-    Plot.label(ctx, 'Difference, 100 times brighter', g.x + g.w / 2, 8, { align: 'center' });
+    Plot.label(ctx, t ? 'Difference, 100 times brighter' : 'Difference', g.x + g.w / 2, 8, { align: 'center' });
     Plot.label(ctx, 'A', g.X(REGION_A.x + 44), g.Y(REGION_A.y - 46), { align: 'center', color: C.yellow, px: 15, weight: 700 });
 }
 
@@ -249,11 +250,11 @@ const steps = [
         run: 'Follow the bolus', duration: 14000,
         controls: [{ type: 'range', key: 'vb', label: 'Blood volume of the lesion', min: 1, max: 10, step: 1, fmt: v => `${v}%` }],
         explain: `
-            <p><b>From signal to agent.</b> The more agent is in the tissue, the faster T2* takes the signal away: 1/T2* rises by −ln(S/S₀)/TE. This rise, written ΔR2*, is proportional to the amount of agent. Its area over time gives the cerebral blood volume (CBV). The method is called dynamic susceptibility contrast (DSC) perfusion. The timing of the curve also gives transit time and blood flow.</p>
+            <p><b>From signal to agent.</b> The more agent is in the tissue, the faster T2* takes the signal away: 1/T2* rises by −ln(S/S₀)/TE. This rise, written ΔR2*, is proportional to the amount of agent. Its area over time gives the cerebral blood volume (CBV). The method is called dynamic susceptibility contrast (DSC) perfusion. It uses a gradient echo. With a spin echo, whose 180° pulse undoes most of this signal loss, it needs more agent and shows mainly the smallest vessels.</p>
+            <p><b>Timing.</b> The curve also shows when the blood comes and how long it stays. The mean transit time (MTT) is the average time that the blood spends in the tissue. It is the blood volume divided by the cerebral blood flow (CBF): MTT = CBV ÷ CBF. T<sub>max</sub> shows how late the bolus reaches the tissue compared with a large artery. In acute stroke, tissue with a T<sub>max</sub> above 6 s is usually taken as critically underperfused.</p>
             <p><b>What rCBV is used for.</b> A ratio to normal white matter is easier to compare than an absolute value. High-grade gliomas often have a raised rCBV. After radiotherapy a raised rCBV speaks for recurrent tumour, a low one for radiation necrosis. It also helps to choose the place for a biopsy.</p>
-            <p><b>If the barrier leaks</b> during the first pass, the leaked agent changes T1 and T2* of the tissue and falsifies the area. Reports therefore use a leakage correction.</p>
-            <p><b>Why a gradient echo?</b> The disturbed field around a vessel is the same effect as the blooming of a bleed (2.1, step 5). The 180° pulse of a spin echo undoes most of it. Spin echo DSC exists, but it needs more agent and shows mainly the smallest vessels.</p>
-            <p><b>About the model.</b> Gradient echo, TR 1500 ms, TE 40 ms, 60°, 1.5 T. Blood fills 4% of the cortex and 2% of white matter and spends 4.5 s in the capillaries. The curve in the blood is a published average for 0.1 mmol/kg. The signals hold for vessels in all directions without diffusion of the water. The squares show vessels at right angles to B₀, where the effect is strongest; each fills 1% of the square. T1, T2 and blood volume of the lesion are typical values, not measurements.</p>`,
+            <p><b>If the barrier leaks</b> during the first pass, agent enters the tissue. It shortens T1 there, the signal rises, and the rCBV comes out too low. If its T2* effect is stronger, the rCBV comes out too high. A small dose given beforehand (preload) or a low flip angle, together with a leakage correction in the software, reduces the error.</p>
+            <p><b>About the model.</b> Gradient echo, TR 1500 ms, TE 40 ms, 60°, 1.5 T. Blood fills 4% of the cortex and 2% of white matter and spends 4.5 s in the capillaries. The curve in the blood is a published average for 0.1 mmol/kg. The signals hold for vessels in all directions without diffusion of the water. The squares show vessels at right angles to B₀, where the effect is strongest; each fills 1% of the square. T1, T2 and blood volume of the lesion are typical values, not measurements. Real images are read out with EPI (2.4, step 2): they are coarser and distorted near air and bone, and the fat of the scalp is suppressed.</p>`,
         views: [{ id: 'tissue', title: 'Vessels cut across', sub: 'enlarged, from the side, B₀ up' }, { id: 'img', title: 'T2*-weighted image', sub: 'same moment' }],
         plots: [{ id: 'sig', title: 'Signal' }, { id: 'rise', title: 'Agent in the tissue', sub: 'calculated from the signal' }],
         draw(u, l) {
@@ -297,17 +298,16 @@ const steps = [
             answer: 2,
             feedback: 'During the labelling only about 2 ml of blood reach 100 g of tissue, and T1 removes part of the label on the way. The two images look the same. They must be subtracted, and averaged many times.'
         },
-        run: 'Label the blood', duration: 13000,
+        run: 'Label the blood', duration: 13000, live: ['flowA'],
         controls: [{ type: 'range', key: 'flowA', label: 'Blood flow in region A', min: 0, max: 100, step: 5, fmt: v => say`${v} ml/100 g/min` }],
         advanced: [
             { type: 'select', key: 'field', label: 'Field strength', options: [1.5, 3, 7].map(b => [b, say`${b} T (T1 of blood ${Tissue.T1_BLOOD[b]} ms)`]) },
             { type: 'range', key: 'tau', label: 'Labelling duration', min: 1200, max: 2200, step: 200, fmt: v => `${v} ms` }
         ],
-        change(key, l) { if (key === 'flowA' && l.runState === 'idle') { l.u = 1; l.setRunState('done'); } },       // the slider shows only in the final image
         explain: `
             <p><b>What is measured.</b> The method is called arterial spin labelling (ASL). The difference is proportional to the blood that has flowed into the tissue. With the T1 of blood and the labelling time known, it can be converted into blood flow in ml/100 g/min.</p>
             <p><b>The clock.</b> The label lasts only as long as the T1 of blood allows: half of it is gone after 1.1 s at 3 T. At a higher field T1 is longer and all signals are larger (Part 1, step 1). This is why ASL is better at 3 T than at 1.5 T.</p>
-            <p><b>Typical protocol.</b> Continuous labelling (PCASL) for 1800 ms, then a delay of 1800 to 2000 ms, about 30 pairs of images in 4 to 5 minutes. The static tissue is usually suppressed by extra inversion pulses, because its fluctuations would hide the small difference.</p>
+            <p><b>Typical protocol.</b> Pseudo-continuous labelling (PCASL), a long train of short RF pulses, for 1800 ms, then a delay of 1800 to 2000 ms, about 30 pairs of images in 4 to 5 minutes. For the control image the same train is played with alternating phase. It does not invert the blood, but affects the brain tissue in the same way, so that this effect cancels in the difference. The static tissue is usually suppressed by extra inversion pulses, because its fluctuations would hide the small difference.</p>
             <p><b>About the model.</b> The label is lost only through the T1 of blood. 85% of the inversion succeeds. Once all label has arrived, the difference is 2 × 0.85 × (flow ÷ 0.9) × T1 × e<sup>−delay/T1</sup> × (1 − e<sup>−labelling/T1</sup>) of the signal, with T1 of blood. Grey matter: 60 ml/100 g/min, reached after 1.2 s; white matter: 22 ml/100 g/min, reached after 1.7 s. The two images are shown at the same time; the scanner takes them one after the other. Voxels of about 3 mm, with noise in the difference.</p>`,
         views: [{ id: 'way', title: 'From the neck to the brain', sub: 'arrow = M, up = along B₀' }, { id: 'img', title: 'If the image were taken now' }],
         plots: [{ id: 'label', title: 'Control − label in grey matter' }],
@@ -323,7 +323,8 @@ const steps = [
             });
             Plot.draw(l.canvas.label, {
                 x: { min: 0, max: end + 200, label: 'Time since labelling began (s)', ticks: [0, 1000, 2000, 3000, 4000, 5000].filter(v => v <= end + 200), fmt: v => String(+(v / 1000).toFixed(2)) },
-                y: { min: 0, max: top, label: '% of the signal', ticks: [0, 0.5, 1, 2, 3, 4].filter(v => v <= top && (top < 1.5 || v !== 0.5)) },
+                // Without a scale before the run: the size of the difference is the answer to the prediction
+                y: { min: 0, max: top, label: u ? '% of the signal' : 'Difference', ticks: u ? [0, 0.5, 1, 2, 3, 4].filter(v => v <= top && (top < 1.5 || v !== 0.5)) : [] },
                 bands: [{ x0: 0, x1: S.tau, label: 'labelling', color: C.orange }, { x0: S.tau, x1: end, label: 'post-labelling delay', color: C.muted }],
                 series: rows.map(({ name, flow, color }, i) => ({ name, color, width: 3, dash: i ? [8, 5] : [], end: u > 0, ...curve(at => gm(flow, at), 0, Math.max(t, 1)) })),
                 legend: !wide, rightPad: wide ? 190 : 50, endLabels: rows.map(({ flow, color, text }) => ({ y: gm(flow, t) + 1e-6 * flow, color, text }))
@@ -338,7 +339,7 @@ const steps = [
     },
     {
         id: 'late', nav: 'Late arrival',
-        question: 'Dark on ASL: too little blood, or blood that comes late?',
+        question: 'Does ASL always show the true blood flow?',
         lead: 'The left carotid artery is narrowed. Other vessels (collaterals) keep the blood flow of the tissue normal, but the blood arrives later. You choose how long to wait after labelling: the post-labelling delay (PLD).',
         predict: {
             q: 'Three seconds after labelling both sides look the same. What does ASL show after the usual 2 seconds?',
@@ -352,7 +353,7 @@ const steps = [
         ],
         explain: `
             <p><b>Bright vessels over dark tissue</b> are called an arterial transit artefact. They are a sign of blood that arrives late, often through collaterals. They are not high flow, and the dark tissue next to them does not prove low flow.</p>
-            <p><b>True low flow</b> is dark at every delay. To tell the two apart, use a longer delay, or measure several delays (multi-delay ASL). The second way also gives the arrival time and corrects the blood flow for it. In a real patient both can be present.</p>
+            <p><b>Dark on ASL: too little blood, or blood that comes late?</b> True low flow is dark at every delay. To tell the two apart, use a longer delay, or measure several delays (multi-delay ASL). The second way also gives the arrival time and corrects the blood flow for it. In a real patient both can be present.</p>
             <p><b>Which delay?</b> For a labelling time of 1800 ms the consensus is a delay of 1800 ms in healthy adults below 70 years, and 2000 ms above 70 and in patients. In moyamoya disease or severe carotid stenosis even this can be too short. A very long delay has its price: at 3 T every further 1.1 s halves the signal.</p>
             <p><b>DSC or ASL?</b></p>
             <ul>
@@ -382,7 +383,8 @@ const steps = [
                 after: (ctx, { X, Y }) => { if (wide) nameCurves(ctx, X(S.seen) - 12, Y); }
             });
             if (!extra) return '<strong>Same arrival time on both sides.</strong> The signal is equal for every delay.';
-            if (t <= S.late) return '<strong>Nothing has arrived yet</strong> on the narrowed side. The tissue looks as if it had no blood flow at all.';
+            if (t <= S.late) return t < S.late - 500 ? '<strong>Nothing has arrived yet</strong> on the narrowed side. The tissue looks as if it had no blood flow at all.'
+                : '<strong>Still in the arteries.</strong> On the narrowed side no label has reached the tissue yet. It looks as if it had no blood flow, but its arteries are bright.';
             if (joined) return say`<strong>All label has arrived.</strong> Grey matter is equal on both sides, as it should be. The price: only ${percent(normal, 2)} of the signal is left, so the image is noisier.`;
             if (ratio >= 0.8) return say`<strong>A little late.</strong> The narrowed side shows ${percent(ratio)} of the normal signal, because the last label is still on its way.`;
             if (S.pld <= S.late - 500) return say`<strong>False low flow.</strong> The narrowed side shows ${percent(ratio)} of the normal signal. The rest of the label is still in the arteries: bright vessels over dark tissue.`;
@@ -391,5 +393,5 @@ const steps = [
     }
 ];
 
-const lesson = new Lesson({ steps, state: S });
+const lesson = new Lesson({ steps, state: S, fresh: true });
 Brain.load().then(() => lesson.redraw());

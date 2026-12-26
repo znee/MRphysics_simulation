@@ -12,7 +12,7 @@ I18N.add({
     'Why is an artery bright without a contrast agent?':
         '조영제 없이도 동맥은 왜 밝게 보일까요?',
     'Rapid pulses leave tissue with little M along B₀ (Part 1, step 7). It is then called <b>saturated</b> and looks dark. Time-of-flight (TOF) MRA does this to a thick slice, the slab. Yet the arteries in the slab are bright.':
-        'Pulse를 빠르게 반복하면 조직에는 B₀ 방향의 M이 조금만 남습니다(Part 1, 7단계). 이 상태를 <b>saturation</b>이라고 하며 영상에서 어둡게 보입니다. Time-of-flight(TOF) MRA는 두꺼운 slice인 slab 전체를 이렇게 만듭니다. 그런데 slab 안의 동맥은 밝습니다.',
+        'Pulse를 빠르게 반복하면 조직에 B₀ 방향의 M이 조금만 남아 어둡게 보입니다(Part 1, 7단계). 이것이 <b>saturation</b>입니다. Time-of-flight(TOF) MRA에서는 두꺼운 slice인 slab 전체가 이렇게 됩니다. 그런데 그 안의 동맥은 밝습니다.',
     'Blood and tissue are hit by the same pulses. Why does an artery stand out?':
         '혈액과 조직은 같은 pulse를 받습니다. 동맥은 왜 두드러져 보일까요?',
     'Moving protons give a stronger signal':
@@ -42,11 +42,11 @@ I18N.add({
     'at the last pulse':
         '마지막 pulse 기준',
     'Signal in the slice shown':
-        '영상 slice의 signal',
+        '영상에 보이는 slice의 signal',
     'slab: gets every pulse':
         'slab: 모든 pulse를 받음',
     'slice shown':
-        '영상 slice',
+        '보이는 slice',
     'from the heart':
         '심장 쪽',
     'to the head':
@@ -70,27 +70,27 @@ I18N.add({
     '<strong>No flow, no fresh blood.</strong> The blood gets every pulse, like the tissue. No blood with full M comes in.':
         '<strong>흐름이 없으면 새 혈액도 없습니다.</strong> 혈액도 조직처럼 모든 pulse를 받습니다. M이 온전한 혈액은 들어오지 않습니다.',
     '<strong>Fresh blood comes in</strong> with its full M. The numbers count the pulses that each portion has met. Every pulse uses up part of its M.':
-        '<strong>새 혈액</strong>이 M이 온전한 채로 들어옵니다. 숫자는 각 부분이 지금까지 받은 pulse의 횟수입니다. Pulse를 받을 때마다 M이 일부씩 줄어듭니다.',
+        '<strong>새 혈액</strong>이 온전한 M을 지닌 채 들어옵니다. 숫자는 각 부분이 지금까지 받은 pulse의 횟수입니다. Pulse를 받을 때마다 M이 일부씩 줄어듭니다.',
     '<strong>Fresh blood comes in</strong> with its full M. It moves {0} mm from pulse to pulse. Every pulse that it meets uses up part of its M.':
-        '<strong>새 혈액</strong>이 M이 온전한 채로 들어옵니다. Pulse와 pulse 사이에 {0} mm 움직이며, pulse를 받을 때마다 M이 일부씩 줄어듭니다.',
+        '<strong>새 혈액</strong>이 온전한 M을 지닌 채 들어옵니다. Pulse와 pulse 사이에 {0} mm 움직이며, pulse를 받을 때마다 M이 일부씩 줄어듭니다.',
     '<strong>Little contrast.</strong> With this flip angle and TR the tissue keeps {0} of its M. Even fresh blood hardly stands out.':
-        '<strong>Contrast가 작습니다.</strong> 이 flip angle과 TR에서는 조직에 M이 {0}나 남아 있어, 새로 들어온 혈액도 두드러지지 않습니다.',
+        '<strong>Contrast가 낮습니다.</strong> 이 flip angle과 TR에서는 조직에 M이 {0}나 남아 있어, 새로 들어온 혈액도 두드러지지 않습니다.',
     '<strong>The artery is bright.</strong> Pulses met on the way to the slice shown: {0}. The signal of the blood is {1} times that of white matter.':
-        '<strong>동맥이 밝습니다.</strong> 영상 slice까지 오면서 받은 pulse는 {0}회입니다. 혈액의 signal은 white matter의 {1}배입니다.',
+        '<strong>동맥이 밝습니다.</strong> 영상에 보이는 slice까지 오면서 받은 pulse는 {0}회입니다. 혈액의 signal은 white matter의 {1}배입니다.',
     '<strong>The artery fades.</strong> Pulses met on the way to the slice shown: {0}. The blood is only a little brighter than white matter.':
-        '<strong>동맥이 흐려집니다.</strong> 영상 slice까지 오면서 받은 pulse는 {0}회입니다. 혈액은 white matter보다 조금 밝을 뿐입니다.',
+        '<strong>동맥이 어두워집니다.</strong> 영상에 보이는 slice까지 오면서 받은 pulse는 {0}회입니다. 혈액은 white matter보다 조금 밝을 뿐입니다.',
     '<strong>The artery disappears.</strong> After {0} pulses the blood does not stand out from the tissue. An open vessel can look occluded.':
         '<strong>동맥이 사라집니다.</strong> Pulse를 {0}회 받은 혈액은 조직과 구별되지 않습니다. 열려 있는 혈관이 막힌 것처럼 보일 수 있습니다.',
     '<b>Time of flight.</b> A spoiled gradient echo with a short TR saturates everything that stays in the slab. The signal of blood depends on the number of pulses it has met: depth in the slab divided by (velocity × TR).':
         '<b>Time of flight.</b> TR이 짧은 spoiled gradient echo는 slab 안에 머무는 모든 것을 saturation시킵니다. 혈액의 signal은 그동안 받은 pulse의 횟수에 달려 있고, 이 횟수는 slab 안으로 들어온 깊이를 (속도 × TR)로 나눈 값입니다.',
     '<b>What helps.</b> Fast flow, a thin slab, a longer TR, and vessels that cross the slab at a right angle. A larger flip angle makes the tissue darker, but also uses up the blood sooner. TOF of the head therefore often uses several thin overlapping slabs, or a flip angle that rises along the slab.':
         '<b>유리한 조건.</b> 혈류가 빠를수록, slab이 얇을수록, TR이 길수록, 혈관이 slab을 직각으로 지날수록 혈관이 잘 보입니다. Flip angle을 키우면 조직은 더 어두워지지만 혈액의 M도 더 빨리 줄어듭니다. 그래서 머리 TOF에서는 얇은 slab 여러 개를 조금씩 겹쳐 쓰거나, slab을 따라 flip angle을 점점 키우는 방법을 자주 씁니다.',
-    '<b>What goes wrong.</b> Slow blood gets many pulses and fades: behind a tight stenosis, in an aneurysm sac, in vessels that run within the slab. A vessel that is missing on TOF is not proof of an occlusion. The reverse also happens: fat and methaemoglobin in a subacute clot are bright because of their short T1, without any flow.':
-        '<b>주의할 점.</b> 느린 혈액은 pulse를 여러 번 받아 흐려집니다. 심한 stenosis의 뒤쪽, aneurysm 안쪽, slab 안을 나란히 달리는 혈관이 그렇습니다. TOF에서 혈관이 보이지 않는다고 해서 반드시 막힌 것은 아닙니다. 반대의 경우도 있습니다. Fat이나 subacute clot의 methemoglobin은 T1이 짧아서 흐름이 없어도 밝습니다.',
+    '<b>What goes wrong.</b> Blood that meets many pulses fades: slow blood, as in an aneurysm sac or beyond a tight stenosis, but also fast blood in a vessel that runs within the slab for a long way. In and just behind a stenosis the flow is turbulent as well: the protons of a voxel lose step and the signal drops. TOF therefore makes a stenosis look tighter than it is. A vessel that is missing on TOF is not proof of an occlusion. The reverse also happens: fat and methaemoglobin in a subacute clot are bright because of their short T1, without any flow.':
+        '<b>주의할 점.</b> Pulse를 여러 번 받은 혈액은 어두워집니다. Aneurysm 안쪽이나 심한 stenosis 너머의 느린 혈액이 그렇고, slab 안을 길게 달리는 혈관에서는 빠른 혈액도 그렇습니다. Stenosis 부위와 바로 뒤에서는 난류 때문에 한 voxel 안의 proton끼리 phase가 어긋나 signal이 더 줄어듭니다. 그래서 TOF에서는 stenosis가 실제보다 심해 보입니다. TOF에서 혈관이 보이지 않는다고 해서 반드시 막힌 것은 아닙니다. 반대의 경우도 있습니다. Fat이나 subacute clot의 methemoglobin은 T1이 짧아서 흐름이 없어도 밝습니다.',
     '<b>Arteries only.</b> Most veins of the head flow the other way and enter the slab from the top. A saturation band above the slab darkens this blood before it comes in.':
         '<b>동맥만 보려면.</b> 머리의 정맥은 대부분 반대 방향으로 흘러 slab의 위쪽에서 들어옵니다. Slab 위에 saturation band를 두면 이 혈액은 들어오기 전에 어두워집니다.',
-    '<b>Model.</b> All blood moves at one speed, without pulsation or a slow layer at the wall. Signal at the n-th pulse: sin α · [M<sub>ss</sub> + (1 − M<sub>ss</sub>)(E₁ cos α)<sup>n−1</sup>], with E₁ = e<sup>−TR/T1</sup> and M<sub>ss</sub> the steady state. Typical values for 1.5 T, blood T1 1480 ms. Arteries are drawn wider than they are, and veins are left out.':
-        '<b>모델.</b> 혈액은 모두 같은 속도로 움직이며, 박동이나 혈관벽 근처의 느린 층은 없습니다. n번째 pulse의 signal은 sin α · [M<sub>ss</sub> + (1 − M<sub>ss</sub>)(E₁ cos α)<sup>n−1</sup>]이고, E₁ = e<sup>−TR/T1</sup>, M<sub>ss</sub>는 steady state의 M입니다. 1.5 T의 대표적인 값을 썼고 혈액의 T1은 1480 ms입니다. 동맥은 실제보다 굵게 그렸고 정맥은 그리지 않았습니다.',
+    '<b>About the model.</b> All blood moves at one speed, without pulsation or a slow layer at the wall. Signal at the n-th pulse: sin α · [M<sub>ss</sub> + (1 − M<sub>ss</sub>)(E₁ cos α)<sup>n−1</sup>], with E₁ = e<sup>−TR/T1</sup> and M<sub>ss</sub> the steady state. Typical values for 1.5 T, blood T1 1480 ms. Arteries are drawn wider than they are, and veins are left out.':
+        '<b>모델에 대하여.</b> 혈액은 모두 같은 속도로 움직이며, 박동이나 혈관벽 근처의 느린 층은 없습니다. n번째 pulse의 signal은 sin α · [M<sub>ss</sub> + (1 − M<sub>ss</sub>)(E₁ cos α)<sup>n−1</sup>]이고, E₁ = e<sup>−TR/T1</sup>, M<sub>ss</sub>는 steady state의 M입니다. 1.5 T의 대표적인 값을 썼고 혈액의 T1은 1480 ms입니다. 동맥은 실제보다 굵게 그렸고 정맥은 그리지 않았습니다.',
 
     // Step 2: flow void
     'Then why are the same arteries black on a T2 image?':
@@ -132,9 +132,9 @@ I18N.add({
     '{0} got both pulses':
         '{0}가 두 pulse를 모두 받음',
     'read at TE':
-        'TE에 readout',
+        '영상은 TE에 얻음',
     'blood: read at TE':
-        '혈액: TE에 readout',
+        '혈액 signal은 TE에 측정',
     'Grey matter':
         'Gray matter',
     'large sinuses':
@@ -154,9 +154,9 @@ I18N.add({
     '<strong>180° pulse.</strong> {0} of the outlined blood is still in the slice and gets both pulses. The rest is already outside.':
         '<strong>180° pulse.</strong> 테두리로 표시한 혈액의 {0}는 아직 slice 안에 있어 두 pulse를 모두 받습니다. 나머지는 이미 벗어났습니다.',
     '<strong>Coming back.</strong> Tissue and blood got both pulses. Their protons return in step.':
-        '<strong>돌아오는 중.</strong> 조직도 혈액도 두 pulse를 모두 받았으므로 proton의 phase가 다시 맞아 갑니다.',
+        '<strong>Rephasing.</strong> 조직도 혈액도 두 pulse를 모두 받았으므로 proton의 phase가 다시 맞아 갑니다.',
     '<strong>Coming back.</strong> Only protons that got both pulses return in step. All others stay dephased.':
-        '<strong>돌아오는 중.</strong> 두 pulse를 모두 받은 proton만 phase가 다시 맞아 갑니다. 나머지는 어긋난 채로 남습니다.',
+        '<strong>Rephasing.</strong> 두 pulse를 모두 받은 proton만 phase가 다시 맞아 갑니다. 나머지는 어긋난 채로 남습니다.',
     '<strong>Echo and flow void.</strong> Between the pulses the blood moved {0} mm and left the {1} mm slice. It gives no echo, so the vessels are black.':
         '<strong>Echo와 flow void.</strong> 두 pulse 사이에 혈액은 {0} mm 움직여 두께 {1} mm인 slice를 벗어났습니다. Echo가 없으므로 혈관이 검게 보입니다.',
     '<strong>No flow void.</strong> Blood at rest gets both pulses and is bright here. When a flow void is missing, the flow may be slow or stopped.':
@@ -168,11 +168,11 @@ I18N.add({
     '<b>Bright in step 1, black here.</b> A gradient echo has no 180° pulse. Blood that was excited in the slice gives its echo even after it has moved out. A spin echo has to hit the same blood twice.':
         '<b>1단계에서는 밝고 여기서는 검은 이유.</b> Gradient echo에는 180° pulse가 없습니다. Slice 안에서 excitation된 혈액은 밖으로 나간 뒤에도 echo를 만듭니다. Spin echo에서는 같은 혈액이 pulse를 두 번 받아야 합니다.',
     '<b>In the clinic.</b> Black carotid and basilar arteries and black large sinuses on T2 images are normal: the blood is fast. When the flow void of an artery is missing, think of slow flow, dissection or occlusion, and check with MRA. In the transverse and sigmoid sinus slow normal flow can also remove the flow void. Compare with other sequences before you call it a thrombosis. A black vessel is not proof of flow either: a fresh clot with deoxyhaemoglobin can be dark too.':
-        '<b>임상에서.</b> T2 영상에서 carotid artery, basilar artery와 큰 sinus가 검게 보이는 것은 정상입니다. 혈류가 빠르기 때문입니다. 동맥의 flow void가 보이지 않으면 느린 혈류, dissection, occlusion을 생각하고 MRA로 확인합니다. Transverse sinus와 sigmoid sinus에서는 정상이지만 느린 혈류 때문에 flow void가 사라지기도 합니다. Thrombosis라고 판단하기 전에 다른 sequence와 비교해야 합니다. 혈관이 검다고 해서 반드시 혈류가 있는 것도 아닙니다. Deoxyhemoglobin이 든 급성기 clot도 어두울 수 있습니다.',
+        '<b>임상 영상.</b> T2 영상에서 carotid artery, basilar artery와 큰 sinus가 검게 보이는 것은 정상입니다. 혈류가 빠르기 때문입니다. 동맥의 flow void가 보이지 않으면 느린 혈류, dissection, occlusion을 생각하고 MRA로 확인합니다. Transverse sinus와 sigmoid sinus에서는 정상이지만 느린 혈류 때문에 flow void가 사라지기도 합니다. Thrombosis라고 판단하기 전에 다른 sequence와 비교해야 합니다. 혈관이 검다고 해서 반드시 혈류가 있는 것도 아닙니다. Deoxyhemoglobin이 든 급성기 clot도 어두울 수 있습니다.',
     '<b>Other images.</b> With a short TE (T1, proton density) less blood escapes and the void is weaker. Slow blood that enters the first slices of a stack can even be bright, for the reason shown in step 1. Fast spin echo needs many 180° pulses, so blood misses them even more easily.':
         '<b>다른 영상에서는.</b> TE가 짧은 T1, proton density 영상에서는 빠져나가는 혈액이 적어 flow void가 약합니다. 여러 slice 가운데 맨 처음 몇 장으로 들어오는 느린 혈액은 1단계에서 본 이유로 오히려 밝을 수도 있습니다. Fast spin echo는 180° pulse가 여러 번 필요하므로 혈액이 pulse를 놓치기가 더 쉽습니다.',
-    '<b>Model.</b> All blood moves at one speed at a right angle to the slice, and both pulses hit the same sharp slice. TR 4000 ms, typical values for 1.5 T, blood T2 240 ms. Blood that misses the 180° pulse stays dephased by the gradients of the sequence and counts as zero. In the side view the signal fades faster than in real tissue, so that the echo is easy to see. Turbulence is left out; it makes the void stronger.':
-        '<b>모델.</b> 혈액은 모두 같은 속도로 slice를 직각으로 지나고, 두 pulse는 경계가 뚜렷한 같은 slice에 작용합니다. TR은 4000 ms이고 1.5 T의 대표적인 값을 썼으며 혈액의 T2는 240 ms입니다. 180° pulse를 받지 못한 혈액은 sequence의 gradient 때문에 phase가 어긋난 채로 남으므로 signal을 0으로 보았습니다. 옆에서 본 그림에서는 echo가 잘 보이도록 signal이 실제 조직보다 빨리 약해지게 그렸습니다. 난류는 넣지 않았으며, 난류가 있으면 flow void가 더 뚜렷해집니다.',
+    '<b>About the model.</b> All blood moves at one speed at a right angle to the slice, and both pulses hit the same sharp slice. TR 4000 ms, typical values for 1.5 T, blood T2 240 ms. Blood that misses the 180° pulse stays dephased by the gradients of the sequence and counts as zero. In the side view the signal fades faster than in real tissue, so that the echo is easy to see. Turbulence is left out; it makes the void stronger.':
+        '<b>모델에 대하여.</b> 혈액은 모두 같은 속도로 slice를 직각으로 지나고, 두 pulse는 경계가 뚜렷한 같은 slice에 작용합니다. TR은 4000 ms이고 1.5 T의 대표적인 값을 썼으며 혈액의 T2는 240 ms입니다. 180° pulse를 받지 못한 혈액은 sequence의 gradient 때문에 phase가 어긋난 채로 남으므로 signal을 0으로 보았습니다. 옆에서 본 그림에서는 echo가 잘 보이도록 signal이 실제 조직보다 빨리 약해지게 그렸습니다. 난류는 넣지 않았으며, 난류가 있으면 flow void가 더 뚜렷해집니다.',
 
     // Step 3: phase contrast
     'Can the image show how fast blood flows, and which way?':
@@ -197,6 +197,8 @@ I18N.add({
         'VENC (180°가 되는 속도)',
     'Protons in the gradient':
         'Gradient 속의 proton',
+    'Phase image':
+        'Phase 영상',
     'colour = precession speed':
         '색 = precession 속도',
     'bright = to the head':
@@ -228,7 +230,7 @@ I18N.add({
     'vein':
         '정맥',
     'read after both halves':
-        '전반과 후반이 끝난 뒤 readout',
+        '영상은 gradient가 끝난 뒤 얻음',
     'reversed':
         '뒤집힘',
     'Tissue':
@@ -255,24 +257,24 @@ I18N.add({
         '<strong>한계에 가깝습니다.</strong> 동맥 중심의 phase가 180°에 가깝습니다. Noise만으로도 일부 voxel의 부호가 뒤바뀝니다.',
     '<strong>At the limit.</strong> The phase in the centre of the vein is close to −180°. Noise already gives single voxels the wrong sign.':
         '<strong>한계에 가깝습니다.</strong> 정맥 중심의 phase가 −180°에 가깝습니다. Noise만으로도 일부 voxel의 부호가 뒤바뀝니다.',
-    '<strong>Only the motion is left.</strong> The tissue is in step again. All blood protons share one phase, which the image shows as velocity.':
-        '<strong>움직임만 남았습니다.</strong> 조직은 phase가 다시 맞습니다. 혈액의 proton은 모두 같은 phase를 가지며, 영상은 이 phase를 속도로 보여 줍니다.',
-    '<strong>Only the motion is left.</strong> The tissue is in step again. All blood protons share one phase, which the image shows as velocity. Now lower VENC below {0} cm/s.':
-        '<strong>움직임만 남았습니다.</strong> 조직은 phase가 다시 맞고, 혈액의 proton에는 모두 같은 phase가 남아 영상에 속도로 나타납니다. 이제 VENC를 {0} cm/s보다 낮춰 보세요.',
+    '<strong>Only the motion is left.</strong> The tissue is in step again. Faster blood has a larger phase, shown in the image as velocity.':
+        '<strong>움직임만 남았습니다.</strong> 조직은 phase가 다시 맞습니다. 혈액은 빠를수록 phase가 크고, 영상은 이 phase를 속도로 보여 줍니다.',
+    '<strong>Only the motion is left.</strong> The tissue is in step again. Faster blood has a larger phase, shown in the image as velocity. Now lower VENC below {0} cm/s.':
+        '<strong>움직임만 남았습니다.</strong> 조직은 phase가 다시 맞고, 혈액에는 속도에 비례하는 phase가 남아 영상에 속도로 나타납니다. 이제 VENC를 {0} cm/s보다 낮춰 보세요.',
     '<strong>Aliasing.</strong> A phase of {0}° looks the same as {1}°. In the centre of the {2} the image shows {3} cm/s instead of {4}.':
         '<strong>Aliasing.</strong> {0}°의 phase는 {1}°와 똑같이 보입니다. {2} 중심의 속도가 {4} cm/s가 아니라 {3} cm/s로 나타납니다.',
     '<strong>Aliasing.</strong> A phase of {0}° looks the same as 180° or −180°. In the centre of the {1} the image shows {2} or −{3} cm/s instead of {4}.':
         '<strong>Aliasing.</strong> {0}°의 phase는 180°나 −180°와 똑같이 보입니다. {1} 중심의 속도가 {4} cm/s가 아니라 {2} 또는 −{3} cm/s로 나타납니다.',
     '<b>VENC</b> (velocity encoding) is the velocity that gives a phase of 180°. Phase = 180° × v / VENC. A stronger or longer gradient pair makes the scan more sensitive, so its VENC is lower.':
         '<b>VENC</b>(velocity encoding)는 phase가 180°가 되는 속도입니다. Phase = 180° × v / VENC입니다. Gradient 쌍이 강하거나 길수록 속도에 더 민감해지므로 VENC가 낮아집니다.',
-    '<b>Choosing VENC.</b> Too low: the fastest blood, usually in the centre of the vessel, is aliased. Too high: slow flow is lost in noise. A common rule is 20 to 25% above the highest velocity expected. Typical choices are about 80 to 100 cm/s for large arteries, 20 to 40 cm/s for veins, and 10 to 20 cm/s for CSF in the aqueduct, more in normal pressure hydrocephalus.':
-        '<b>VENC 정하기.</b> 너무 낮으면 가장 빠른 혈액, 보통 혈관 중심에서 aliasing이 생깁니다. 너무 높으면 느린 흐름이 noise에 묻힙니다. 흔히 예상되는 최고 속도보다 20~25% 높게 잡습니다. 대표적인 값은 큰 동맥에서 약 80~100 cm/s, 정맥에서 20~40 cm/s, aqueduct의 CSF에서 10~20 cm/s이고, normal pressure hydrocephalus에서는 더 높게 잡습니다.',
+    '<b>Choosing VENC.</b> Too low: the fastest blood, usually in the centre of the vessel, is aliased. Too high: slow flow is lost in noise. A common rule is 20 to 25% above the highest velocity expected. Typical choices are about 80 to 100 cm/s for arteries inside the skull, 100 to 150 cm/s for the carotid artery in the neck, 150 to 200 cm/s for the aorta, 20 to 40 cm/s for veins, and 10 to 20 cm/s for CSF in the aqueduct, more in normal pressure hydrocephalus.':
+        '<b>VENC 정하기.</b> 너무 낮으면 가장 빠른 혈액, 보통 혈관 중심에서 aliasing이 생깁니다. 너무 높으면 느린 흐름이 noise에 묻힙니다. 흔히 예상되는 최고 속도보다 20~25% 높게 잡습니다. 대표적인 값은 머리 안의 동맥에서 약 80~100 cm/s, 목의 carotid artery에서 100~150 cm/s, aorta에서 150~200 cm/s, 정맥에서 20~40 cm/s, aqueduct의 CSF에서 10~20 cm/s이고, normal pressure hydrocephalus에서는 더 높게 잡습니다.',
     '<b>Other phases.</b> Field inhomogeneity also changes the phase. The scanner repeats the measurement without the gradient pair and subtracts the two. Only the phase of motion is left. (Many scanners use two opposite pairs of half the strength, with the same result.)':
-        '<b>다른 원인의 phase.</b> Field inhomogeneity도 phase를 바꿉니다. 그래서 스캐너는 gradient 쌍 없이 한 번 더 측정한 뒤 두 결과를 뺍니다. 그러면 움직임이 만든 phase만 남습니다. (세기가 절반이고 방향이 반대인 두 gradient 쌍을 쓰는 스캐너도 많으며, 결과는 같습니다.)',
+        '<b>다른 원인의 phase.</b> 자기장 불균일도 phase를 바꿉니다. 그래서 스캐너는 gradient 쌍 없이 한 번 더 측정한 뒤 두 결과를 뺍니다. 그러면 움직임이 만든 phase만 남습니다. (세기가 절반이고 방향이 반대인 두 gradient 쌍을 쓰는 스캐너도 많으며, 결과는 같습니다.)',
     '<b>Compare with diffusion (2.4).</b> There a much stronger gradient pair meets random motion: the phases differ from proton to proton and the signal drops. Here all protons of a voxel move together: the signal stays, and only its phase changes. Velocity × area of the vessel gives the flow in ml/s, if the slice crosses the vessel at a right angle.':
         '<b>Diffusion(2.4)과 비교.</b> Diffusion에서는 훨씬 강한 gradient 쌍을 쓰고 움직임이 무작위입니다. Proton마다 phase가 달라져 signal이 줄어듭니다. 여기서는 한 voxel의 proton이 모두 함께 움직이므로 signal은 그대로이고 phase만 바뀝니다. Slice가 혈관을 직각으로 자르면 속도 × 혈관 단면적으로 혈류량(ml/s)을 구할 수 있습니다.',
-    '<b>Model.</b> Two gradient halves of 3 ms each, 1.3 mT/m at a VENC of 100 cm/s. In both vessels the velocity falls from the centre to the wall. The vein flows the other way at up to 25 cm/s. Typical velocities, voxels of 0.5 mm, phase noise of 8°.':
-        '<b>모델.</b> Gradient는 전반과 후반이 각각 3 ms이고, VENC 100 cm/s에서 세기는 1.3 mT/m입니다. 두 혈관 모두 중심에서 벽으로 갈수록 속도가 줄어듭니다. 정맥은 최고 25 cm/s로 반대쪽으로 흐릅니다. 속도는 대표적인 값이고, voxel은 0.5 mm, phase noise는 8°입니다.'
+    '<b>About the model.</b> Two gradient halves of 3 ms each, 1.3 mT/m at a VENC of 100 cm/s. In both vessels the velocity falls from the centre to the wall. The vein flows the other way at up to 25 cm/s. Typical velocities, voxels of 0.5 mm, phase noise of 8°.':
+        '<b>모델에 대하여.</b> Gradient는 전반과 후반이 각각 3 ms이고, VENC 100 cm/s에서 세기는 1.3 mT/m입니다. 두 혈관 모두 중심에서 벽으로 갈수록 속도가 줄어듭니다. 정맥은 최고 25 cm/s로 반대쪽으로 흐릅니다. 속도는 대표적인 값이고, voxel은 0.5 mm, phase noise는 8°입니다.'
 }, [
     'Flow',
     'Inflow',
@@ -287,7 +289,6 @@ I18N.add({
     'slice',
     'echo',
     'gradient',
-    'Phase image',
     'Phase (°)',
     'cm/s',
     'phase {0}°',

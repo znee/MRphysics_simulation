@@ -173,6 +173,9 @@ class Lesson extends Controls {
         if (this.first) Object.assign(this.S, this.first, { speed: this.S.speed });
     }
 
+    /** Has the reader changed a value that Reset would restore? */
+    touched() { return !!this.first && Object.keys(this.first).some(k => k !== 'speed' && this.first[k] !== this.S[k]); }
+
     // ---------- Stage ----------
 
     renderStage() {
@@ -195,12 +198,14 @@ class Lesson extends Controls {
 
     /** Draw the current step at the current progress and refresh the read-outs */
     redraw() {
+        if (!document.getElementById('workspace').offsetWidth) return;       // hidden page: a resize event follows when it is shown
         const box = document.querySelector('.caption'), before = box.offsetHeight;
         const out = this.step.draw(this.u, this);
         const [text, time] = Array.isArray(out) ? out : [out, ''];
         this.caption(say(text || ''), say(time));
         if (box.offsetHeight !== before) this.step.draw(this.u, this);     // the panels changed size with the caption
         this.scrub.value = Math.round(this.u * 1000);
+        document.getElementById('btn-reset').disabled = this.runState === 'idle' && !this.touched();
         this.refresh();
     }
 
@@ -289,7 +294,7 @@ class Lesson extends Controls {
             <section class="card control-card" ${(s.controls || []).length ? '' : 'hidden'}></section>
             <section class="more">
                 <details class="card" ${advanced.length ? '' : 'hidden'}><summary>${say('More controls')}</summary><div class="adv"></div></details>
-                <details class="card" ${s.explain ? '' : 'hidden'}><summary>${say('Explain more')}</summary><div class="explain">${s.explain || ''}</div></details>
+                <details class="card" ${s.explain ? '' : 'hidden'}><summary>${say('Explain more')}</summary><div class="explain">${I18N.lang === 'en' ? I18N.bind(s.explain || '') : s.explain || ''}</div></details>
                 <div class="step-nav"></div>
                 <p class="credit">Jinhee Jang, MD, PhD<br>Department of Radiology, Seoul St. Mary's Hospital</p>
             </section>`;

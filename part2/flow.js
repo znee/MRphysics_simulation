@@ -219,7 +219,7 @@ function drawProtons(canvas, { t, v, sign, read }) {
         });
     };
     row(98 + r, 'Tissue: stays in place', 0, Tissue.gm.color);
-    row(h - 8 - r, S.vPc ? say`Blood: ${S.vPc} cm/s to the head` : 'Blood: stands still', v, C.magenta);
+    row(Math.min(h - 8 - r, 98 + 3 * r + 60), S.vPc ? say`Blood: ${S.vPc} cm/s to the head` : 'Blood: stands still', v, C.magenta);
 }
 
 /** Step 3: the phase image. Returns the vessel in whose centre noise alone turns single voxels over, if there is one */
@@ -277,7 +277,7 @@ const steps = [
             answer: 1,
             feedback: 'Blood enters the slab with its full M. Its T1 is long (about 1.5 s), so blood that stays in the slab ends up even darker than white matter.'
         },
-        run: 'Let the blood flow', duration: 11000,
+        run: 'Let the blood flow', duration: 11000, live: ['v'],
         controls: [
             { type: 'range', key: 'v', label: 'Blood velocity', min: 0, max: 100, step: 5, fmt: v => `${v} cm/s` },
             { type: 'range', key: 'slab', label: 'Slab thickness', min: 5, max: 80, step: 5, fmt: v => `${v} mm` }
@@ -289,9 +289,9 @@ const steps = [
         explain: `
             <p><b>Time of flight.</b> A spoiled gradient echo with a short TR saturates everything that stays in the slab. The signal of blood depends on the number of pulses it has met: depth in the slab divided by (velocity × TR).</p>
             <p><b>What helps.</b> Fast flow, a thin slab, a longer TR, and vessels that cross the slab at a right angle. A larger flip angle makes the tissue darker, but also uses up the blood sooner. TOF of the head therefore often uses several thin overlapping slabs, or a flip angle that rises along the slab.</p>
-            <p><b>What goes wrong.</b> Slow blood gets many pulses and fades: behind a tight stenosis, in an aneurysm sac, in vessels that run within the slab. A vessel that is missing on TOF is not proof of an occlusion. The reverse also happens: fat and methaemoglobin in a subacute clot are bright because of their short T1, without any flow.</p>
+            <p><b>What goes wrong.</b> Blood that meets many pulses fades: slow blood, as in an aneurysm sac or beyond a tight stenosis, but also fast blood in a vessel that runs within the slab for a long way. In and just behind a stenosis the flow is turbulent as well: the protons of a voxel lose step and the signal drops. TOF therefore makes a stenosis look tighter than it is. A vessel that is missing on TOF is not proof of an occlusion. The reverse also happens: fat and methaemoglobin in a subacute clot are bright because of their short T1, without any flow.</p>
             <p><b>Arteries only.</b> Most veins of the head flow the other way and enter the slab from the top. A saturation band above the slab darkens this blood before it comes in.</p>
-            <p><b>Model.</b> All blood moves at one speed, without pulsation or a slow layer at the wall. Signal at the n-th pulse: sin α · [M<sub>ss</sub> + (1 − M<sub>ss</sub>)(E₁ cos α)<sup>n−1</sup>], with E₁ = e<sup>−TR/T1</sup> and M<sub>ss</sub> the steady state. Typical values for 1.5 T, blood T1 1480 ms. Arteries are drawn wider than they are, and veins are left out.</p>`,
+            <p><b>About the model.</b> All blood moves at one speed, without pulsation or a slow layer at the wall. Signal at the n-th pulse: sin α · [M<sub>ss</sub> + (1 − M<sub>ss</sub>)(E₁ cos α)<sup>n−1</sup>], with E₁ = e<sup>−TR/T1</sup> and M<sub>ss</sub> the steady state. Typical values for 1.5 T, blood T1 1480 ms. Arteries are drawn wider than they are, and veins are left out.</p>`,
         views: [{ id: 'side', title: 'The slab from the side', sub: 'brightness = M along B₀', cls: 'wide' }, { id: 'img', title: 'The image', sub: 'slice at the far end' }],
         plots: [{ id: 'along', title: 'Signal along the vessel', sub: 'at the last pulse', cls: 'wide' }, { id: 'speed', title: 'Signal in the slice shown' }],
         draw(u, l) {
@@ -340,7 +340,7 @@ const steps = [
             answer: 1,
             feedback: 'In the 50 ms between the pulses the blood moves 15 mm, three times the thickness of the slice. Without the 180° pulse it gives no echo. The black vessel is called a flow void.'
         },
-        run: 'Make a spin echo', duration: 10000,
+        run: 'Make a spin echo', duration: 10000, live: ['vSe'],
         controls: [
             { type: 'range', key: 'vSe', label: 'Blood velocity', min: 0, max: 60, step: 1, fmt: v => `${v} cm/s` },
             { type: 'range', key: 'te', label: 'Echo time TE', min: 10, max: 120, step: 5, fmt: v => `${v} ms` }
@@ -351,7 +351,7 @@ const steps = [
             <p><b>Bright in step 1, black here.</b> A gradient echo has no 180° pulse. Blood that was excited in the slice gives its echo even after it has moved out. A spin echo has to hit the same blood twice.</p>
             <p><b>In the clinic.</b> Black carotid and basilar arteries and black large sinuses on T2 images are normal: the blood is fast. When the flow void of an artery is missing, think of slow flow, dissection or occlusion, and check with MRA. In the transverse and sigmoid sinus slow normal flow can also remove the flow void. Compare with other sequences before you call it a thrombosis. A black vessel is not proof of flow either: a fresh clot with deoxyhaemoglobin can be dark too.</p>
             <p><b>Other images.</b> With a short TE (T1, proton density) less blood escapes and the void is weaker. Slow blood that enters the first slices of a stack can even be bright, for the reason shown in step 1. Fast spin echo needs many 180° pulses, so blood misses them even more easily.</p>
-            <p><b>Model.</b> All blood moves at one speed at a right angle to the slice, and both pulses hit the same sharp slice. TR 4000 ms, typical values for 1.5 T, blood T2 240 ms. Blood that misses the 180° pulse stays dephased by the gradients of the sequence and counts as zero. In the side view the signal fades faster than in real tissue, so that the echo is easy to see. Turbulence is left out; it makes the void stronger.</p>`,
+            <p><b>About the model.</b> All blood moves at one speed at a right angle to the slice, and both pulses hit the same sharp slice. TR 4000 ms, typical values for 1.5 T, blood T2 240 ms. Blood that misses the 180° pulse stays dephased by the gradients of the sequence and counts as zero. In the side view the signal fades faster than in real tissue, so that the echo is easy to see. Turbulence is left out; it makes the void stronger.</p>`,
         views: [{ id: 'side', title: 'The slice from the side', sub: 'brightness = signal', cls: 'wide' }, { id: 'img', title: 'The image', sub: 'every vessel at this velocity' }],
         plots: [{ id: 'speed', title: 'Echo signal for each blood velocity' }],
         draw(u, l) {
@@ -411,10 +411,10 @@ const steps = [
         ],
         explain: `
             <p><b>VENC</b> (velocity encoding) is the velocity that gives a phase of 180°. Phase = 180° × v / VENC. A stronger or longer gradient pair makes the scan more sensitive, so its VENC is lower.</p>
-            <p><b>Choosing VENC.</b> Too low: the fastest blood, usually in the centre of the vessel, is aliased. Too high: slow flow is lost in noise. A common rule is 20 to 25% above the highest velocity expected. Typical choices are about 80 to 100 cm/s for large arteries, 20 to 40 cm/s for veins, and 10 to 20 cm/s for CSF in the aqueduct, more in normal pressure hydrocephalus.</p>
+            <p><b>Choosing VENC.</b> Too low: the fastest blood, usually in the centre of the vessel, is aliased. Too high: slow flow is lost in noise. A common rule is 20 to 25% above the highest velocity expected. Typical choices are about 80 to 100 cm/s for arteries inside the skull, 100 to 150 cm/s for the carotid artery in the neck, 150 to 200 cm/s for the aorta, 20 to 40 cm/s for veins, and 10 to 20 cm/s for CSF in the aqueduct, more in normal pressure hydrocephalus.</p>
             <p><b>Other phases.</b> Field inhomogeneity also changes the phase. The scanner repeats the measurement without the gradient pair and subtracts the two. Only the phase of motion is left. (Many scanners use two opposite pairs of half the strength, with the same result.)</p>
             <p><b>Compare with diffusion (2.4).</b> There a much stronger gradient pair meets random motion: the phases differ from proton to proton and the signal drops. Here all protons of a voxel move together: the signal stays, and only its phase changes. Velocity × area of the vessel gives the flow in ml/s, if the slice crosses the vessel at a right angle.</p>
-            <p><b>Model.</b> Two gradient halves of 3 ms each, 1.3 mT/m at a VENC of 100 cm/s. In both vessels the velocity falls from the centre to the wall. The vein flows the other way at up to 25 cm/s. Typical velocities, voxels of 0.5 mm, phase noise of 8°.</p>`,
+            <p><b>About the model.</b> Two gradient halves of 3 ms each, 1.3 mT/m at a VENC of 100 cm/s. In both vessels the velocity falls from the centre to the wall. The vein flows the other way at up to 25 cm/s. Typical velocities, voxels of 0.5 mm, phase noise of 8°.</p>`,
         views: [{ id: 'row', title: 'Protons in the gradient', sub: 'colour = precession speed', cls: 'wide' }, { id: 'img', title: 'Phase image', sub: 'bright = to the head' }],
         plots: [{ id: 'phases', title: 'Phase of the ten protons' }, { id: 'profile', title: 'Velocity along the yellow line' }],
         link: { label: 'Continue: 2.6 Perfusion →', href: 'perfusion.html' },
@@ -453,11 +453,11 @@ const steps = [
             if (S.vPc === 0) return ['<strong>Nothing is left in the artery.</strong> Without motion the two halves cancel, in the blood as in the tissue. Only the vein still flows.', time];
             if (flipped) return [flipped === 'artery' ? '<strong>At the limit.</strong> The phase in the centre of the artery is close to 180°. Noise already gives single voxels the wrong sign.'
                 : '<strong>At the limit.</strong> The phase in the centre of the vein is close to −180°. Noise already gives single voxels the wrong sign.', time];
-            return [S.vPc > 10 ? say`<strong>Only the motion is left.</strong> The tissue is in step again. All blood protons share one phase, which the image shows as velocity. Now lower VENC below ${S.vPc} cm/s.`
-                : '<strong>Only the motion is left.</strong> The tissue is in step again. All blood protons share one phase, which the image shows as velocity.', time];
+            return [S.vPc > 10 ? say`<strong>Only the motion is left.</strong> The tissue is in step again. Faster blood has a larger phase, shown in the image as velocity. Now lower VENC below ${S.vPc} cm/s.`
+                : '<strong>Only the motion is left.</strong> The tissue is in step again. Faster blood has a larger phase, shown in the image as velocity.', time];
         }
     }
 ];
 
-const lesson = new Lesson({ steps, state: S });
+const lesson = new Lesson({ steps, state: S, fresh: true });
 Brain.load().then(() => lesson.redraw());

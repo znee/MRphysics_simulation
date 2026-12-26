@@ -62,10 +62,10 @@ const I18N = (() => {
         return out;
     }
 
-    /** No line break between a number and its unit ("5 mm") */
-    const bind = s => s.replace(/([\d}]) (?=(?:ms|mm|cm|µm|mT|ml|mM|Hz|kHz|ppm|T|s)(?![A-Za-z]))/g, '$1\u00a0');
-    /** Nor between a term, value or bracket and its Korean ending ("90°에서"), nor inside "k-space" and "Part 1" */
-    const glue = s => bind(s).replace(/([°*)%}"])((?:<\/\w+>)*)(?=[가-힣])/g, '$1$2\u2060').replace(/k-(?=space)/gi, '$&\u2060').replace(/Part (?=\d)/g, 'Part\u00a0');
+    /** No line break between a number and its unit ("5 mm"), nor in "b = 0" */
+    const bind = s => s.replace(/([\d}⁰¹²³⁴-⁹]) (?=(?:ms|mm|cm|µm|mT|ml|mM|Hz|kHz|ppm|min|°C|T|s|g)(?![A-Za-z]))/g, '$1\u00a0').replace(/\bb = (?=[\d{])/g, 'b\u00a0=\u00a0');
+    /** Nor between a term, value or bracket and its Korean ending ("90°에서"), nor inside "k-space", "T1-weighted" and "Part 1" */
+    const glue = s => bind(s).replace(/([°*)%}"])((?:<\/\w+>)*)(?=[가-힣])/g, '$1$2\u2060').replace(/k-(?=space)|T[12]\*?-(?=weighted)/gi, '$&\u2060').replace(/Part (?=\d)/g, 'Part\u00a0');
 
     const templates = new WeakMap(), filled = new Set();   // filled: results that may pass through say() again
     function say(text, ...values) {
