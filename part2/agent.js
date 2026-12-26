@@ -4,7 +4,7 @@
  * Gadolinium adds its own rate to the relaxation of the water around it: 1/T1 = 1/T1₀ + r₁C, 1/T2 = 1/T2₀ + r₂C.
  * Everything else follows from the concentration C (mM = mmol/L): in the tissue, in the blood, in the bladder.
  * Every picture is a function of the progress u and the settings S. Tissue values, r₁, r₂ and signal formulas from
- * contrast.js (1.5 T). Blood after the standard dose: Parker et al. 2006 with a slower tail; leak: Tofts model.
+ * contrast.js (1.5 T), the head from head.js. Blood after the standard dose: Parker et al. 2006 with a slower tail; leak: Tofts model.
  *
  * Colours: green = the agent; magenta = the lesion; pale blue = venous blood in the sinus; white = recovered water, the signal;
  * blue / aqua = what T1 / T2 does; orange = RF pulse; yellow = the place to compare (spot B, lowest point of the bladder).
@@ -23,7 +23,7 @@ const S = {
 
 const signal = (tissue, conc, seq = Tissue.SEQ.t1) => Tissue.spinEcho(withAgent(tissue, conc), seq).S;
 const mM = c => `${c < 0.095 ? c.toFixed(2) : c < 9.95 ? c.toFixed(1) : c.toFixed(0)} mM`;
-const loadBrain = lesson => Brain.load().then(() => lesson.redraw());
+const loadHead = lesson => Head.load().then(() => lesson.redraw());
 
 /** Repeatable random numbers 0 … 1 */
 const random = seed => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -141,25 +141,27 @@ function signals(min, leak) {
     };
 }
 
-// ===================== Brain slices =====================
+// ===================== Head slices =====================
 
+/** The choroid plexus in both atria; venous blood in the superior sagittal sinus (back and front), the straight sinus and the deep veins. Vessels are void on the map */
 const NORMAL = {
-    plexus: [{ x: 306, y: 306, rx: 14, ry: 8, angle: 0.6, on: ['csf'] }, { x: 208, y: 305, rx: 13, ry: 6, angle: -0.45, on: ['csf'] }],
-    sinus: [{ x: 252, y: 404, rx: 11, ry: 12, on: ['csf', 'gm', 'wm'] }]
+    plexus: [{ x: 319, y: 323, rx: 10, ry: 13, on: ['csf', 'gm', 'void'] }, { x: 199, y: 329, rx: 8, ry: 11, on: ['csf', 'gm', 'void'] }],
+    sinus: [{ x: 265, y: 465, rx: 10, ry: 5 }, { x: 262, y: 460, rx: 8, ry: 8, on: ['void'] }, { x: 265, y: 60, rx: 6, ry: 6, on: ['void'] },
+        { x: 263, y: 363, rx: 9, ry: 13, on: ['void'] }, { x: 259, y: 311, rx: 22, ry: 19, on: ['void'] }]
 };
 /** Step 2: a tumour in the frontal lobe; its oedema stays in the white matter */
-const tumourSlice = new Slice({ oedema: [{ x: 189, y: 174, rx: 44, wobble: 0.08, on: ['wm'] }], lesion: [{ x: 187, y: 170, rx: 19, wobble: 0.06 }], ...NORMAL });
+const tumourSlice = new HeadSlice({ oedema: [{ x: 204, y: 126, rx: 40, wobble: 0.08, on: ['wm'] }], lesion: [{ x: 203, y: 126, rx: 17, wobble: 0.06 }], ...NORMAL });
 /** Step 3, another patient: tumour A at the back, bleed B in the putamen */
-const twoSpotSlice = new Slice({
-    oedema: [{ x: 352, y: 338, rx: 42, wobble: 0.08, on: ['wm'] }], lesion: [{ x: 354, y: 338, rx: 17, wobble: 0.06 }],
-    bleed: [{ x: 186, y: 252, rx: 13, ry: 21, angle: -0.25, wobble: 0.05 }], ...NORMAL
+const twoSpotSlice = new HeadSlice({
+    oedema: [{ x: 350, y: 342, rx: 38, wobble: 0.08, on: ['wm'] }], lesion: [{ x: 350, y: 343, rx: 15, wobble: 0.06 }],
+    bleed: [{ x: 205, y: 226, rx: 11, ry: 20, angle: 0.1, wobble: 0.05 }], ...NORMAL
 });
 const T1W_WINDOW = { min: 0.05, max: 0.65 };
 const NORMAL_NAMES = [
-    { text: 'Venous sinus', at: [44, 435], to: [244, 398], color: SINUS },
-    { text: 'Choroid plexus', at: [468, 432], to: [312, 313], align: 'right' }
+    { text: 'Choroid plexus', short: 'Plexus', at: [66, 488], to: [199, 330] },
+    { text: 'Venous sinus', short: 'Sinus', at: [446, 488], to: [273, 465], align: 'right', color: SINUS }
 ];
-const SPOTS = [{ x: 354, y: 338, dx: 1, dy: 0.35, gap: 21, text: 'A' }, { x: 186, y: 252, dx: -1, dy: -0.25, gap: 17, text: 'B', color: C.yellow }];
+const SPOTS = [{ x: 350, y: 343, dx: 0.6, dy: 1, gap: 19, text: 'A' }, { x: 205, y: 226, dx: -1, dy: -0.25, gap: 15, text: 'B', color: C.yellow }];
 
 /** Value of a 256 × 256 picture at the map pixel (x, y), between two pixels of a row */
 function sample(values, x, y) {
@@ -171,7 +173,10 @@ function sample(values, x, y) {
 
 const minutes = u => u < 0.45 ? u / 0.45 : 1 + 9 * (u - 0.45) / 0.55;               // the first minute is played slowly
 const clock = min => { const s = Math.floor(min * 60 + 0.01); return say`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`; };
-const CELL = 0.82, PACKED = 0.945;  // share of its field in width and height. With round corners the cells of the lesion leave 40% space, those of normal brain 20% as in 2.4
+const CORNER = 0.35;                // radius of the corners of a cell as a share of its shorter side
+/** Width and height of a cell as a share of its field, so that `space` of the field stays free: 40% in the lesion, 20% in normal brain as in 2.4 */
+const cellSize = (space, field, row) => Math.sqrt((1 - space) / (1 - (4 - Math.PI) * CORNER ** 2 * Math.min(field, row) / Math.max(field, row)));
+const CELL = cellSize(VE, 1, 1);    // the largest cells of the lesion: those in square fields
 const AREA_PER_DOT = 440;           // px² of blood or free space for one dot at 1 mM
 const agentDots = (() => { const r = random(11); return Array.from({ length: 320 }, () => ({ x: r(), y: r(), speed: 0.7 + 0.5 * r(), wave: 7 * r() })); })();
 
@@ -210,8 +215,8 @@ function drawCapillaries(canvas, u, min) {
             ctx.roundRect(x + (k - 0.5) * field + hole / 2 + 0.8, wallY, field - hole - 1.6, wall, hole ? 4 : 1); ctx.fill();
         }
         [0, 1, 2, 3, 0.5, 1.5, 2.5].forEach((q, k) => {
-            const cx = x + q * field, cy = tissue + (k < 4 ? 0.5 : 1.5) * row, size = i ? CELL : PACKED, a = size * field, b = size * row;
-            ctx.fillStyle = i ? '#5b2a49' : '#33415c'; ctx.beginPath(); ctx.roundRect(cx - a / 2, cy - b / 2, a, b, 0.35 * Math.min(a, b)); ctx.fill();
+            const cx = x + q * field, cy = tissue + (k < 4 ? 0.5 : 1.5) * row, size = cellSize(i ? VE : 0.2, field, row), a = size * field, b = size * row;
+            ctx.fillStyle = i ? '#5b2a49' : '#33415c'; ctx.beginPath(); ctx.roundRect(cx - a / 2, cy - b / 2, a, b, CORNER * Math.min(a, b)); ctx.fill();
             ctx.fillStyle = i ? '#7d3c65' : '#465777'; ctx.beginPath(); ctx.ellipse(cx, cy, a * (i ? 0.24 : 0.18), b * (i ? 0.24 : 0.18), 0, 0, 2 * Math.PI); ctx.fill();
         });
         agentDots.slice(0, Math.round(plasma * lumen * cw / AREA_PER_DOT)).forEach(d => dot(x + (d.x + 7 * u * d.speed) % 1 * cw, top + 4 + d.y * (lumen - 8)));
@@ -339,7 +344,7 @@ const steps = [
         }
     },
     {
-        id: 'barrier', nav: 'Leaky barrier', question: 'Why does the lesion light up and the brain not?',
+        id: 'barrier', nav: 'Leaky barrier', portrait: true, question: 'Why does the lesion light up and the brain not?',
         lead: 'The agent reaches every capillary of the brain. But there the cells of the vessel wall are sealed together: the blood-brain barrier. This new patient has a tumour with oedema around it, and its vessels leak.',
         predict: {
             q: 'A tumour whose vessels still have a tight barrier: how does it look after the agent?',
@@ -351,17 +356,17 @@ const steps = [
         controls: [{ type: 'presets', id: 'leak', label: 'Wall of the lesion vessels', items: WALLS.map(({ label, leak }) => ({ label, set: { leak } })) }],
         explain: `
             <p><b>Tight and leaky.</b> In the brain the cells of the capillary wall are joined by tight junctions, and the agent cannot pass. In many tumours, in abscesses, in active MS plaques and in infarcts that are about one to several weeks old it leaks into the space between the cells, and later back again. The usual agents do not enter cells.</p>
-            <p><b>Bright without disease.</b> Choroid plexus, pituitary gland and stalk, pineal gland and dura have no blood-brain barrier and enhance in everybody. Veins are bright because they contain the agent.</p>
+            <p><b>Bright without disease.</b> Choroid plexus, pituitary gland and stalk, pineal gland and dura have no blood-brain barrier and enhance in everybody. Veins are bright because they contain the agent: here the star in the middle (deep veins), the triangle behind it (straight sinus) and the superior sagittal sinus at the front and at the back.</p>
             <p><b>When to scan.</b> The agent needs minutes to collect in a lesion. Images 10 minutes or more after the injection can show additional small metastases.</p>
             <p><b>In most other organs</b> the capillaries let the agent through, so normal tissue enhances too. There the time tells: arterial, venous and delayed phase. Scarred heart muscle has more space between its cells and keeps the agent longer (late enhancement; 2.2, step 4).</p>
-            <p><b>About the model.</b> Standard dose (0.1 mmol/kg), average blood curve of Parker et al. 2006 with a slower fall after 5 minutes. Two-compartment (Tofts) exchange: K<sup>trans</sup> is 0.06 per minute for the leaky wall and 0.02 for the slightly leaky one, with 40% space between the cells of the lesion (about 20% in normal brain; 2.4, step 1). Spin echo, TR 500, TE 10 ms at 1.5 T. The image is computed for one instant; a real scan takes minutes. Fast flowing blood can also be dark (2.5, step 2); this is left out.</p>`,
-        views: [{ id: 'wall', title: 'Two capillaries', sub: 'green = agent' }, { id: 'img', title: 'T1-weighted image', sub: 'same moment' }],
+            <p><b>About the model.</b> Standard dose (0.1 mmol/kg), average blood curve of Parker et al. 2006 with a slower fall after 5 minutes. Two-compartment (Tofts) exchange: K<sup>trans</sup> is 0.06 per minute for the leaky wall and 0.02 for the slightly leaky one, with 40% space between the cells of the lesion (about 20% in normal brain; 2.4, step 1). Spin echo, TR 500, TE 10 ms at 1.5 T. The slice is that of a real head: a 7 T MRI, split into the four tissues. The scalp counts as fat. Lesions, choroid plexus and venous blood are added by hand. The image is computed for one instant; a real scan takes minutes. Fast flowing blood can also be dark (2.5, step 2); this is left out.</p>`,
+        views: [{ id: 'wall', title: 'Two capillaries', sub: 'green = agent', cls: 'wide' }, { id: 'img', title: 'T1-weighted image', sub: 'same moment', cls: 'narrow' }],
         plots: [{ id: 'sig', title: 'Signal on the T1-weighted image' }],
-        setup: loadBrain,
+        setup: loadHead,
         draw(u, lesson) {
             const min = minutes(u), others = WALLS.map(({ leak }) => leak).filter(leak => leak !== S.leak), upto = Math.max(min, 1e-3);
             drawCapillaries(lesson.canvas.wall, u, min);
-            tumourSlice.draw(lesson.canvas.img, signals(min, S.leak), { ...T1W_WINDOW, names: [{ text: 'Lesion', at: [44, 92], to: [172, 157], color: LESION }, ...NORMAL_NAMES] });
+            tumourSlice.draw(lesson.canvas.img, signals(min, S.leak), { ...T1W_WINDOW, names: [{ text: 'Lesion', at: [66, 26], to: [190, 113], color: LESION }, ...NORMAL_NAMES] });
             const line = (name, color, width, key, leak, to = upto) => ({ name, color, width, ...curve(m => signals(m, leak)[key], 0, to, 400) });
             Plot.draw(lesson.canvas.sig, {
                 x: { min: 0, max: 10.1, ticks: [0, 2, 4, 6, 8, 10], label: 'Time after the injection (min)', short: 'Time (min)' }, y: { min: 0.2, max: 0.8, label: 'Signal', ticks: [0.2, 0.4, 0.6, 0.8] }, rightPad: 90,
@@ -380,13 +385,13 @@ const steps = [
             if (min < 4) return ['<strong>Leak.</strong> In the lesion the agent slips out through the gaps and collects between the cells. The water there recovers faster, and the lesion gets brighter.', time];
             if (min < 7) return S.leak < 0.05
                 ? ['<strong>A weak leak.</strong> Little agent has collected. The lesion is now only about as bright as normal white matter.', time]
-                : ['<strong>Time to scan.</strong> The lesion stands out. The choroid plexus is bright too, but that is normal: it has no blood-brain barrier.', time];
+                : ['<strong>Time to scan.</strong> The lesion stands out. The choroid plexus (no blood-brain barrier) and the veins are bright too, but that is normal.', time];
             return ['<strong>Plateau.</strong> The blood loses agent slowly, and the lesion keeps its agent for many minutes. That is why the scan can wait.', time];
         }
     },
     {
-        id: 'compare', nav: 'Before and after', question: 'Is everything bright after contrast an enhancement?',
-        lead: 'This T1-weighted image of another patient was made 5 minutes after contrast. Two spots are bright, A and B. Enhancement means that the agent made a place brighter.',
+        id: 'compare', nav: 'Before and after', tall: true, question: 'Is everything bright after contrast an enhancement?',
+        lead: 'This T1-weighted image of another patient was made 5 minutes after contrast. Two of the bright spots are marked, A and B. Enhancement means that the agent made a place brighter.',
         predict: {
             q: 'Which spot has a leaky barrier?',
             options: ['Both: bright means enhancement', 'Only A, because it has oedema around it', 'It cannot be told from this image alone'],
@@ -401,17 +406,17 @@ const steps = [
             <p><b>The same sequence twice.</b> The two images can only be compared when sequence, slice and receiver settings are the same.</p>
             <p><b>Fat</b> is at least as bright as an enhancing lesion. In the orbit, the skull base, the neck and the spine the image after contrast is therefore made with fat suppression (2.2, step 3).</p>
             <p><b>FLAIR after contrast.</b> FLAIR is a T2-weighted image, but its inversion pulse (2.2, step 2) makes it sensitive to T1 as well. A small amount of agent in the sulci, as in meningitis, can show up on it.</p>
-            <p><b>About the model.</b> TR 500, TE 10 ms at 1.5 T. The tumour has T1 1400 and T2 110 ms before contrast, the oedema 1200 and 160 ms, the blood 350 and 150 ms. These are typical values, not measurements of a patient. The whole head is shifted sideways between the scans; a real head also turns.</p>`,
+            <p><b>About the model.</b> TR 500, TE 10 ms at 1.5 T. The tumour has T1 1400 and T2 110 ms before contrast, the oedema 1200 and 160 ms, the blood 350 and 150 ms. These are typical values, not measurements of a patient. The head is that of step 2. The whole head is shifted sideways between the scans; a real head also turns.</p>`,
         views: [{ id: 'post', title: 'After contrast' }, { id: 'pre', title: 'Before contrast' }, { id: 'diff', title: 'After minus before' }],
         plots: [{ id: 'change', title: 'Signal of five places', sub: 'ring = before, dot = after' }],
-        setup: loadBrain,
+        setup: loadHead,
         draw(u, lesson) {
-            const before = signals(0, 0.06), after = signals(5, 0.06), values = twoSpotSlice.values(after), shift = 2.7 * S.move;        // map pixels per mm
+            const before = signals(0, 0.06), after = signals(5, 0.06), values = twoSpotSlice.values(after), shift = S.move * 512 / Head.SIZE;
             const moved = (x, y) => sample(values, x - shift, y), movedSpots = SPOTS.map(a => ({ ...a, x: a.x + shift })), showPre = u >= 0.15, showDiff = u >= 0.55;
             const hidden = canvas => { const { ctx, w, h } = Plot.prepare(canvas); Plot.label(ctx, 'not shown yet', w / 2, h / 2, { align: 'center', color: C.muted, weight: 500 }); };
             twoSpotSlice.draw(lesson.canvas.post, after, { ...T1W_WINDOW, arrows: movedSpots, each: (_, x, y) => moved(x, y) });
             if (showPre) twoSpotSlice.draw(lesson.canvas.pre, before, { ...T1W_WINDOW, arrows: SPOTS }); else hidden(lesson.canvas.pre);
-            if (showDiff) twoSpotSlice.draw(lesson.canvas.diff, before, { max: 0.35, signed: true, arrows: movedSpots, names: NORMAL_NAMES, each: (v, x, y) => moved(x, y) - v }); else hidden(lesson.canvas.diff);
+            if (showDiff) twoSpotSlice.draw(lesson.canvas.diff, before, { max: 0.35, signed: true, arrows: movedSpots, names: NORMAL_NAMES.map(n => ({ ...n, to: [n.to[0] + shift, n.to[1]] })), each: (v, x, y) => moved(x, y) - v }); else hidden(lesson.canvas.diff);
 
             const wide = lesson.canvas.change.clientWidth > 520;
             const places = [['lesion', showDiff ? 'A: tumour' : 'A', 'A', LESION], ['bleed', showDiff ? 'B: blood, 2 weeks old' : 'B', 'B', C.yellow],
@@ -429,7 +434,7 @@ const steps = [
             if (!showPre) return '<strong>After contrast.</strong> Two bright spots, A and B. What were they like before?';
             if (!showDiff) return '<strong>Before contrast</strong> A was dark, but B was already bright.';
             if (S.move) return say`<strong>The head moved by ${S.move} mm.</strong> Edges no longer cancel. The thin bright lines look like enhancement, but they are not.`;
-            return '<strong>The difference</strong> shows what the agent did: tumour A, the choroid plexus and the venous sinus. B cancels out: this blood is bright without the agent.';
+            return '<strong>The difference</strong> shows what the agent did: tumour A, the choroid plexus and the veins. B cancels out: this blood is bright without the agent.';
         }
     },
     {

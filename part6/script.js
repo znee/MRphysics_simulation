@@ -35,6 +35,9 @@ const PEAKS = {
     Ala: { ppm: 1.47, amp: 3, T2: 200, J: 7.2, mM: 0 },
     AA: { ppm: 0.9, amp: 6, T2: 200, J: 7, extra: 5, mM: 0 }
 };
+/** Step 3: the voxel lies in the white matter beside the right atrium, far from scalp fat; units of common/head.js */
+const head = new HeadSlice(), VOXEL = { x: 172, y: 308 };
+
 /** Multipliers on normal levels (NAA…Glx) or concentrations in mM (Lac, Ace, Suc, Ala, AA); Lip relative */
 const NORMAL = {};
 const TUMOUR = { NAA: 0.3, Cr: 0.6, Cho: 2.2, mI: 0.9, Glx: 0.8, Lac: 5, Lip: 0.6 };
@@ -257,13 +260,10 @@ const steps = [
             <p><b>Also avoid scalp fat</b> inside or next to the voxel: its broad lipid peaks imitate necrosis.</p>`,
         views: [{ id: 'brain', title: 'Voxel position', cls: 'narrow' }, { id: 'spec', title: 'Spectrum' }],
         plots: [],
-        setup: l => Brain.load().then(() => { if (l.step.id === 'quality') l.redraw(); }),
+        setup: l => Head.load().then(() => { if (l.step.id === 'quality') l.redraw(); }),
         draw(u, l) {
-            const img = Brain.spinEcho(256, 5000, 100);
-            if (img) {
-                const { ctx, x, y, size } = Plot.image(l.canvas.brain, img, 256, { max: 0.95, smooth: true }), v = S.vox / 256 * size;
-                ctx.strokeStyle = C.yellow; ctx.lineWidth = 2.5; ctx.strokeRect(x + size * 0.31 - v / 2, y + size * 0.5 - v / 2, v, v);
-            }
+            const g = head.draw(l.canvas.brain, perTissue(t => Tissue.spinEcho(t, { TR: 5000, TE: 100 }).S), { max: 0.7 }), v = S.vox / Head.SIZE * 512 * g.s;
+            g.ctx.strokeStyle = C.yellow; g.ctx.lineWidth = 2.5; g.ctx.strokeRect(g.X(VOXEL.x) - v / 2, g.Y(VOXEL.y) - v / 2, v, v);
             const snr = relSNR(), s = spectrum({ lw: S.lw, water: S.wsup ? 0 : 1, sigma: 1.5 / snr }, 0.5, S.wsup ? 4.2 : 5.5);
             drawSpectrum(l.canvas.spec, [{ name: 'Spectrum', color: C.aqua, width: 2, ...s }], { hi: S.wsup ? 4.2 : 5.5, vlines: S.wsup ? peakLabels() : [{ x: 4.7, label: 'Water' }, { x: 2.01, label: 'NAA is here' }] });
             if (!S.wsup) return '<strong>Only water is visible.</strong> NAA, creatine and choline are still there, thousands of times smaller.';

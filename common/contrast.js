@@ -1,5 +1,5 @@
 /**
- * Tissues, sequences and brain pictures shared by the lessons of Part 2; head.js builds on it in Parts 3 and 4 too.
+ * Tissues, sequences and brain pictures shared by the lessons of Part 2; head.js builds on it in Parts 3, 4 and 6 too.
  * Needs brain.js and lesson.js, and plot.js for drawing.
  * One table, so that a tissue has the same values and the same colour in every lesson.
  */
@@ -126,7 +126,7 @@ class Slice {
      *   crop         part of the map, default the head
      *   alpha        fade the picture
      *   arrows       [{ x, y, dx, dy, gap?, text?, color? }] arrow from the side (dx, dy) that ends `gap` map pixels before (x, y)
-     *   names        [{ text, at: [x, y], to: [x, y], color?, align? }] name with a line to the place
+     *   names        [{ text, short?, at: [x, y], to: [x, y], color?, align? }] name with a line to the place; short = the name on a small picture
      *   rings        [{ x, y, rx, ry?, angle?, color?, dash? }] outline of a region
      *   note         short text at the bottom of the picture, or right below it if there is room
      */
@@ -165,10 +165,11 @@ class Slice {
             Plot.arrow(ctx, g.X(x) + ux * (near + len), g.Y(y) + uy * (near + len), g.X(x) + ux * near, g.Y(y) + uy * near, color, 2.5);
             if (text) Plot.label(ctx, text, g.X(x) + ux * (near + len + 9), g.Y(y) + uy * (near + len + 9), { align: Math.abs(ux) < 0.5 || text.length < 3 ? 'center' : ux > 0 ? 'left' : 'right', px: small ? 11 : 13, weight: 700 });
         });
-        names.forEach(({ text, at, to, color = Plot.C.ink, align = 'left' }) => {
-            const px = small ? 10 : 12, y = g.Y(at[1]), left = Plot.label(ctx, text, g.X(at[0]), y, { align, color, px });
+        names.forEach(({ text: long, short = long, at, to, color = Plot.C.ink, align = 'left' }) => {
+            const text = w < 200 ? short : long, px = small ? 10 : 12, y = g.Y(at[1]), left = Plot.label(ctx, text, g.X(at[0]), y, { align, color, px });
             const cx = clamp(g.X(to[0]), left, left + ctx.measureText(say(text)).width);         // the line starts at the end of the name that is nearer
-            ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx, y + (to[1] > at[1] ? 8 : -8)); ctx.lineTo(g.X(to[0]), g.Y(to[1])); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx, y + (to[1] > at[1] ? 8 : -8)); ctx.lineTo(g.X(to[0]), g.Y(to[1]));
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)'; ctx.lineWidth = 3.2; ctx.stroke(); ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.stroke();        // dark rim: also visible on fat
         });
         if (note) Plot.label(ctx, note, box.x + box.w / 2, Math.min(box.y + box.h, g.y + h + 21) - 9, { align: 'center', color: Plot.C.ink, weight: 500 });
         return g;

@@ -47,9 +47,6 @@ const Brain = (() => {
         }
     }
 
-    /** Spin-echo signal of a tissue */
-    const signal = (t, TR, TE) => t.pd * (1 - Math.exp(-TR / t.T1)) * Math.exp(-TE / t.T2);
-
     /**
      * Label map with lesions or vessels added; null until loaded.
      * shapes: [{ label, x, y, rx, ry?, angle?, wobble?, on? }] in pixels of the 512 map; on = labels that may be replaced.
@@ -71,22 +68,5 @@ const Brain = (() => {
         return map;
     }
 
-    /** n×n image (row 0 at the top) with values[label] averaged over each voxel; null until loaded */
-    function image(n, values, map = labels) {
-        if (!map) return null;
-        const f = SIZE / n, out = new Float64Array(n * n);
-        for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-            out[Math.floor(y / f) * n + Math.floor(x / f)] += values[map[y * SIZE + x]] / (f * f);
-        }
-        return out;
-    }
-
-    /** Image for a spin-echo sequence */
-    function spinEcho(n, TR, TE) {
-        const values = [0, 0, 0, 0, 0];
-        Object.values(tissues).forEach(t => { values[t.label] = signal(t, TR, TE); });
-        return image(n, values);
-    }
-
-    return { load, image, withShapes, spinEcho, signal, tissues };
+    return { load, withShapes, tissues };
 })();
