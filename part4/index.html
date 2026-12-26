@@ -84,7 +84,7 @@
                         <p><b>Partial Fourier</b> uses the symmetry S(−k) = S*(k) of a real image, so little more than half of the lines is enough.</p>
                         <p><b>Parallel imaging</b> uses the different view of each coil element to unfold the wrapped image. The price is SNR ÷ (g·√R). This demo recovers the skipped lines exactly and adds the matching noise (g = 1 + 0.1·(R − 1)); a real reconstruction leaves some residual aliasing and noise that varies over the image.</p>
                         <p><b>k-space colours:</b> white = measured, cyan = recovered by parallel imaging, black = missing.</p>
-                        <p><b>Simplifications.</b> Changing TR or the echo train here changes only the time; their effect on contrast is covered in Parts 2 and 4.1. Fat is shifted by 440 Hz (3 T).</p>
+                        <p><b>Simplifications.</b> Changing TR or the echo train here changes only the time; their effect on contrast is covered in Parts 2 and 4.1. Fat is shifted by 440 Hz (3 T). The head is a T1-weighted slice of a real one, made from a 7 T MRI. Its scalp and bone marrow count as fat.</p>
                     </div>
                 </details>
                 <p class="credit">Jinhee Jang, MD, PhD<br>Department of Radiology, Seoul St. Mary's Hospital</p>
@@ -93,9 +93,12 @@
     </div>
     <script src="../common/ko.js"></script>
     <script src="ko.js"></script>
-    <script src="brain_data.js"></script>
     <script src="../common/fft.js"></script>
     <script src="../common/lesson.js"></script>
+    <script src="../common/brain.js"></script>
+    <script src="../common/contrast.js"></script>
+    <script src="../common/head_data.js"></script>
+    <script src="../common/head.js"></script>
     <script src="../common/course.js"></script>
     <script src="script.js"></script>
 </body>

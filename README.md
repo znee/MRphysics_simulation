@@ -57,7 +57,7 @@ Colours keep one meaning throughout: white = M, the sum and the signal; blue, gr
 
 ## Part 2: Contrast
 
-Five lessons. All of them use one table of tissues (`common/contrast.js`), so a tissue has the same values and the same colour everywhere. 2.1 and 2.3 share one segmented brain slice, 2.2 and 2.4 the slice of a real head. Order of tissues: fat, white matter, grey matter, CSF (T1 gets longer). Colours: blue = T1, aqua = T2, yellow = T2*, orange = RF, violet = gradients, green = contrast agent; magenta = disease in 2.1 to 2.4 and blood in 2.5.
+Five lessons. All of them use one table of tissues (`common/contrast.js`), so a tissue has the same values and the same colour everywhere. 2.1, 2.2 and 2.4 show the slice of a real head, 2.3 a segmented brain slice. Order of tissues: fat, white matter, grey matter, CSF (T1 gets longer). Colours: blue = T1, aqua = T2, yellow = T2*, orange = RF, violet = gradients, green = contrast agent; magenta = disease in 2.1 to 2.4 and blood in 2.5.
 
 ### 2.1 Tissue Contrast
 
@@ -81,7 +81,7 @@ Five lessons. All of them use one table of tissues (`common/contrast.js`), so a 
 4. **PSIR**: magnitude image and PSIR side by side, in the brain and in a real heart with an infarct after gadolinium
 - **Advanced, Double inversion**: CSF and white matter black at the same time
 
-The anatomy is real, the signal is computed from the tissues in each voxel. `common/head_data.js` (also used by 2.4) was made from the 7 T head of a healthy volunteer, Lüsebrink et al., [OpenNeuro ds003563](https://doi.org/10.18112/openneuro.ds003563.v1.0.1) (CC0), split into white matter, grey matter, CSF and fat. `part2/heart_data.js` was made from a heart MRI of King's College London in the [Medical Segmentation Decathlon](http://medicaldecathlon.com/), Antonelli et al., [Nat Commun 2022](https://doi.org/10.1038/s41467-022-30695-9), and is therefore under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). All lesions and the infarct were added by hand.
+The anatomy is real, the signal is computed from the tissues in each voxel. `common/head_data.js` (also used by 2.1, 2.4, 3.1 and Part 4) was made from the 7 T head of a healthy volunteer, Lüsebrink et al., [OpenNeuro ds003563](https://doi.org/10.18112/openneuro.ds003563.v1.0.1) (CC0), split into white matter, grey matter, CSF and fat. `part2/heart_data.js` was made from a heart MRI of King's College London in the [Medical Segmentation Decathlon](http://medicaldecathlon.com/), Antonelli et al., [Nat Commun 2022](https://doi.org/10.1038/s41467-022-30695-9), and is therefore under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). All lesions and the infarct were added by hand.
 
 ### 2.3 Contrast Agents
 
@@ -135,7 +135,7 @@ The anatomy is real, the signal of the blood is computed. `part2/flow_data.js` w
 2. **Find a frequency**: wind the signal around a circle at a test frequency; the average is the spectrum
 3. **Short means broad**: linewidth = 1/(π·T2*)
 4. **Sampling**: sampling rate sets the bandwidth (aliasing), duration sets the frequency resolution
-5. **Images are waves**: rebuild a brain slice from stripe patterns, coarse to fine
+5. **Images are waves**: rebuild the slice of a real head from stripe patterns, coarse to fine
 
 ### 3.2 Gradient Encoding
 
@@ -183,7 +183,7 @@ The page opens with a finished image. Watch k-space fill line by line, change th
 - **Scan protocol**: matrix, averages (NEX), TR, echo train length and bandwidth, with scan time, relative SNR and pixel size
 - **Fewer lines**: undersampling (R = 2-4) with or without parallel imaging, partial Fourier (6/8, 5/8) with symmetry filling or zero filling
 - **k-space inspection**: hover over k-space to see the stripe pattern of a point
-- **Objects**: head (brain, skull, scalp fat), brain, circle, square, and a hidden easter egg
+- **Objects**: head (T1-weighted slice of a real head: brain, skull, scalp fat), brain, circle, square, and a hidden easter egg
 
 ### Physics Model
 - **Scan time** = TR × phase-encoding lines × averages ÷ echo train length (single-shot EPI: TR × averages)
@@ -277,7 +277,7 @@ The pages and scripts are written in English. The Korean is in the `ko.js` files
 ## Technologies
 
 - Pure HTML/CSS/JavaScript (no frameworks, no build step)
-- `common/`: shared FFT, plots, lesson layout, spin view, brain phantom, tissue table, course navigation and translation (`i18n.js`). To add a lesson, add it to `COURSE` in `common/course.js` and to `index.html`
+- `common/`: shared FFT, plots, lesson layout, spin view, slice of a real head (`head.js`), segmented brain slice (`brain.js`), tissue table, course navigation and translation (`i18n.js`). To add a lesson, add it to `COURSE` in `common/course.js` and to `index.html`
 - [Three.js](https://threejs.org/) for 3D visualization (Part 5)
 - [MathJax](https://www.mathjax.org/) for LaTeX rendering (Part 5)
 - Canvas API for image processing

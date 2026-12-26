@@ -1,7 +1,7 @@
 /**
  * Part 2.1: Tissue Contrast
  *
- * One brain slice (brain.js) and the tissue table of contrast.js. The signal of a tissue is a product:
+ * One slice of a real head (head.js) and the tissue table of contrast.js. The signal of a tissue is a product:
  *   spin echo        proton density · grown back (TR, T1) · not faded (TE, T2)
  *   gradient echo    proton density · M before the pulse (TR, T1, flip angle) · sin α · not faded (TE, T2*)
  * The bars show this product: dashed outline = all protons, hatched = lost, solid = signal, in the grey it has in the image.
@@ -32,16 +32,18 @@ const signals = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.
 // ===================== Image =====================
 
 const SIGMA = 0.012;                    // receiver noise at 1.5 T; water in equilibrium gives 1
-const healthy = new Slice(), withLesion = new Slice({ lesion: [LESION_A] });
+const healthy = new HeadSlice(), withLesion = new HeadSlice({ lesion: [HEAD_LESION] });
 
 /** The value shown white: a little above the brightest brain tissue. Scalp fat may be saturated, as in a real brain window. */
 const windowTop = f => 1.15 * Math.max(f.csf.S, f.gm.S, f.wm.S);
 
-const NOTE_CROP = { ...Slice.HEAD, h: Slice.HEAD.h + 30 };        // room for a line of text below the head
+const NOTE_CROP = { ...HeadSlice.HEAD, h: HeadSlice.HEAD.h + 34 };        // a black strip for a line of text below the head
 
 /** Image of a slice for the signals f = { fat: { S }, … }; noise relative to the signal falls with B₀ */
-const picture = (canvas, slice, f, top, { b0 = 1.5, ...options } = {}) =>
-    slice.draw(canvas, signals(f), { max: top, noise: SIGMA * 1.5 / b0, ...'note' in options ? { crop: NOTE_CROP } : {}, ...options });
+const picture = (canvas, slice, f, top, { b0 = 1.5, ...options } = {}) => {
+    const { w, h } = HeadSlice.HEAD, room = canvas.clientHeight - canvas.clientWidth * h / w >= 42;         // the text fits below the picture
+    slice.draw(canvas, signals(f), { max: top, noise: SIGMA * 1.5 / b0, ...'note' in options && !room ? { crop: NOTE_CROP } : {}, ...options });
+};
 
 // ===================== Signal bars =====================
 
@@ -107,6 +109,8 @@ function drawBars(canvas, cols, { losses, top, flash = 0, factors = false }) {
         ctx.font = `12px ${Plot.FONT}`; ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
         ctx.fillText(say('black'), 40, y0 - 5); ctx.fillText(say('white'), 40, clamp(Y(top), Y(1) + 6, y0 - 20));
     }
+    ctx.font = `${cw < 88 ? 11 : 12}px ${Plot.FONT}`;
+    const units = cols.every(c => c.sub.every(t => ctx.measureText(t).width <= cw - 8));           // room for “ms” under every bar
     cols.forEach(({ name, short, color, f, sub }, i) => {
         const cx = left + (i + 0.5) * cw, x = Math.round(factors ? cx - (bw + 38) / 2 : cx - bw / 2), mid = x + bw / 2;
         const back = f.pd * f.mz, used = back * f.sin;
@@ -128,7 +132,7 @@ function drawBars(canvas, cols, { losses, top, flash = 0, factors = false }) {
         } else Plot.label(ctx, signal.text, mid, Math.max(Y(1) + 7, signal.y - 9), { align: 'center' });
         Plot.label(ctx, cw < 88 && short ? short : name, cx, y0 + 12, { align: 'center', color, rim: null });
         ctx.font = `${cw < 88 ? 11 : 12}px ${Plot.FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = C.muted;
-        sub.forEach((t, j) => ctx.fillText(t, cx, y0 + 27 + 14 * j));
+        sub.forEach((t, j) => ctx.fillText(units ? t : t.replace(' ms', ''), cx, y0 + 27 + 14 * j));
     });
     if (flash > 0) {
         ctx.globalAlpha = flash; ctx.strokeStyle = C.orange; ctx.lineWidth = 3; ctx.strokeRect(left - 5, head - 5, w - left + 2, ph + 9); ctx.globalAlpha = 1;
@@ -253,9 +257,9 @@ const LESION_COLOR = C.magenta;
 
 // ===================== Bleeds =====================
 
-/** Three old bleeds in white matter: centre in the 512 map, radius a in mm */
-const BLEEDS = [{ x: 196, y: 262, a: 1.5 }, { x: 330, y: 262, a: 1 }, { x: 178, y: 166, a: 1 }];
-const PIXEL = 0.8, THICK = 5;           // mm: pixel of the 256 × 256 image, slice thickness
+/** Three old bleeds, two in the thalami and one in the white matter: centre in the 512 map, radius a in mm, side of the arrow */
+const BLEEDS = [{ x: 228, y: 266, a: 1.5, side: -1 }, { x: 300, y: 266, a: 1, side: 1 }, { x: 212, y: 138, a: 1, side: -1 }];
+const PIXEL = Head.SIZE / Slice.N, THICK = 5;           // mm: pixel of the 256 × 256 image, slice thickness
 const DCHI = 2;                         // ppm, susceptibility of the bleed against tissue
 const T2_BLEED = 40, R2P_BLEED = 50;    // ms; extra R2′ inside the bleed, 1/s at 1.5 T
 const REACH = 16;                       // pixels around the centre in which the field is disturbed
@@ -268,7 +272,7 @@ const profiles = new Map();
 function bleedProfile(a, { te, b0, gre }) {
     const key = [a, te, b0, gre].join();
     if (profiles.has(key)) return profiles.get(key);
-    const turns = gre ? 2 * Math.PI * 42.577 * b0 * DCHI / 3 * te / 1000 : 0, nz = 40, step = 0.05, sub = 5;
+    const turns = gre ? 2 * Math.PI * 42.577 * b0 * DCHI / 3 * te / 1000 : 0, nz = 60, step = 0.025, sub = 5;
     const inside = Math.exp(-te / T2_BLEED + te / Tissue.wm.T2 - (gre ? te * R2P_BLEED / 1000 * b0 / 1.5 : 0));
     const table = [];                   // sums through the slice at a distance r from the centre
     const column = i => {
@@ -328,7 +332,7 @@ function bleedLook(settings, wm, least) {
 
 const steps = [
     {
-        id: 'tr', nav: 'TR and T1',
+        id: 'tr', nav: 'TR and T1', portrait: true,
         question: 'Every tissue gets the same pulse. Why is one bright and another dark?',
         lead: 'An image needs many pulses. Each 90° pulse uses up the M along B₀, and M has to grow back before the next one (T1, Part 1, step 1). The time between two pulses is TR. Every tissue grows back at its own speed.',
         predict: {
@@ -344,7 +348,7 @@ const steps = [
             <p><b>How to read the bars.</b> The dashed outline is the proton density: all the signal a tissue could give. The hatched part is lost, the solid part is the signal. Its height is the brightness in the image. The strip at the left shows which height is black and which is white.</p>
             <p><b>Why some images are grainy.</b> The receiver noise is the same in every image. The weaker the signal, the more you see of it.</p>
             <p><b>In the clinic.</b> A T1-weighted spin echo at 1.5 T uses a TR of about 400 to 700 ms and a TE of 10 to 20 ms.</p>
-            <p><b>About the model.</b> Typical T1, T2 and proton density at 1.5 T. The signal is read right after the pulse here; the echo time follows in the next step. The putamen, globus pallidus and thalamus are drawn as white matter.</p>`,
+            <p><b>About the model.</b> Typical T1, T2 and proton density at 1.5 T. The signal is read right after the pulse here; the echo time follows in the next step. The slice is that of a real head: a 7 T MRI, split into the four tissues. The scalp counts as fat. The thalamus and the globus pallidus come out almost like white matter.</p>`,
         views: [{ id: 'bars', title: 'How much of each tissue can give signal?', cls: 'wide' }, { id: 'img', title: 'The image', cls: 'narrow' }],
         plots: [{ id: 'rec', title: 'M grows back along B₀' }],
         draw(u, l) {
@@ -373,7 +377,7 @@ const steps = [
         }
     },
     {
-        id: 'te', nav: 'TE and T2',
+        id: 'te', nav: 'TE and T2', portrait: true,
         question: 'Why is the same CSF bright on another image?',
         lead: 'Now TR is long, so fat, white and grey matter are nearly back before each pulse. What you change here is the echo time TE: the time from the pulse to the echo that the scanner reads (Part 1, step 5). Make TE longer and watch the bars.',
         predict: {
@@ -420,7 +424,7 @@ const steps = [
         }
     },
     {
-        id: 'weight', nav: 'Weighting',
+        id: 'weight', nav: 'Weighting', portrait: true,
         question: 'What does “weighted” really mean?',
         lead: 'Proton density (PD), T1 and T2 act on every image. TR and TE only decide which of the three makes the largest difference between two tissues. The image is named after that one. Click or drag on the map.',
         predict: {
@@ -472,7 +476,7 @@ const steps = [
         }
     },
     {
-        id: 'lesion', nav: 'Lesion',
+        id: 'lesion', nav: 'Lesion', upright: true,
         question: 'What happens to the image when tissue takes up water?',
         lead: 'Oedema, infarction, inflammation and most tumours add free water to the tissue. Free water makes T1 and T2 longer. Add water to the marked place in the white matter and watch both images.',
         predict: {
@@ -493,11 +497,11 @@ const steps = [
         plots: [{ id: 'b1', title: 'Signal on the T1-weighted image' }, { id: 'b2', title: 'Signal on the T2-weighted image' }],
         draw(u, l) {
             const water = S.water * phase(u, 0.05, 0.95), lesion = watery(water / 100), ten = v => Math.round(v / 10) * 10;
-            const ring = { ...LESION_A, rx: LESION_A.rx + 9, ry: LESION_A.ry + 9 };        // marks the place as long as the lesion is hard to see
+            const ring = { ...HEAD_LESION, rx: HEAD_LESION.rx + 9, ry: HEAD_LESION.ry + 9 };        // marks the place as long as the lesion is hard to see
             [['t1', 'b1', 'T1', 't1'], ['t2', 'b2', 'T2', 't2']].forEach(([image, bars, name, seq]) => {
                 const at = k => Tissue.spinEcho(k, Tissue.SEQ[seq]), f = perTissue(at), top = windowTop(f), own = { ...f, lesion: at(lesion) };         // window of the normal brain
                 picture(l.canvas[image], withLesion, own, top, { rings: water < 18 ? [ring] : [] });
-                const col = (k, t, color) => ({ name: k === 'lesion' ? 'Lesion' : Tissue[k].name, color, f: own[k], sub: [`${name} ${ten(t[name])} ms`] });
+                const col = (k, t, color) => ({ name: k === 'lesion' ? 'Lesion' : Tissue[k].name, short: SHORT[k], color, f: own[k], sub: [`${name} ${ten(t[name])} ms`] });
                 drawBars(l.canvas[bars], [col('wm', Tissue.wm, Tissue.wm.color), col('lesion', lesion, LESION_COLOR), col('csf', Tissue.csf, Tissue.csf.color)], { losses: ['t1', 't2'], top });
             });
             const time = say`${Math.round(water)}% water`;
@@ -524,6 +528,7 @@ const steps = [
         ],
         explain: `
             <p><b>Blooming helps and misleads.</b> It makes bleeds visible that are smaller than a voxel. But the size on the image depends on TE and field strength, so compare follow-up examinations only if both are the same. The disturbance grows in proportion to B₀. At 3 T the same effect needs only about half the TE.</p>
+            <p><b>Not every dark dot is a bleed.</b> The other small dark dots, in the sulci, beside the ventricles and around the pineal gland, are mostly normal vessels. Fast blood often gives no signal (2.5). They are just as dark on the spin echo, and a vessel goes on in the next slice.</p>
             <p><b>Not only blood.</b> Calcification disturbs the field as well and is also dark here. The phase of the signal can tell the two apart: iron has a higher susceptibility than the tissue (paramagnetic), calcification a lower one (diamagnetic), so they change the field in opposite directions. In Part 5 you can give an object a positive or a negative susceptibility and compare the fields.</p>
             <p><b>In the clinic.</b> T2*-weighted gradient echo at 1.5 T uses a TE of about 20 to 30 ms, a TR of 500 to 800 ms and a flip angle of about 20° (extra step). Here both images use a TR of 4000 ms and 90°, so that the 180° pulse is the only difference.</p>
             <p><b>Small bleeds are usually looked for with SWI.</b> SWI (susceptibility-weighted imaging) is a 3D gradient echo with thin slices and a long TE, about 40 ms at 1.5 T and 20 ms at 3 T. It also uses the phase of the signal to make veins and iron darker. It shows more small bleeds than an ordinary T2*-weighted image.</p>
@@ -533,8 +538,8 @@ const steps = [
         draw(u, l) {
             const te = Math.round(S.teB * phase(u, 0.03, 0.9)), b0 = S.b0B, p = { TR: 4000, TE: te, b0 };
             const se = perTissue(k => Tissue.spinEcho(k, p)), gre = perTissue(k => Tissue.gradientEcho(k, { ...p, fa: 90 })), top = windowTop(se);
-            const crop = { x: 76, y: 104, w: 360, h: 230 };
-            const arrows = BLEEDS.map(({ x, y, a }) => ({ x, y, dx: -1, dy: 1, gap: a > 1 ? 15 : 11, text: `${2 * a} mm` }));
+            const crop = { x: 100, y: 112, w: 324, h: 208 };
+            const arrows = BLEEDS.map(({ x, y, a, side }) => ({ x, y, dx: side, dy: 1, gap: a > 1 ? 15 : 11, text: `${2 * a} mm` }));
             picture(l.canvas.se, healthy, se, top, { b0, crop, arrows, each: darken({ te, b0, gre: false }) });
             picture(l.canvas.gre, healthy, gre, top, { b0, crop, arrows, each: darken({ te, b0, gre: true }) });
 
@@ -574,7 +579,7 @@ const steps = [
         }
     },
     {
-        id: 'scan', nav: 'All settings',
+        id: 'scan', nav: 'All settings', portrait: true,
         question: 'Which settings does this patient need?',
         lead: 'This patient has the lesion of step 4 and the three bleeds of step 5. All settings are free now. Find one image that shows the lesion well and one that shows the bleeds well.',
         predict: {
@@ -632,8 +637,10 @@ const steps = [
             const cols = columns(f, sub);
             if (S.patient) cols.splice(3, 0, { name: 'Lesion', color: LESION_COLOR, f: lesion, sub: sub(Tissue.lesion, lesion) });
             drawBars(l.canvas.bars, cols, { losses: gre ? ['t1', 'rf', 't2s'] : ['t1', 't2'], top, factors: true });
-            const bleeds = { te: S.TE, b0: S.B0, gre };
-            picture(l.canvas.img, S.patient ? withLesion : healthy, { ...f, lesion }, top, { b0: S.B0, each: S.patient ? darken(bleeds) : undefined, note: `TR ${TR}, TE ${S.TE} ms${gre ? `, α ${S.FA}°` : ''}` });
+            const bleeds = { te: S.TE, b0: S.B0, gre }, sigma = SIGMA * 1.5 / S.B0, look = bleedLook(bleeds, f.wm.S, Math.max(3 * sigma, 0.05 * top));
+            const noisy = Math.max(f.csf.S, f.gm.S, f.wm.S) * S.B0 / 1.5 < 5 * SIGMA;
+            const arrows = !S.patient || noisy ? [] : BLEEDS.filter(({ a }) => look !== 'none' && (a > 1 || look !== 'one')).map(({ x, y, a, side }) => ({ x, y, dx: side, dy: 1, gap: a > 1 ? 15 : 11 }));
+            picture(l.canvas.img, S.patient ? withLesion : healthy, { ...f, lesion }, top, { b0: S.B0, each: S.patient ? darken(bleeds) : undefined, arrows, note: `TR ${TR}, TE ${S.TE} ms${gre ? `, α ${S.FA}°` : ''}` });
 
             l.canvas.overFA.closest('.panel').hidden = !gre;            // before the other two are drawn: they take the room
             const plot = (id, key, now, max, label, fmt) => {
@@ -647,10 +654,10 @@ const steps = [
             plot('overTE', 'TE', S.TE, S.TE > 150 ? 300 : 150, 'TE (ms)', `${S.TE} ms`);
             if (gre) plot('overFA', 'fa', S.FA, 90, 'Flip angle (°)', `${S.FA}°`);
 
-            if (Math.max(f.csf.S, f.gm.S, f.wm.S) * S.B0 / 1.5 < 5 * SIGMA) return '<strong>Mostly noise.</strong> With these settings hardly any signal is left in any part of the brain.';
-            const sigma = SIGMA * 1.5 / S.B0, look = bleedLook(bleeds, f.wm.S, Math.max(3 * sigma, 0.05 * top)), name = weighting(f), csfBright = f.csf.S > f.gm.S, iron = gre && look === 'blooming' && (name === 'pd' || name === 'pd-t2');
+            if (noisy) return '<strong>Mostly noise.</strong> With these settings hardly any signal is left in any part of the brain.';
+            const name = weighting(f), csfBright = f.csf.S > f.gm.S, iron = gre && look === 'blooming' && (name === 'pd' || name === 'pd-t2');
             const image = Math.max(f.gm.S, f.wm.S) < 0.16 * top ? '<strong>Only CSF is bright.</strong> The echo comes so late that grey and white matter are almost black.'
-                : iron ? '<strong>T2*-weighted.</strong> Normal tissues look similar. This image is made to show iron.'
+                : iron ? '<strong>T2*-weighted.</strong> Grey matter is a little brighter than white matter. This image is made to show iron.'
                 : name === 'none' || name === 'mixed' ? '<strong>Little contrast.</strong> T1 works against T2 and proton density, so grey and white matter look alike.'
                 : name === 't1' ? (f.csf.S < 0.75 * f.wm.S ? '<strong>T1-weighted.</strong> White matter is brighter than grey matter, and CSF is dark.' : '<strong>T1-weighted.</strong> White matter is brighter than grey matter.')
                 : name === 'pd' ? '<strong>Mostly proton density.</strong> Grey matter is slightly brighter than white matter.'
@@ -661,12 +668,12 @@ const steps = [
             if (!S.patient) return image;
             const r = Math.abs(lesion.S - f.wm.S) > 2 * sigma ? lesion.S / f.wm.S : 1;
             const spot = r > 1.2 ? 'The lesion is bright.' : r > 1.08 ? 'The lesion is slightly brighter than white matter.' : r < 0.92 ? 'The lesion is dark.' : 'The lesion hardly shows.';
-            const dots = { blooming: 'The bleeds are black dots, larger than they are.', one: 'Only the largest bleed shows, as a small dark dot.', small: 'The bleeds are small dark dots.', none: 'The bleeds hardly show.' }[look];
+            const dots = { blooming: 'The bleeds (arrows) are dark dots, larger than they are.', one: 'Only the largest bleed (arrow) shows, as a small dark dot.', small: 'The bleeds (arrows) are small dark dots.', none: 'The bleeds hardly show.' }[look];
             return [image, spot, dots].map(say).join(' ');
         }
     },
     {
-        id: 'flip', nav: 'Flip angle', extra: true,
+        id: 'flip', nav: 'Flip angle', portrait: true, extra: true,
         question: 'What does the flip angle do to the contrast?',
         lead: 'With 90° pulses a short TR gives a T1-weighted image (step 1). A gradient echo may also use smaller pulses (Part 1, step 7). TR stays short here. Change only the flip angle and watch the blue parts of the bars.',
         predict: {
@@ -706,4 +713,4 @@ const steps = [
 ];
 
 const lesson = new Lesson({ steps, state: S, fresh: true });
-Brain.load().then(() => lesson.redraw());
+Head.load().then(() => lesson.redraw());

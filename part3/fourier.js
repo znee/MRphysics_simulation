@@ -38,11 +38,9 @@ const alias = (f, fs) => f - fs * Math.round(f / fs);
 const N = 128;
 let wave = null;     // { re, im: k-space, order: indices by weight class, sums, checkpoints }
 
-/** k-space of the brain and an order for adding its waves: coarse first */
+/** k-space of the head (T2-weighted, 230 mm wide) and an order for adding its waves: coarse first */
 function prepareWaves() {
-    const re = Brain.spinEcho(N, 5000, 100), im = new Float64Array(N * N);
-    const max = Math.max(...re);
-    for (let i = 0; i < re.length; i++) re[i] /= max;
+    const re = Head.spinEcho(N, 5000, 100, 230), im = new Float64Array(N * N);
     const target = Float64Array.from(re);
     FFT.fft2c(re, im, N);
     const order = [];
@@ -295,7 +293,7 @@ const steps = [
         views: [{ id: 'k', title: 'The recipe: k-space', sub: 'used so far' }, { id: 'stripe', title: 'The wave being added' }, { id: 'img', title: 'Sum so far' }],
         plots: [],
         link: { label: 'Continue: Gradient encoding →', href: 'index.html' },
-        setup: l => Brain.load().then(() => { if (!wave) prepareWaves(); if (l.step.id === 'image') l.redraw(); }),
+        setup: l => Head.load().then(() => { if (!wave) prepareWaves(); if (l.step.id === 'image') l.redraw(); }),
         draw(u, l) {
             if (!wave) return 'Loading the image…';
             const total = wave.order.length;
@@ -312,7 +310,7 @@ const steps = [
             Plot.image(l.canvas.img, wave.sum, N, { max: 1, smooth: true });
             const time = `${(100 * wave.count / total).toFixed(wave.count < total / 10 ? 1 : 0)}%`;
             if (wave.count === 1) return ['<strong>The first "wave"</strong> has no stripes at all: it is the average brightness of the image.', time];
-            if (wave.count < 25) return ['<strong>Coarse stripes.</strong> Only a rough bright patch where the head is.', time];
+            if (wave.count < 45) return ['<strong>Coarse stripes.</strong> Only a rough bright patch where the head is.', time];
             if (wave.count < total * 0.06) return ['<strong>Shape and contrast first.</strong> A tiny fraction of the waves already shows bright CSF and darker white matter.', time];
             if (u < 1) return ['<strong>Finer and finer stripes.</strong> They hardly change the contrast but sharpen the edges.', time];
             return ['<strong>All waves added.</strong> The image is complete. MRI measures exactly this recipe, k-space.', time];

@@ -36,12 +36,12 @@ const afterPulse = (tissue, t, TI, TR) => 1 - (1 + beforePulse(tissue, TI, TR)) 
 // ===================== Brain slices =====================
 
 const plainSlice = new HeadSlice();
-/** Step 2: A = in the white matter beside the frontal horn, B = below the cortex, C = a fluid-filled cavity with a rim of scar */
+/** Step 2: A = that of 2.1, B = below the cortex, C = a fluid-filled cavity with a rim of scar */
 const flairSlice = new HeadSlice({
-    lesion: [{ x: 327, y: 150, rx: 17, ry: 12, angle: -0.7, wobble: 0.08, on: ['gm', 'wm'] }, { x: 164, y: 158, rx: 15, ry: 9, angle: 0.3, wobble: 0.08, on: ['gm', 'wm'] }, { x: 320, y: 222, rx: 13, ry: 12 }],
+    lesion: [HEAD_LESION, { x: 164, y: 158, rx: 15, ry: 9, angle: 0.3, wobble: 0.08, on: ['gm', 'wm'] }, { x: 320, y: 222, rx: 13, ry: 12 }],
     fluid: [{ x: 320, y: 222, rx: 8, ry: 7 }]
 });
-const FLAIR_ARROWS = [{ x: 327, y: 150, dx: 0.6, dy: -1, gap: 18, text: 'A' }, { x: 164, y: 158, dx: 0.5, dy: 1, gap: 14, text: 'B' }, { x: 320, y: 222, dx: 0.35, dy: 1, gap: 16, text: 'C' }];
+const FLAIR_ARROWS = [{ x: HEAD_LESION.x, y: HEAD_LESION.y, dx: 0.6, dy: -1, gap: 18, text: 'A' }, { x: 164, y: 158, dx: 0.5, dy: 1, gap: 14, text: 'B' }, { x: 320, y: 222, dx: 0.35, dy: 1, gap: 16, text: 'C' }];
 /** Extra step: two lesions inside the cortex */
 const cortexSlice = new HeadSlice({ lesion: [{ x: 150, y: 172, rx: 16, ry: 14, on: ['gm'] }, { x: 372, y: 325, rx: 18, ry: 14, on: ['gm'] }] });
 const CORTEX_ARROWS = [{ x: 150, y: 172, dx: 0.3, dy: 1, gap: 16, text: 'A' }, { x: 372, y: 325, dx: -1, dy: 0.3, gap: 20, text: 'B' }];

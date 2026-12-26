@@ -13,7 +13,9 @@ const FAT_HZ = -440;                 // fat relative to water at 3 T (3.5 ppm)
 const BW_REF = 100;                  // kHz; 390 Hz/pixel at 256
 const ESP = 0.0006;                  // echo spacing of the EPI readout (s)
 const BASE_NOISE = 25;               // thermal noise level: SNR ≈ 31 at 256 × 256 for a unit object
-const CLIP = { x: 256, y: 148, r: 12 };   // metal clip or air pocket (pixels)
+const CLIP = { x: 264, y: 144, r: 12 };   // metal clip between the frontal lobes, or an air pocket (pixels)
+
+const BRIGHTNESS = { wm: 0.78, gm: 0.5, csf: 0.14 };      // T1-weighted, as in a 3D gradient echo with an inversion pulse
 
 const DEFAULTS = {
     object: 'head', artifact: 'none',
@@ -28,8 +30,8 @@ const ARTIFACTS = {
     none: { label: 'Clean image', set: {}, look: 'No artifact. Compare every other setting with this one.', why: 'Enough lines, enough signal, an even field and a patient who keeps still.', fix: 'Nothing to fix.' },
     wrap: { label: 'Wrap-around', set: { skip: 2 }, look: 'Parts of the head fold over onto the opposite side, along the phase direction.', why: 'Lines are too far apart in k-space, so the field of view is smaller than the head (aliasing).', fix: 'Larger field of view, phase oversampling, saturation bands, or parallel imaging to unfold it.' },
     motion: { label: 'Motion ghosts', set: { motion: 45 }, look: 'Repeated faint copies along the phase direction, whatever the direction of the motion.', why: 'Each line is measured at another moment. Periodic motion makes the lines inconsistent in a regular pattern.', fix: 'Breath-hold, gating or triggering, faster or radial scans, or swap the phase direction away from the lesion.' },
-    gibbs: { label: 'Gibbs ringing', set: { matrix: 96, thermal: false, bw: 200 }, look: 'Thin bright and dark lines parallel to sharp edges, fading with distance.', why: 'k-space is cut off early, so the finest waves needed for a sharp edge are missing (truncation).', fix: 'Larger matrix or a smoothing filter. In the spinal cord it can imitate a syrinx.' },
-    chem: { label: 'Chemical shift', set: { bw: 14 }, look: 'Scalp fat is displaced along the frequency direction: the dark gap widens on one side, and on the other the fat moves onto the tissue inside it. With a larger shift the overlap looks bright.', why: 'Fat precesses 440 Hz slower than water at 3 T, and the scanner reads frequency as position.', fix: 'Higher bandwidth, fat saturation, or swap the frequency direction.' },
+    gibbs: { label: 'Gibbs ringing', set: { matrix: 64, thermal: false, bw: 200 }, look: 'Thin bright and dark lines parallel to sharp edges, fading with distance.', why: 'k-space is cut off early, so the finest waves needed for a sharp edge are missing (truncation).', fix: 'Larger matrix or a smoothing filter. In the spinal cord it can imitate a syrinx.' },
+    chem: { label: 'Chemical shift', set: { bw: 14 }, look: 'The fat of the scalp is displaced along the frequency direction: the dark gap widens on one side, and on the other the fat lies on the brain. There the two signals add up and look bright.', why: 'Fat precesses 440 Hz slower than water at 3 T, and the scanner reads frequency as position.', fix: 'Higher bandwidth, fat saturation, or swap the frequency direction.' },
     suscept: { label: 'Susceptibility', set: { source: 'gre' }, look: 'A signal void much larger than the clip itself. In real images its edges are often bright and distorted.', why: 'Metal or air changes the field nearby. Protons inside one voxel dephase, and their position is misread.', fix: 'Spin echo instead of gradient echo, shorter TE, higher bandwidth, thinner slices. For blood products the effect is useful (SWI).' },
     epi: { label: 'EPI distortion', set: { source: 'epi', fatsat: true, etl: 1, tr: 5000 }, look: 'Tissue near the clip is stretched or piled up along the phase direction, over centimetres.', why: 'In EPI the phase direction is sampled very slowly, so a small field error becomes a large shift. Typical for diffusion images near the skull base.', fix: 'Parallel imaging (try R = 2 with unfolding), multi-shot EPI, or correction with reversed phase direction.' },
     spike: { label: 'Spike', set: { spike: true }, look: 'Regular stripes across the whole image ("herringbone" or "corduroy").', why: 'One faulty k-space point adds one full stripe pattern to the image.', fix: 'Repeat the scan and call service: loose metal or a gradient or coil fault may cause it.' }
@@ -59,21 +61,21 @@ async function loadObject(type) {
         }
         return;
     }
-    const img = await loadImage(type === 'mri' ? 'MRI.png' : brainBase64);
-    const c = document.createElement('canvas');
-    c.width = c.height = N;
-    const ctx = c.getContext('2d', { willReadFrequently: true }), scale = type === 'head' ? 0.74 : 1;
-    ctx.drawImage(img, N * (1 - scale) / 2, N * (1 - scale) / 2, N * scale, N * scale);
-    const px = ctx.getImageData(0, 0, N, N).data;
-    for (let i = 0; i < SIZE; i++) water[i] = px[4 * i] / 255;
-    if (type !== 'head') return;
-    // CSF, skull (dark) and scalp fat around the skull-stripped brain
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-        const i = y * N + x, r = Math.hypot((x - HALF) / (242 * scale), (y - HALF) / (250 * scale));
-        water[i] *= 0.8;
-        if (r < 1.05) water[i] = Math.max(water[i], 0.12);
-        else if (r >= 1.13 && r <= 1.24) fat[i] = 0.95;
+    if (type === 'mri') {
+        const img = await loadImage('MRI.png'), c = document.createElement('canvas');
+        if (type !== S.object) return;              // another object was chosen while this one was loading
+        c.width = c.height = N;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, N, N);
+        const px = ctx.getImageData(0, 0, N, N).data;
+        for (let i = 0; i < SIZE; i++) water[i] = px[4 * i] / 255;
+        return;
     }
+    // T1-weighted slice of a real head (common/head.js); scalp and marrow are fat, bone gives no signal
+    await Head.load();
+    if (type !== S.object) return;
+    water.set(Head.image(N, BRIGHTNESS, FOV_MM));
+    if (type === 'head') fat.set(Head.image(N, { fat: 0.95 }, FOV_MM));
 }
 
 /** Field offset of the clip (Hz) and its slope per pixel, in the slice through its centre */
@@ -362,6 +364,7 @@ class Panel extends Controls {
             Object.assign(S, DEFAULTS, ARTIFACTS[S.artifact].set, keep);
             if (newObject) { this.refresh(); return start(); }
         } else if (key !== 'object') S.artifact = key === 'nex' || key === 'tr' || key === 'etl' ? S.artifact : 'custom';
+        else if (S.artifact === 'chem' && S.object !== 'head') S.artifact = 'custom';          // no fat in this object
         if (S.skip === 1) S.pi = false;
         this.refresh();
         if (key === 'object') return start();
@@ -447,7 +450,7 @@ async function start() {
     try {
         await loadObject(wanted);
     } catch {
-        document.getElementById('statusText').textContent = say('The image could not be loaded. Choose another object.');
+        if (wanted === S.object) document.getElementById('statusText').textContent = say('The image could not be loaded. Choose another object.');
         return;
     }
     if (wanted !== S.object) return;      // another object was chosen while loading

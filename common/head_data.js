@@ -1,5 +1,5 @@
 /**
- * An axial slice of a real head for lessons 2.2 and 2.4, as the share of four tissues in every pixel (head.js reads it).
+ * An axial slice of a real head, as the share of four tissues in every pixel (head.js reads it).
  * Made from the T1-weighted and T2-weighted 7 T MRI of a healthy volunteer: Lüsebrink et al., OpenNeuro ds003563,
  * doi 10.18112/openneuro.ds003563.v1.0.1 (CC0). Changed: turned, evened out, 2.5 mm averaged, each pixel split into
  * white matter, grey matter and CSF by its two grey values; scalp and marrow taken as fat, its front edge completed.

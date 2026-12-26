@@ -67,8 +67,8 @@ I18N.add({
         '<b>거친 영상이 생기는 이유.</b> Receiver noise의 크기는 어느 영상에서나 같습니다. Signal이 약할수록 noise가 더 잘 보입니다.',
     '<b>In the clinic.</b> A T1-weighted spin echo at 1.5 T uses a TR of about 400 to 700 ms and a TE of 10 to 20 ms.':
         '<b>임상 영상.</b> 1.5 T의 T1-weighted spin echo에서는 TR을 약 400~700 ms, TE를 10~20 ms로 씁니다.',
-    '<b>About the model.</b> Typical T1, T2 and proton density at 1.5 T. The signal is read right after the pulse here; the echo time follows in the next step. The putamen, globus pallidus and thalamus are drawn as white matter.':
-        '<b>모델에 대하여.</b> 1.5 T에서의 대표적인 T1, T2, proton density 값을 썼습니다. 여기서는 pulse 직후에 signal을 읽는다고 봅니다. Echo time은 다음 단계에서 다룹니다. Putamen, globus pallidus, thalamus는 white matter로 그렸습니다.',
+    '<b>About the model.</b> Typical T1, T2 and proton density at 1.5 T. The signal is read right after the pulse here; the echo time follows in the next step. The slice is that of a real head: a 7 T MRI, split into the four tissues. The scalp counts as fat. The thalamus and the globus pallidus come out almost like white matter.':
+        '<b>모델에 대하여.</b> 1.5 T에서의 대표적인 T1, T2, proton density 값을 썼습니다. 여기서는 pulse 직후에 signal을 읽는다고 봅니다. Echo time은 다음 단계에서 다룹니다. Slice는 실제 머리의 7 T MRI를 네 조직으로 나눈 것입니다. Scalp은 fat으로 계산했습니다. Thalamus와 globus pallidus는 white matter와 거의 같게 나옵니다.',
     'How much of each tissue can give signal?':
         '조직마다 signal을 얼마나 낼 수 있을까요?',
     'M grows back along B₀':
@@ -271,6 +271,8 @@ I18N.add({
         '자기장 세기 B₀',
     '<b>Blooming helps and misleads.</b> It makes bleeds visible that are smaller than a voxel. But the size on the image depends on TE and field strength, so compare follow-up examinations only if both are the same. The disturbance grows in proportion to B₀. At 3 T the same effect needs only about half the TE.':
         '<b>Blooming은 도움이 되지만 오해도 부릅니다.</b> Voxel보다 작은 출혈도 보이게 해 줍니다. 하지만 영상에서 보이는 크기는 TE와 자기장 세기에 따라 달라집니다. 추적 검사는 두 조건이 같을 때만 비교하세요. 자기장이 흐트러지는 정도는 B₀에 비례합니다. 3 T에서는 절반 정도의 TE로도 같은 효과가 나타납니다.',
+    '<b>Not every dark dot is a bleed.</b> The other small dark dots, in the sulci, beside the ventricles and around the pineal gland, are mostly normal vessels. Fast blood often gives no signal (2.5). They are just as dark on the spin echo, and a vessel goes on in the next slice.':
+        '<b>어두운 점이 모두 출혈은 아닙니다.</b> Sulcus 안, ventricle 옆, pineal gland 둘레에 있는 다른 작은 검은 점은 대부분 정상 혈관입니다. 빠르게 흐르는 혈액은 signal을 내지 않을 때가 많습니다(2.5). 이런 점은 spin echo에서도 똑같이 어둡고, 혈관이라면 다음 slice에서도 이어집니다.',
     '<b>Not only blood.</b> Calcification disturbs the field as well and is also dark here. The phase of the signal can tell the two apart: iron has a higher susceptibility than the tissue (paramagnetic), calcification a lower one (diamagnetic), so they change the field in opposite directions. In Part 5 you can give an object a positive or a negative susceptibility and compare the fields.':
         '<b>출혈만 어두운 것은 아닙니다.</b> Calcification도 자기장을 흐트러뜨려 똑같이 어둡게 보입니다. 둘은 signal의 phase로 구별할 수 있습니다. 철은 주변 조직보다 susceptibility가 크고(paramagnetic) calcification은 작아서(diamagnetic) 자기장이 서로 반대로 바뀝니다. Part 5에서 물체의 susceptibility를 양수와 음수로 바꾸어 자기장을 비교해 보세요.',
     '<b>In the clinic.</b> T2*-weighted gradient echo at 1.5 T uses a TE of about 20 to 30 ms, a TR of 500 to 800 ms and a flip angle of about 20° (extra step). Here both images use a TR of 4000 ms and 90°, so that the 180° pulse is the only difference.':
@@ -363,8 +365,8 @@ I18N.add({
         '<strong>대부분 noise입니다.</strong> 이 설정에서는 뇌 어디에도 signal이 거의 남지 않습니다.',
     '<strong>Only CSF is bright.</strong> The echo comes so late that grey and white matter are almost black.':
         '<strong>CSF만 밝습니다.</strong> Echo가 너무 늦어 gray matter와 white matter는 거의 검게 보입니다.',
-    '<strong>T2*-weighted.</strong> Normal tissues look similar. This image is made to show iron.':
-        '<strong>T2*-weighted.</strong> 정상 조직은 서로 비슷하게 보입니다. 철을 찾기 위한 영상입니다.',
+    '<strong>T2*-weighted.</strong> Grey matter is a little brighter than white matter. This image is made to show iron.':
+        '<strong>T2*-weighted.</strong> Gray matter가 white matter보다 조금 밝습니다. 철을 찾기 위한 영상입니다.',
     '<strong>Little contrast.</strong> T1 works against T2 and proton density, so grey and white matter look alike.':
         '<strong>Contrast가 낮습니다.</strong> T1이 T2와 proton density에 반대로 작용해 gray matter와 white matter가 비슷하게 보입니다.',
     '<strong>T1-weighted.</strong> White matter is brighter than grey matter, and CSF is dark.':
@@ -389,12 +391,12 @@ I18N.add({
         'Lesion이 어둡습니다.',
     'The lesion hardly shows.':
         'Lesion은 거의 보이지 않습니다.',
-    'The bleeds are black dots, larger than they are.':
-        '출혈은 실제보다 큰 검은 점으로 보입니다.',
-    'Only the largest bleed shows, as a small dark dot.':
-        '출혈은 가장 큰 것만 작고 어두운 점으로 보입니다.',
-    'The bleeds are small dark dots.':
-        '출혈은 작고 어두운 점으로 보입니다.',
+    'The bleeds (arrows) are dark dots, larger than they are.':
+        '출혈(화살표)은 실제보다 큰 어두운 점으로 보입니다.',
+    'Only the largest bleed (arrow) shows, as a small dark dot.':
+        '출혈은 가장 큰 것(화살표)만 작고 어두운 점으로 보입니다.',
+    'The bleeds (arrows) are small dark dots.':
+        '출혈(화살표)은 작고 어두운 점으로 보입니다.',
     'The bleeds hardly show.':
         '출혈은 거의 보이지 않습니다.',
 

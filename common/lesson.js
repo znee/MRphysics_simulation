@@ -79,6 +79,7 @@ class Controls {
  *   views: [panel], plots: [panel]     panel = { id, title, sub?, cls? } → one canvas each
  *   upright: true                      the views are upright pictures: the plots stand beside them, so that both get the full height
  *   tall: true                         more height for the views than for the plots
+ *   portrait: true                     one upright picture (cls narrow) takes the full height at the right, a wide view and the plots stand beside it
  *   run (button label) + duration (ms) only for steps that play over time,
  *   atEnd: true                        before the run the panels show its end (runState 'idle'), and the scrubber stands there
  *   live: [key]                        controls that show the end of the run when they are moved before it
@@ -196,7 +197,7 @@ class Lesson extends Controls {
         fill('views', this.step.views);
         fill('plots', this.step.plots);
         document.getElementById('views').classList.toggle('stack-mobile', (this.step.views || []).length > 1);
-        ['upright', 'tall'].forEach(k => document.querySelector('.stage').classList.toggle(k, !!this.step[k]));
+        ['upright', 'tall', 'portrait'].forEach(k => document.querySelector('.stage').classList.toggle(k, !!this.step[k]));
         document.querySelector('.scrub').hidden = !this.step.run;
     }
 
