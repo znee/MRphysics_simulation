@@ -1,6 +1,7 @@
 /**
  * Sliders, chips and read-outs bound to a state object. Subclasses define changed(key).
- * A control: { type: 'range'|'select'|'check'|'presets'|'button'|'readout', key, label, ... }
+ * A control: { type: 'range'|'select'|'check'|'presets'|'button'|'readout', key, label, when?, ... }
+ * when(state) = false hides the control.
  */
 class Controls {
     constructor(state) {
@@ -57,6 +58,7 @@ class Controls {
             row.setAttribute('role', 'note');
             this.widgets.push(() => { const t = say(c.html(S)); if (row._t !== t) { row.innerHTML = t; row._t = t; } });
         }
+        if (c.when) this.widgets.push(() => { row.hidden = !c.when(S); });
         parent.appendChild(row);
     }
 
@@ -65,7 +67,7 @@ class Controls {
 }
 
 /**
- * Shared lesson shell for the step-by-step pages (Parts 1, 3, 4.1 and 6).
+ * Shared lesson shell for the step-by-step pages (Parts 1, 2, 3, 4.1 and 6).
  *
  * Each step asks one question, lets the reader predict, then run or explore with
  * one or two controls. Everything else sits in "More controls" / "Explain more".

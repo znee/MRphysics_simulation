@@ -9,7 +9,12 @@ Interactive web-based educational tools for understanding MRI physics fundamenta
 | Part | Lesson | Question |
 |---|---|---|
 | 1 Signal | [NMR signal](https://znee.github.io/MRphysics_simulation/part1/) | Where does the MR signal come from? |
-| 2 Contrast | [Tissue contrast](https://znee.github.io/MRphysics_simulation/part2/) | Why is a tissue bright or dark? |
+| 2 Contrast | [2.1 Tissue contrast](https://znee.github.io/MRphysics_simulation/part2/) | Why is a tissue bright or dark? |
+| | [2.2 Inversion recovery](https://znee.github.io/MRphysics_simulation/part2/inversion.html) | How can one tissue be made to disappear? |
+| | [2.3 Contrast agents](https://znee.github.io/MRphysics_simulation/part2/agent.html) | Why does a lesion light up after gadolinium? |
+| | [2.4 Diffusion](https://znee.github.io/MRphysics_simulation/part2/diffusion.html) | How does moving water become contrast? |
+| | [2.5 Flow](https://znee.github.io/MRphysics_simulation/part2/flow.html) | Why are vessels bright on one image and black on another? |
+| | [2.6 Perfusion](https://znee.github.io/MRphysics_simulation/part2/perfusion.html) | How much blood reaches the tissue, and when? |
 | 3 Encoding | [3.1 Fourier transform](https://znee.github.io/MRphysics_simulation/part3/fourier.html) | How do waves become a spectrum and an image? |
 | | [3.2 Gradient encoding](https://znee.github.io/MRphysics_simulation/part3/) | How does the scanner know where a signal comes from? |
 | 4 k-Space | [4.1 k-space geometry](https://znee.github.io/MRphysics_simulation/part4/geometry.html) | What is measured, and in which order? |
@@ -17,7 +22,7 @@ Interactive web-based educational tools for understanding MRI physics fundamenta
 | 5 Susceptibility | [Field maps & QSM](https://znee.github.io/MRphysics_simulation/part5/) | How do iron, blood and calcium change the field? |
 | 6 Spectroscopy | [MR spectroscopy](https://znee.github.io/MRphysics_simulation/part6/) | What is the tissue made of? |
 
-Every page has the same course bar, so the parts can be followed in order or opened one by one. The guided lessons (Parts 1, 3, 4.1 and 6) share one layout: one question per step, an optional prediction before the answer, one or two main controls, a caption that explains the current state, and a scrubber to stop the animation at any moment.
+Every page has the same course bar, so the parts can be followed in order or opened one by one. The guided lessons (Parts 1, 2, 3, 4.1 and 6) share one layout: one question per step, an optional prediction before the answer, one or two main controls, a caption that explains the current state, and a scrubber to stop the animation at any moment.
 
 ---
 
@@ -53,24 +58,76 @@ Colours keep one meaning throughout: white = M, the sum and the signal; blue, gr
 
 ## Part 2: Contrast
 
-**[Launch Part 2](https://znee.github.io/MRphysics_simulation/part2/)**
+Six lessons. All of them use the same brain slice and one table of tissues (`common/contrast.js`), so a tissue has the same values and the same colour everywhere. Order of tissues: fat, white matter, grey matter, CSF (T1 gets longer). Colours: blue = T1, aqua = T2, yellow = T2*, orange = RF, violet = gradients, green = contrast agent; magenta = disease in 2.1 to 2.4 and blood in 2.5 and 2.6.
 
-Demonstrates how MRI sequences produce different tissue contrasts based on T1, T2, and proton density.
+### 2.1 Tissue Contrast
 
-### Features
-- **Three MRI Sequences**: Spin Echo (SE), Gradient Echo (GRE), Inversion Recovery (IR)
-- **Real-time Visualization**: Brain phantom with dynamic signal calculations
-- **Why does the image look like this?**: every tissue card splits its signal into proton density × recovery × decay, and a short text says which of them decides the contrast
-- **Signal vs Parameter Charts**: Explore how TR, TE, TI affect tissue contrast (IR charts plot only valid timings, TR ≥ TI + TE)
-- **Field Strength**: B₀ changes tissue T1 and R2′; tissue cards show the field-adjusted T1 (and T2* in GRE)
-- **Sequence Mechanics Tab**: Phase wheel, T2/T2* decay curves, pulse diagrams for SE, spoiled GRE and IR-SE (echo centered in the readout, TE/TI interval bars)
-- **Clinical Presets**: T1W, T2W, PDW, T2*W, FLAIR, STIR
+**[Launch 2.1](https://znee.github.io/MRphysics_simulation/part2/)** · [Simulator with all settings](https://znee.github.io/MRphysics_simulation/part2/index.html#6)
+
+1. **TR and T1**: how much of each tissue has grown back when the next pulse comes
+2. **TE and T2**: how much signal is left at the echo
+3. **Weighting**: a map of all TR and TE; protons × grown back × not faded = signal
+4. **Lesion**: water makes T1 and T2 longer, so a lesion is dark on T1-weighted and bright on T2-weighted images
+5. **T2\* and bleeds**: spin echo and gradient echo side by side, blooming
+6. **All settings**: the free simulator. Presets T1, PD, T2, T1 GRE, T2* GRE; TR, TE, flip angle, B₀, R2′; curves against TR, TE and flip angle
+- **Advanced, Flip angle**: why a short TR is not always T1-weighted
+
+### 2.2 Inversion Recovery
+
+**[Launch 2.2](https://znee.github.io/MRphysics_simulation/part2/inversion.html)**
+
+1. **Null point**: after a 180° pulse every tissue passes through zero at its own time
+2. **FLAIR**: CSF is black, lesions beside it become visible
+3. **STIR**: fat is black, and so is everything with the T1 of fat
+4. **Lost sign**: magnitude image and PSIR side by side
+- **Advanced, Double inversion**: CSF and white matter black at the same time
+
+### 2.3 Contrast Agents
+
+**[Launch 2.3](https://znee.github.io/MRphysics_simulation/part2/agent.html)**
+
+1. **Shorter T1**: water that meets gadolinium recovers sooner
+2. **Leaky barrier**: why a lesion enhances and normal brain does not
+3. **Before and after**: bright is not the same as enhancing; subtraction and head movement
+4. **Too much agent**: at a high concentration T2 wins and the signal is lost
+
+### 2.4 Diffusion
+
+**[Launch 2.4](https://znee.github.io/MRphysics_simulation/part2/diffusion.html)**
+
+1. **Random walk**: how far water gets in free fluid, normal tissue and swollen tissue
+2. **Two gradients**: how a pair of gradient pulses turns movement into lost signal
+3. **b-value & ADC**: from the lost signal to a number
+4. **Reading DWI**: restricted diffusion or T2 shine-through
+- **Advanced, Fibre direction**: why white matter depends on the direction of the gradient
+
+### 2.5 Flow
+
+**[Launch 2.5](https://znee.github.io/MRphysics_simulation/part2/flow.html)**
+
+1. **Inflow**: fresh blood is bright (time-of-flight MRA)
+2. **Flow void**: blood that leaves the slice between the pulses gives no spin echo
+3. **Phase contrast**: velocity from phase, VENC and aliasing
+
+### 2.6 Perfusion
+
+**[Launch 2.6](https://znee.github.io/MRphysics_simulation/part2/perfusion.html)**
+
+1. **First pass**: signal loss while the agent passes (DSC), blood volume
+2. **Spin labelling**: inverted blood as a tracer (ASL)
+3. **Late arrival**: what a narrowed vessel does to ASL
 
 ### Physics Model
-- **SE**: S = PD · (1 - e^(-TR/T1)) · e^(-TE/T2)
-- **GRE**: spoiled steady state (Ernst), T2* = 1/(R2 + R2′); R2′ in s⁻¹ set at 1.5 T (default 5 → WM T2* ≈ 57 ms) and ∝ B₀
-- **IR** (inversion-recovery spin echo, as in FLAIR/STIR): S = PD·sinα·|1 − 2e^(−TI/T1) + e^(−TR/T1)| / (1 − e^(−TR/T1)cosα) · e^(−TE/T2) (the refocusing 180° inverts the residual Mz·cosα); null point TI = T1·ln[2/(1 + e^(−TR/T1))]
-- **B₀ dependence**: T1(B₀) ≈ T1(1.5 T)·(B₀/1.5)^b (b ≈ 0.38 WM/GM, approx. after Rooney et al., MRM 2007; ≈ 0.2 fat; ≈ 0 CSF); R2′ ∝ B₀; T2 field-independent (simplification); signal ∝ B₀
+- **Spin echo**: S = PD · (1 − e^(−TR/T1)) · e^(−TE/T2)
+- **Spoiled gradient echo**: steady state with the flip angle, T2* = 1/(R2 + R2′); R2′ in s⁻¹ set at 1.5 T (default 5) and ∝ B₀
+- **Inversion recovery**: S = PD · (1 − 2e^(−TI/T1) + e^(−TR/T1)) · e^(−TE/T2) with its sign; null point TI = T1 · ln[2/(1 + e^(−TR/T1))]
+- **Field strength**: T1(B₀) = T1(1.5 T) · (B₀/1.5)^b (b ≈ 0.38 WM and GM, after Rooney et al., MRM 2007; ≈ 0.2 fat; 0 CSF); T2 does not change (simplification)
+- **Bleeds**: spheres with the field of a dipole; the signal is averaged over each voxel
+- **Contrast agent**: 1/T1 and 1/T2 rise in proportion to the concentration (r1 4.5, r2 5.5 L/(mmol·s) at 1.5 T); leakage after Tofts, blood curve after Parker et al. (MRM 2006) with a slower tail
+- **Diffusion**: random walk between cell walls that let little water through; signal e^(−b·ADC); short gradient pulses
+- **Flow**: blood moves as a plug; saturation pulse by pulse; phase = π · velocity / VENC
+- **Perfusion**: DSC with the field of cylinders around the vessels; ASL after Buxton et al. (MRM 1998), pCASL
+- T1, T2, proton density and ADC of lesions are typical values for teaching, not measurements
 
 ---
 
@@ -144,7 +201,7 @@ The page opens with a finished image. Watch k-space fill line by line, change th
 
 ### Simplifications
 - The SNR shown follows the √samples rule. With symmetry-filled partial Fourier the simulated noise is about 5% higher than that rule predicts.
-- TR and echo train length change only the scan time here; their effect on contrast is shown in Part 2.
+- TR and echo train length change only the scan time here; their effect on contrast is shown in Part 2.1.
 - Parallel imaging is idealized: skipped lines are recovered exactly, and noise is raised so that SNR = SNR_full/(g·√R) with g = 1 + 0.1·(R − 1). A real SENSE or GRAPPA reconstruction uses coil sensitivities, leaves some residual aliasing, and has a g-factor that varies over the image.
 
 ---
@@ -226,8 +283,7 @@ The pages and scripts are written in English. The Korean is in the `ko.js` files
 ## Technologies
 
 - Pure HTML/CSS/JavaScript (no frameworks, no build step)
-- `common/`: shared FFT, plots, lesson layout, spin view, brain phantom, course navigation and translation (`i18n.js`). To add a lesson, add it to `COURSE` in `common/course.js` and to `index.html`
-- [Chart.js](https://www.chartjs.org/) for interactive plotting (Part 2)
+- `common/`: shared FFT, plots, lesson layout, spin view, brain phantom, tissue table, course navigation and translation (`i18n.js`). To add a lesson, add it to `COURSE` in `common/course.js` and to `index.html`
 - [Three.js](https://threejs.org/) for 3D visualization (Part 5)
 - [MathJax](https://www.mathjax.org/) for LaTeX rendering (Part 5)
 - Canvas API for image processing
@@ -242,7 +298,7 @@ Works best in modern browsers with ES6+ support:
 - Edge 90+
 
 ### Safari Note
-Safari's "Advanced Tracking and Fingerprinting Protection" adds noise to canvas elements, which may cause visible artifacts (stippling pattern) in the brain phantom visualization (Part 2). This is intentional browser behavior for privacy protection, not a bug. To disable: Safari → Settings → Advanced → set "Advanced Tracking and Fingerprinting Protection" to "Private Browsing" only. This protection is enabled by default in Private Browsing mode and will be enabled for all browsing in future macOS/iOS versions.
+Safari's "Advanced Tracking and Fingerprinting Protection" adds noise to canvas elements, which may cause visible artifacts (stippling pattern) in the brain images (Parts 2 to 4 and 6). This is intentional browser behavior for privacy protection, not a bug. To disable: Safari → Settings → Advanced → set "Advanced Tracking and Fingerprinting Protection" to "Private Browsing" only. This protection is enabled by default in Private Browsing mode and will be enabled for all browsing in future macOS/iOS versions.
 
 ## License
 
