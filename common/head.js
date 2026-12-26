@@ -1,8 +1,8 @@
 /**
- * The slice of a real head (head_data.js), painted like the slices of contrast.js:
- *   Head.load().then(() => lesson.redraw());
+ * The slice of a real head (head_data.js), after Head.load():
+ *   Head.spinEcho(n, TR, TE, fov)      numbers to calculate with (Parts 3 and 4)
  *   const slice = new HeadSlice({ lesion: [{ x, y, rx, ry?, angle?, wobble?, on?: ['gm', 'wm'], share? }] });
- *   slice.draw(canvas, { fat, wm, gm, csf, lesion }, options)
+ *   slice.draw(canvas, { fat, wm, gm, csf, lesion }, options)      painted like the slices of contrast.js (Part 2)
  * Every pixel holds shares of tissues, so borders, vessels and deep grey matter look as they do in an image.
  * Places are in units of 1/512 of the picture = 0.42 mm. Needs contrast.js, head_data.js.
  */
@@ -23,9 +23,36 @@ const tissueMaps = (data, white) => Promise.all(Object.entries(data).map(([name,
 
 const Head = {
     maps: null,
+    /** Width of the maps in mm. The head itself is 206 mm long and 152 mm wide */
+    SIZE: 215,
     /** Loads once */
-    load() { return Head._loading || (Head._loading = tissueMaps(HEAD_DATA, 1.1).then(maps => { Head.maps = maps; })); }
+    load() { return Head._loading || (Head._loading = tissueMaps(HEAD_DATA, 1.1).then(maps => { Head.maps = maps; })); },
+
+    /** n × n image (row 0 at the top) of a square field of view of `fov` mm around the head; values = { fat, wm, gm, csf }, a missing tissue is 0 */
+    image(n, values, fov = Head.SIZE) {
+        const N = Slice.N, sum = new Float32Array(N * N), out = new Float64Array(n * n);
+        Object.entries(values).forEach(([k, v]) => { const map = Head.maps[k]; for (let i = 0; i < sum.length; i++) sum[i] += v * map[i]; });
+        const pixel = fov / n * N / Head.SIZE, sub = Math.max(1, Math.ceil(2 * pixel)), at = (x, y) => x < 0 || y < 0 || x >= N || y >= N ? 0 : sum[y * N + x];
+        // where the sample s of a row or column lies on the maps: [pixel, share of the next pixel]
+        const place = Array.from({ length: n * sub }, (_, s) => { const p = ((s + 0.5) / sub - n / 2) * pixel + N / 2 - 0.5, i = Math.floor(p); return [i, p - i]; });
+        place.forEach(([y, b], t) => {
+            const row = Math.floor(t / sub) * n;
+            place.forEach(([x, a], s) => {
+                out[row + Math.floor(s / sub)] += ((at(x, y) * (1 - a) + at(x + 1, y) * a) * (1 - b) + (at(x, y + 1) * (1 - a) + at(x + 1, y + 1) * a) * b) / (sub * sub);
+            });
+        });
+        return out;
+    },
+
+    /** Image of a spin-echo sequence, brightest pixel = 1 */
+    spinEcho(n, TR, TE, fov) {
+        const out = Head.image(n, perTissue(t => Tissue.spinEcho(t, { TR, TE }).S), fov), max = out.reduce((a, b) => Math.max(a, b), 0);
+        return out.map(v => v / max);
+    }
 };
+
+/** The lesion of lessons 2.1 and 2.2: the same patient, in the white matter beside the left frontal horn */
+const HEAD_LESION = { x: 327, y: 150, rx: 17, ry: 12, angle: -0.7, wobble: 0.08, on: ['gm', 'wm'] };
 
 class HeadSlice extends Slice {
     /**

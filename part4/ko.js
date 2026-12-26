@@ -35,8 +35,8 @@ I18N.add({
         '<b>Parallel imaging</b>은 coil element마다 보는 모습이 다르다는 점을 이용해 겹친 영상을 펼칩니다. 그 대신 SNR이 떨어집니다: SNR ÷ (g·√R). 이 시뮬레이션은 건너뛴 선을 정확히 복원하고 그에 맞는 noise를 더합니다(g = 1 + 0.1·(R − 1)). 실제 재구성에서는 aliasing이 조금 남고, noise도 영상의 위치마다 다릅니다.',
     '<b>k-space colours:</b> white = measured, cyan = recovered by parallel imaging, black = missing.':
         '<b>k-space의 색:</b> 흰색 = 측정한 선, 하늘색 = parallel imaging으로 복원한 선, 검은색 = 빠진 선.',
-    '<b>Simplifications.</b> Changing TR or the echo train here changes only the time; their effect on contrast is covered in Parts 2 and 4.1. Fat is shifted by 440 Hz (3 T).':
-        '<b>단순화한 점.</b> 여기서는 TR이나 echo train을 바꿔도 시간만 달라집니다. 이 둘이 contrast에 주는 영향은 Part 2와 Part 4.1에서 다룹니다. Fat은 440 Hz만큼 어긋나 있습니다(3 T).',
+    '<b>Simplifications.</b> Changing TR or the echo train here changes only the time; their effect on contrast is covered in Parts 2 and 4.1. Fat is shifted by 440 Hz (3 T). The head is a T1-weighted slice of a real one, made from a 7 T MRI. Its scalp and bone marrow count as fat.':
+        '<b>단순화한 점.</b> 여기서는 TR이나 echo train을 바꿔도 시간만 달라집니다. 이 둘이 contrast에 주는 영향은 Part 2와 Part 4.1에서 다룹니다. Fat은 440 Hz만큼 어긋나 있습니다(3 T). 머리는 실제 사람의 7 T MRI로 만든 T1-weighted slice이며, scalp과 bone marrow는 fat으로 계산했습니다.',
     'Clean image':
         '깨끗한 영상',
     'No artifact. Compare every other setting with this one.':
@@ -63,8 +63,8 @@ I18N.add({
         'k-space를 일찍 잘라서, 뚜렷한 경계를 만드는 데 필요한 가장 촘촘한 파동이 빠졌습니다(truncation).',
     'Larger matrix or a smoothing filter. In the spinal cord it can imitate a syrinx.':
         'Matrix를 늘리거나 smoothing filter를 씁니다. 이 artifact는 spinal cord에서 syrinx처럼 보일 수 있습니다.',
-    'Scalp fat is displaced along the frequency direction: the dark gap widens on one side, and on the other the fat moves onto the tissue inside it. With a larger shift the overlap looks bright.':
-        'Scalp fat이 frequency 방향으로 밀려나 한쪽에서는 어두운 틈이 넓어지고, 반대쪽에서는 fat이 안쪽 조직 쪽으로 다가붙습니다. 더 크게 밀리면 겹친 부분이 밝게 보입니다.',
+    'The fat of the scalp is displaced along the frequency direction: the dark gap widens on one side, and on the other the fat lies on the brain. There the two signals add up and look bright.':
+        'Scalp의 fat이 frequency 방향으로 밀려납니다. 한쪽에서는 어두운 틈이 넓어지고, 반대쪽에서는 fat이 뇌 위에 겹칩니다. 겹친 곳은 두 signal이 더해져 밝게 보입니다.',
     'Fat precesses 440 Hz slower than water at 3 T, and the scanner reads frequency as position.':
         '3 T에서 fat은 물보다 440 Hz 느리게 precession합니다. 스캐너는 frequency를 위치로 읽으므로 그만큼 어긋나 보입니다.',
     'Higher bandwidth, fat saturation, or swap the frequency direction.':

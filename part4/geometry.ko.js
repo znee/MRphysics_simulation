@@ -177,8 +177,12 @@ I18N.add({
         'k-space의 sample',
     'Resulting image':
         '결과 영상',
-    '<strong>Wrap-around.</strong> The gap between samples is too large for this head, so its top and bottom fold over each other.':
-        '<strong>Wrap-around.</strong> 이 머리를 담기에는 sample 간격이 너무 넓어 위쪽과 아래쪽이 서로 겹칩니다.',
+    '<strong>Wrap-around, and cut off at the sides.</strong> The front and the back of the head fold over each other. Along the frequency direction (here left-right) the image is cut off instead.':
+        '<strong>Wrap-around, 그리고 양옆이 잘림.</strong> 머리의 앞쪽과 뒤쪽이 서로 겹칩니다. Frequency 방향(여기서는 좌우)으로는 겹치지 않고 잘리기만 합니다.',
+    '<strong>Wrap-around.</strong> The gap between samples is too large for this head, so its front and back fold over each other.':
+        '<strong>Wrap-around.</strong> 이 머리를 담기에는 sample 간격이 너무 넓어 앞쪽과 뒤쪽이 서로 겹칩니다.',
+    '<strong>Wrap-around begins.</strong> The head is 206 mm long. The scalp of the forehead and of the back of the head already appears on the opposite side.':
+        '<strong>Wrap-around가 시작됩니다.</strong> 머리의 앞뒤 길이는 206 mm입니다. 이마와 뒤통수의 scalp이 벌써 반대쪽에 나타납니다.',
     '<strong>Coarse pixels.</strong> Only the centre of k-space is sampled, so pixels are {0} mm wide.':
         '<strong>거친 pixel.</strong> k-space의 중심만 sampling했으므로 pixel의 폭이 {0} mm입니다.',
     '<strong>The head fits, pixels are {0} mm.</strong> Shrink the FOV to see it wrap, or the matrix to see it blur.':
@@ -219,22 +223,22 @@ I18N.add({
         '이어서: Image quality →',
     '<strong>Centre only.</strong> Contrast is right, but the image is blurred.':
         '<strong>중심만.</strong> Contrast는 맞지만 영상이 흐립니다.',
-    '<strong>Edge only.</strong> Sharp outlines without any contrast between the tissues (shown brighter).':
-        '<strong>가장자리만.</strong> 윤곽은 선명하지만 조직 사이의 contrast가 전혀 없습니다(더 밝게 표시).',
+    '<strong>Edge only.</strong> Sharp outlines, but hardly any contrast between larger areas (shown brighter).':
+        '<strong>가장자리만.</strong> 윤곽은 선명하지만 넓은 영역 사이의 contrast는 거의 없습니다(더 밝게 표시).',
     '<strong>All of k-space.</strong> Contrast and detail together.':
         '<strong>k-space 전체.</strong> Contrast와 세부가 모두 있습니다.',
     '<strong>T2w centre with T1w edge.</strong> CSF is bright: the centre decides the contrast.':
         '<strong>T2w 중심과 T1w 가장자리.</strong> CSF가 밝습니다. Contrast는 중심이 결정합니다.',
-    '<strong>T1w centre with T2w edge.</strong> The ventricles are dark, although most of the samples are T2-weighted. The thin CSF spaces count as detail and stay bright.':
-        '<strong>T1w 중심과 T2w 가장자리.</strong> Sample은 대부분 T2-weighted인데도 뇌실이 어둡습니다. 좁은 CSF 공간은 세부에 해당하므로 밝게 남습니다.',
+    '<strong>T1w centre with T2w edge.</strong> The ventricles are dark, although most of the samples are T2-weighted. The centre decides the contrast.':
+        '<strong>T1w 중심과 T2w 가장자리.</strong> Sample은 대부분 T2-weighted인데도 뇌실이 어둡습니다. Contrast는 중심이 결정합니다.',
+    '<strong>T1w centre with T2w edge.</strong> The frontal horns are dark, although most of the samples are T2-weighted. Narrow CSF spaces count as detail and stay bright.':
+        '<strong>T1w 중심과 T2w 가장자리.</strong> Sample은 대부분 T2-weighted인데도 frontal horn이 어둡습니다. 좁은 CSF 공간은 세부에 해당하므로 밝게 남습니다.',
     '<strong>A small dot.</strong> A few neighbouring voxels cannot cancel completely: {0} of the maximum is left.':
         '<strong>작은 점.</strong> 이웃한 voxel 몇 개만으로는 완전히 상쇄될 수 없습니다. Signal은 최댓값의 {0}입니다.',
     "<strong>A match.</strong> The pattern lines up with the disc's own stripes: {0} of the maximum.":
         '<strong>일치.</strong> 입힌 줄무늬가 원판 자체의 줄무늬와 맞습니다. Signal은 최댓값의 {0}입니다.',
     '<strong>The centre is too small.</strong> Contrast information reaches beyond this circle, so the edge still carries part of it.':
         '<strong>중심이 너무 작습니다.</strong> Contrast 정보가 이 원 바깥까지 퍼져 있어, 가장자리에도 일부가 들어 있습니다.',
-    '<strong>Cut off at the sides.</strong> The FOV is narrower than the head. Along the frequency direction (here left-right) the image is cut off instead of wrapping.':
-        '<strong>양옆이 잘렸습니다.</strong> FOV가 머리 너비보다 좁습니다. Frequency 방향(여기서는 좌우)으로는 wrap-around 없이 잘리기만 합니다.',
     'dots: every 8th sample · ±k max is outside the picture':
         '점: sample 8개마다 하나 · ±k max는 그림 밖'
 }, [

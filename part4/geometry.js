@@ -7,10 +7,10 @@
 const { C, curve } = Plot;
 
 const S = {
-    kx: 3, ky: 2, object: 'brain',               // step 1
+    kx: 3, ky: 1, object: 'brain',               // step 1
     traj: 'cartesian',                           // step 2
     fov: 256, matrix: 128,                       // step 3 (mm, voxels)
-    mode: 'centre', radius: 12                   // step 4 (% of the k-space half-width)
+    mode: 'centre', radius: 20                   // step 4 (% of the k-space half-width)
 };
 
 const pct = v => `${v < 0.095 ? (v * 100).toFixed(1) : Math.round(v * 100)}%`;
@@ -23,9 +23,8 @@ const objects = {};
 
 function buildObjects() {
     const make = f => Float64Array.from({ length: P * P }, (_, i) => f((i % P - P / 2) / P, (Math.floor(i / P) - P / 2) / P));
-    const brain = Brain.spinEcho(P, 5000, 100), max = Math.max(...brain);
     const all = {
-        brain: brain.map(v => v / max),
+        brain: Head.spinEcho(P, 5000, 100, 240),
         disc: make((x, y) => Math.hypot(x, y) < 0.3 ? 1 : 0),
         dot: make((x, y) => Math.hypot(x - 0.2, y + 0.15) < 0.018 ? 1 : 0),
         stripes: make((x, y) => Math.hypot(x, y) < 0.42 ? (1 + Math.cos(2 * Math.PI * 6 * x)) / 2 : 0)
@@ -161,15 +160,14 @@ function drawTrajectory(canvas, tr, i) {
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(tr.kx[i]), Y(tr.ky[i]), 7, 0, 2 * Math.PI); ctx.fill();
 }
 
-// ===================== Step 3 and 4: brain k-space =====================
+// ===================== Step 3 and 4: k-space of the head =====================
 
 const M = 256;                        // 256 mm field of view at 1 mm
 const kspace = {};                    // weighting → { re, im }
 
 function buildKSpace() {
     for (const [key, TR, TE] of [['t2', 5000, 100], ['t1', 500, 15]]) {
-        const re = Brain.spinEcho(M, TR, TE), im = new Float64Array(M * M), max = Math.max(...re);
-        for (let i = 0; i < re.length; i++) re[i] /= max;
+        const re = Head.spinEcho(M, TR, TE, M), im = new Float64Array(M * M);
         FFT.fft2c(re, im, M);
         kspace[key] = { re, im };
     }
@@ -237,7 +235,7 @@ function maskedImage() {
 
 // ===================== Steps =====================
 
-const redrawWhenReady = (l, id, build) => Brain.load().then(() => { build(); if (l.step.id === id) l.redraw(); });
+const redrawWhenReady = (l, id, build) => Head.load().then(() => { build(); if (l.step.id === id) l.redraw(); });
 
 const steps = [
     {
@@ -360,9 +358,11 @@ const steps = [
             if (!kspace.t2) return 'Loading the image…';
             const { fov, matrix } = S;
             Plot.image(l.canvas.img, memo('fov', `${fov}/${matrix}`, () => acquire(fov, matrix)), matrix, { max: 1 });
-            if (fov < 180) return '<strong>Wrap-around.</strong> The gap between samples is too large for this head, so its top and bottom fold over each other.';
+            // the head is 206 mm long and 152 mm wide, the brain 175 mm long
+            if (fov < 152) return '<strong>Wrap-around, and cut off at the sides.</strong> The front and the back of the head fold over each other. Along the frequency direction (here left-right) the image is cut off instead.';
+            if (fov < 176) return '<strong>Wrap-around.</strong> The gap between samples is too large for this head, so its front and back fold over each other.';
+            if (fov < 206) return '<strong>Wrap-around begins.</strong> The head is 206 mm long. The scalp of the forehead and of the back of the head already appears on the opposite side.';
             if (fov / matrix > 3) return say`<strong>Coarse pixels.</strong> Only the centre of k-space is sampled, so pixels are ${(fov / matrix).toFixed(1)} mm wide.`;
-            if (fov < 214) return '<strong>Cut off at the sides.</strong> The FOV is narrower than the head. Along the frequency direction (here left-right) the image is cut off instead of wrapping.';
             return say`<strong>The head fits, pixels are ${(fov / matrix).toFixed(1)} mm.</strong> Shrink the FOV to see it wrap, or the matrix to see it blur.`;
         }
     },
@@ -404,15 +404,15 @@ const steps = [
             const { mode, radius } = S, r = memo('regions', `${mode}/${radius}`, maskedImage);
             const { ctx, x, y, size } = Plot.image(l.canvas.k, r.map, M, { max: 0.8 });
             if (mode !== 'all') { ctx.strokeStyle = C.yellow; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2 * radius / 100, 0, 2 * Math.PI); ctx.stroke(); }
-            Plot.image(l.canvas.img, mode === 'edge' ? r.img.map(Math.abs) : r.img, M, { max: mode === 'edge' ? 0.5 : 1, smooth: true });
+            Plot.image(l.canvas.img, mode === 'edge' ? r.img.map(Math.abs) : r.img, M, { max: mode === 'edge' ? clamp(6 / radius, 0.1, 0.5) : 1, smooth: true });
             // Below this radius the caption of the mode would not fit the picture
-            if (radius < { centre: 8, edge: 10, t2in: 10, t1in: 11, all: 0 }[mode]) return '<strong>The centre is too small.</strong> Contrast information reaches beyond this circle, so the edge still carries part of it.';
+            if (radius < { centre: 10, edge: 18, t2in: 11, t1in: 16, all: 0 }[mode]) return '<strong>The centre is too small.</strong> Contrast information reaches beyond this circle, so the edge still carries part of it.';
             return {
                 centre: '<strong>Centre only.</strong> Contrast is right, but the image is blurred.',
-                edge: '<strong>Edge only.</strong> Sharp outlines without any contrast between the tissues (shown brighter).',
+                edge: '<strong>Edge only.</strong> Sharp outlines, but hardly any contrast between larger areas (shown brighter).',
                 all: '<strong>All of k-space.</strong> Contrast and detail together.',
                 t2in: '<strong>T2w centre with T1w edge.</strong> CSF is bright: the centre decides the contrast.',
-                t1in: '<strong>T1w centre with T2w edge.</strong> The ventricles are dark, although most of the samples are T2-weighted. The thin CSF spaces count as detail and stay bright.'
+                t1in: radius <= 22 ? '<strong>T1w centre with T2w edge.</strong> The frontal horns are dark, although most of the samples are T2-weighted. Narrow CSF spaces count as detail and stay bright.' : '<strong>T1w centre with T2w edge.</strong> The ventricles are dark, although most of the samples are T2-weighted. The centre decides the contrast.'
             }[mode];
         }
     }

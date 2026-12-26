@@ -1,5 +1,6 @@
 /**
- * Tissues, sequences and brain pictures shared by the lessons of Part 2 (needs brain.js, plot.js, lesson.js).
+ * Tissues, sequences and brain pictures shared by the lessons of Part 2; head.js builds on it in Parts 3 and 4 too.
+ * Needs brain.js and lesson.js, and plot.js for drawing.
  * One table, so that a tissue has the same values and the same colour in every lesson.
  */
 const Tissue = (() => {
@@ -65,9 +66,6 @@ const Tissue = (() => {
 /** The four normal tissues → { fat, wm, gm, csf } */
 const perTissue = f => Object.fromEntries(Tissue.ORDER.map(k => [k, f(Tissue[k], k)]));
 
-/** The lesion of lessons 2.1 and 2.2: the same patient, in the white matter beside the frontal horn */
-const LESION_A = { x: 322, y: 176, rx: 20, ry: 15, angle: 0.6, wobble: 0.06, on: ['gm', 'wm'] };
-
 /**
  * The brain slice with lesions or vessels added:
  *   const slice = new Slice({ lesion: [{ x, y, rx, ry?, angle?, wobble?, on?: ['wm'] }] });    pixels of the 512 map
@@ -130,7 +128,7 @@ class Slice {
      *   arrows       [{ x, y, dx, dy, gap?, text?, color? }] arrow from the side (dx, dy) that ends `gap` map pixels before (x, y)
      *   names        [{ text, at: [x, y], to: [x, y], color?, align? }] name with a line to the place
      *   rings        [{ x, y, rx, ry?, angle?, color?, dash? }] outline of a region
-     *   note         short text at the bottom, inside the picture
+     *   note         short text at the bottom of the picture, or right below it if there is room
      */
     paint(ctx, box, v, { min = 0, max = 1, signed = false, noise = 0, n = Slice.N, each: change, crop = Slice.HEAD, alpha = 1, arrows = [], names = [], rings = [], note = '' } = {}) {
         const s = Math.min(box.w / crop.w, box.h / crop.h), w = crop.w * s, h = crop.h * s;
@@ -172,7 +170,7 @@ class Slice {
             const cx = clamp(g.X(to[0]), left, left + ctx.measureText(say(text)).width);         // the line starts at the end of the name that is nearer
             ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx, y + (to[1] > at[1] ? 8 : -8)); ctx.lineTo(g.X(to[0]), g.Y(to[1])); ctx.stroke();
         });
-        if (note) Plot.label(ctx, note, box.x + box.w / 2, box.y + box.h - 9, { align: 'center', color: Plot.C.ink, weight: 500 });
+        if (note) Plot.label(ctx, note, box.x + box.w / 2, Math.min(box.y + box.h, g.y + h + 21) - 9, { align: 'center', color: Plot.C.ink, weight: 500 });
         return g;
     }
 

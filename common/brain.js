@@ -1,5 +1,5 @@
 /**
- * One brain slice as a tissue label map (needs brain_seg_data.js).
+ * The normal tissues, and one brain slice as a tissue label map (only Brain.load() needs brain_seg_data.js).
  * Labels: 0 background and skull, 1 CSF, 2 grey matter, 3 white matter, 4 scalp fat.
  * T1/T2 in ms at 1.5 T, the same reference values as Part 2.
  */
