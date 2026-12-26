@@ -215,7 +215,7 @@ function drawCapillaries(canvas, u, min) {
             ctx.fillStyle = i ? '#7d3c65' : '#465777'; ctx.beginPath(); ctx.ellipse(cx, cy, a * (i ? 0.24 : 0.18), b * (i ? 0.24 : 0.18), 0, 0, 2 * Math.PI); ctx.fill();
         });
         agentDots.slice(0, Math.round(plasma * lumen * cw / AREA_PER_DOT)).forEach(d => dot(x + (d.x + 7 * u * d.speed) % 1 * cw, top + 4 + d.y * (lumen - 8)));
-        const inside = i ? between * 0.4 * 2 * row * cw / AREA_PER_DOT : 0;                 // as many dots per area and mM as in the blood
+        const inside = i ? between * VE * 2 * row * cw / AREA_PER_DOT : 0;                 // as many dots per area and mM as in the blood
         for (let k = 0; k < inside; k++) {
             const [q, p] = along(route(k, 4 / field, 4 / row), clamp((inside - k) / 2)), { wave } = agentDots[k];
             dot(x + q * field + 1.5 * Math.sin(40 * u + wave), tissue + p * row + 1.5 * Math.sin(33 * u + 2 * wave));
@@ -237,12 +237,20 @@ const collected = u => START * Math.pow(FULL / START, Math.min(1, u / DOSE_U));
 /** An assumed smooth layer: concentration at the depth d (0 = highest, 1 = lowest point) as a share of that at the lowest point */
 const layer = d => (1 + Math.exp(-(1 - 0.72) / 0.07)) / (1 + Math.exp(-(d - 0.72) / 0.07));
 const depthOf = share => 0.72 - 0.07 * Math.log((1 + Math.exp(-(1 - 0.72) / 0.07)) / share - 1);
-/** Agent in the full bladder, in units of its radii; every concentration shows its share of these dots. An even sequence, not chance */
+/**
+ * Agent in the full bladder, in units of its radii; every concentration shows its share of these dots, in this order.
+ * Of eight random places the one farthest from the dots before it is taken, so that the dots are spread evenly.
+ */
 const bladderDots = (() => {
-    const dots = [], even = (k, step) => (k * step) % 1;
-    for (let k = 1; dots.length < 420; k++) {
-        const x = 2 * even(k, 0.8191725) - 1, y = 2 * even(k, 0.6710436) - 1;
-        if (Math.hypot(x, y) < 0.97 && even(k, 0.5497005) < layer((y + 1) / 2)) dots.push([x, y]);
+    const r = random(3), dots = [], share = y => layer((y + 1) / 2);
+    const place = () => { for (;;) { const x = 2 * r() - 1, y = 2 * r() - 1; if (Math.hypot(x, y) < 0.97 && r() < share(y)) return [x, y]; } };
+    while (dots.length < 420) {
+        let best, far = -1;
+        for (let i = 0; i < 8; i++) {
+            const p = place(), near = share(p[1]) * Math.min(4, ...dots.map(d => (1.5 * (d[0] - p[0])) ** 2 + (d[1] - p[1]) ** 2));
+            if (near > far) { far = near; best = p; }
+        }
+        dots.push(best);
     }
     return dots;
 })();
@@ -255,7 +263,7 @@ function brightest() {
 }
 
 function drawBladder(canvas, image, conc) {
-    const { ctx, w, h } = Plot.prepare(canvas), rx = Math.min(0.36 * w, 0.62 * h), ry = 0.39 * h, cx = 0.45 * w, cy = 0.47 * h, wall = 6;
+    const { ctx, w, h } = Plot.prepare(canvas), rx = Math.min(0.33 * w, 0.62 * h), ry = 0.39 * h, cx = 0.45 * w, cy = 0.47 * h, wall = 6;
     const grey = v => { const g = Math.round(255 * clamp(v / 0.85)); return `rgb(${g},${g},${g})`; }, small = { px: 11, weight: 500, color: C.muted };
     const oval = (a, b) => { ctx.beginPath(); ctx.ellipse(cx, cy, a, b, 0, 0, 2 * Math.PI); };
     ctx.fillStyle = image ? grey(signal(Tissue.muscle, 0, { TR: 500, TE: S.te })) : '#33415c'; oval(rx + wall, ry + wall); ctx.fill();
@@ -265,7 +273,7 @@ function drawBladder(canvas, image, conc) {
     } else {
         ctx.fillStyle = DROP; ctx.fillRect(cx - rx, cy - ry, 2 * rx, 2 * ry);
         const shown = bladderDots.length * conc / FULL;
-        bladderDots.forEach(([x, y], k) => { if (k < shown) disc(ctx, cx + x * rx, cy + y * ry, 2.3, C.green); });
+        bladderDots.forEach(([x, y], k) => { if (k + 0.5 < shown) disc(ctx, cx + x * rx, cy + y * ry, 2.3, C.green); });
     }
     ctx.restore();
     // Beside the bladder: how much agent, and where the signal is highest
@@ -317,7 +325,7 @@ const steps = [
             Plot.draw(lesson.canvas.mz, {
                 x: { min: 0, max: end, label: 'Time after the 90° pulse (ms)', short: 'Time (ms)' }, y: { min: 0, max: 1.05, label: 'Recovered', ticks: [0, 0.5, 1] },
                 series: [
-                    ...rows.map(([name, color], i) => ({ name, color, width: 3, end: true, ...curve(ms => mz(T1s[i], ms), 0, t || 1e-6) })),
+                    ...rows.map(([name, color], i) => ({ name, color, width: i ? 2.5 : 4, end: true, ...curve(ms => mz(T1s[i], ms), 0, t || 1e-6) })),
                     ...rows.map(([, color], i) => ({ name: 'without a next pulse', legend: !i, color, width: 1.5, dash: [4, 4], ...(u < PULSE ? { xs: [], ys: [] } : curve(ms => mz(T1s[i], ms), t, end)) }))
                 ],
                 vlines: [{ x: S.tr, label: 'TR: next 90° pulse', color: C.orange, dash: [6, 4] }]
@@ -399,11 +407,11 @@ const steps = [
         setup: loadBrain,
         draw(u, lesson) {
             const before = signals(0, 0.06), after = signals(5, 0.06), values = twoSpotSlice.values(after), shift = 2.7 * S.move;        // map pixels per mm
-            const moved = (x, y) => sample(values, x - shift, y), arrows = SPOTS, showPre = u >= 0.15, showDiff = u >= 0.55;
+            const moved = (x, y) => sample(values, x - shift, y), movedSpots = SPOTS.map(a => ({ ...a, x: a.x + shift })), showPre = u >= 0.15, showDiff = u >= 0.55;
             const hidden = canvas => { const { ctx, w, h } = Plot.prepare(canvas); Plot.label(ctx, 'not shown yet', w / 2, h / 2, { align: 'center', color: C.muted, weight: 500 }); };
-            twoSpotSlice.draw(lesson.canvas.post, after, { ...T1W_WINDOW, arrows, each: (_, x, y) => moved(x, y) });
-            if (showPre) twoSpotSlice.draw(lesson.canvas.pre, before, { ...T1W_WINDOW, arrows }); else hidden(lesson.canvas.pre);
-            if (showDiff) twoSpotSlice.draw(lesson.canvas.diff, before, { max: 0.35, signed: true, arrows, names: NORMAL_NAMES, each: (v, x, y) => moved(x, y) - v }); else hidden(lesson.canvas.diff);
+            twoSpotSlice.draw(lesson.canvas.post, after, { ...T1W_WINDOW, arrows: movedSpots, each: (_, x, y) => moved(x, y) });
+            if (showPre) twoSpotSlice.draw(lesson.canvas.pre, before, { ...T1W_WINDOW, arrows: SPOTS }); else hidden(lesson.canvas.pre);
+            if (showDiff) twoSpotSlice.draw(lesson.canvas.diff, before, { max: 0.35, signed: true, arrows: movedSpots, names: NORMAL_NAMES, each: (v, x, y) => moved(x, y) - v }); else hidden(lesson.canvas.diff);
 
             const wide = lesson.canvas.change.clientWidth > 520;
             const places = [['lesion', showDiff ? 'A: tumour' : 'A', 'A', LESION], ['bleed', showDiff ? 'B: blood, 2 weeks old' : 'B', 'B', C.yellow],
@@ -415,7 +423,7 @@ const steps = [
                     disc(ctx, x, y1, 4.5, color);
                     if (showPre) { ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y0, 7, 0, 2 * Math.PI); ctx.stroke(); }
                     if (showDiff && far) Plot.arrow(ctx, x, y0 - 7, x, lerp(y0 - 7, y1 + 6, phase(u, 0.55, 0.85)), color, 3);
-                    if (u >= 0.85) Plot.label(ctx, `+${rise.toFixed(2)}`, x + 13, (y0 + y1) / 2, { px: 11 });
+                    if (u >= 0.85) Plot.label(ctx, `+${rise.toFixed(2)}`, wide ? x + 13 : x, wide ? (y0 + y1) / 2 : y1 - 17, { px: 11, align: wide ? 'left' : 'center' });
                 })
             });
             if (!showPre) return '<strong>After contrast.</strong> Two bright spots, A and B. What were they like before?';
@@ -448,7 +456,7 @@ const steps = [
             drawBladder(lesson.canvas.img, true, conc);
             const line = f => curve(x => f(urine(10 ** x)), -2, Math.max(log, -1.999), 300);
             Plot.draw(lesson.canvas.curve, {
-                x: { min: -2, max: 1.7, ticks: [-2, -1, 0, 1], fmt: x => String(+(10 ** x).toPrecision(2)), label: 'Agent at the lowest point (mM), each mark is 10 times more', short: 'Agent (mM)' },
+                x: { min: -2, max: 1.7, ticks: [-2, -1, 0, 1], fmt: x => String(+(10 ** x).toPrecision(2)), label: 'Agent there (mM), each mark is 10 times more', short: 'Agent (mM)' },
                 y: { min: 0, max: 1.05, label: 'Signal', ticks: [0, 0.5, 1] },
                 bands: [{ x0: -1, x1: Math.log10(0.5), color: LESION, label: 'as in a lesion' }, { x0: 1, x1: Math.log10(FULL), color: C.green, label: 'first urine' }],
                 series: [
@@ -461,7 +469,7 @@ const steps = [
             if (conc < 0.05) return '<strong>Almost no agent.</strong> The T1 of urine is long, so the whole bladder is dark on the T1-weighted image.';
             const top = urine(peak).S, now = urine(conc).S;
             if (now < 0.95 * top && conc < peak) return '<strong>Little agent.</strong> The more agent, the brighter the lowest point: T1 recovery grows, and T2 hardly matters yet.';
-            if (now >= 0.95 * top) return say`<strong>As bright as it gets,</strong> at about ${peak.toFixed(1)} mM. Recovery is almost complete, and T2 is not yet too short.`;
+            if (now >= 0.95 * top) return say`<strong>As bright as it gets,</strong> at about ${peak.toFixed(1)} mM. Most of the water has recovered, and T2 is not yet too short.`;
             if (now < 0.05) return say`<strong>Black at the bottom.</strong> T2 is so short that the signal is gone before the echo. The brightest layer is higher up, where there is only about ${peak.toFixed(1)} mM.`;
             return '<strong>Too much.</strong> Recovery cannot improve any more, but T2 keeps getting shorter. The lowest point loses signal, and the bright layer moves up.';
         }

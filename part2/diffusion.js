@@ -204,6 +204,7 @@ const VIEW = 72;                                    // µm shown
 
 /** Value of a standard normal distribution below which the share p lies */
 function quantile(p) {
+    if (p >= 0.5) return p === 0.5 ? 0 : -quantile(1 - p);
     let z = -4, sum = 0;
     while (sum < p) { sum += Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI) * 0.001; z += 0.001; }
     return z;
@@ -315,11 +316,11 @@ const oedemaSlice = new Slice({ lesion: [{ x: 172, y: 372, rx: 62, ry: 44, ...on
 const abscessSlice = new Slice({ oedema: [{ x: 188, y: 164, rx: 56, ry: 42, ...onWhite }], wall: [{ x: 188, y: 164, rx: 23 }], lesion: [{ x: 188, y: 164, rx: 19 }] });
 const AT_INFARCT = [{ x: 402, y: 190, dx: 0.7, dy: -1, gap: 12 }];
 const LESIONS = {
-    acute: { name: 'Acute infarct', chip: 'Acute infarct (day 2)', tissue: Tissue.acute, slice: infarctSlice, arrows: AT_INFARCT },
-    subacute: { name: 'Infarct, day 10', chip: 'Infarct, day 10', tissue: Tissue.subacute, slice: infarctSlice, arrows: AT_INFARCT },
-    old: { name: 'Old infarct', chip: 'Old infarct (months)', tissue: Tissue.old, slice: infarctSlice, arrows: AT_INFARCT },
-    oedema: { name: 'Vasogenic oedema', chip: 'Vasogenic oedema', tissue: Tissue.oedema, slice: oedemaSlice, arrows: [{ x: 122, y: 396, dx: -1, dy: 0.75 }, { x: 388, y: 392, dx: 1, dy: 0.75 }] },
-    abscess: { name: 'Pus', chip: 'Abscess', tissue: Tissue.pus, slice: abscessSlice, arrows: [{ x: 188, y: 164, dx: 1, dy: -1, gap: 25 }] }
+    acute: { chip: 'Acute infarct (day 2)', tissue: Tissue.acute, slice: infarctSlice, arrows: AT_INFARCT },
+    subacute: { chip: 'Infarct, day 10', tissue: Tissue.subacute, slice: infarctSlice, arrows: AT_INFARCT },
+    old: { chip: 'Old infarct (months)', tissue: Tissue.old, slice: infarctSlice, arrows: AT_INFARCT },
+    oedema: { chip: 'Vasogenic oedema', tissue: Tissue.oedema, slice: oedemaSlice, arrows: [{ x: 122, y: 396, dx: -1, dy: 0.75 }, { x: 388, y: 392, dx: 1, dy: 0.75 }] },
+    abscess: { chip: 'Abscess', tissue: Tissue.pus, slice: abscessSlice, arrows: [{ x: 188, y: 164, dx: 1, dy: -1, gap: 25 }] }
 };
 
 /** Three tracts of the white matter with one fibre direction each: lr = left to right, ap = front to back, hf = head to foot */
@@ -373,8 +374,13 @@ function drawFactors(canvas, start, loss) {
     Plot.label(ctx, 'white matter', X(1), 10, { align: 'center', color: WM.color });
     Plot.label(ctx, '← darker', x0 - 48, 10, { color: C.muted, weight: 500 });
     Plot.label(ctx, 'brighter →', w - 6, 10, { align: 'right', color: C.muted, weight: 500 });
-    [['b = 0', small ? '' : 'T2-weighted', C.aqua, 1, start], ['× diffusion', small ? '' : 'ADC', C.violet, start, start * loss], ['= DWI', '', '#ffffff', 1, start * loss]].forEach(([name, sub, color, from, to], i) => {
-        const y = top + (i + 0.5) * row, thick = Math.min(20, row * 0.62), a = X(from), b = X(to), right = b >= a, value = i === 1 ? loss : to;
+    const rows = [
+        ['b = 0', small ? '' : 'T2-weighted', C.aqua, 1, start],
+        ['× diffusion', small ? '' : 'ADC', C.violet, start, start * loss],
+        ['= DWI', '', '#ffffff', 1, start * loss]
+    ];
+    rows.forEach(([name, sub, color, from, to], i) => {
+        const y = top + (i + 0.5) * row, thick = Math.min(36, row * 0.55), a = X(from), b = X(to), right = b >= a, value = i === 1 ? loss : to;
         ctx.strokeStyle = C.muted; ctx.lineWidth = 1.5;
         if (i < 2) { ctx.beginPath(); ctx.moveTo(b, y); ctx.lineTo(b, y + row); ctx.stroke(); }                 // the next bar goes on from here
         ctx.fillStyle = color; ctx.fillRect(Math.min(a, b) - 1, y - thick / 2, Math.abs(b - a) + 2, thick);
@@ -440,7 +446,12 @@ const steps = [
         },
         run: 'Let them walk', duration: 9000,
         controls: [
-            { type: 'presets', id: 'kind', label: 'Changed tissue', items: [{ label: 'Swollen cells (acute infarct)', set: { space: 0.05 } }, { label: 'Fluid between the cells (vasogenic oedema)', set: { space: 0.5 } }] },
+            {
+                type: 'presets', id: 'kind', label: 'Changed tissue', items: [
+                    { label: 'Swollen cells (acute infarct)', set: { space: 0.05 } },
+                    { label: 'Fluid between the cells (vasogenic oedema)', set: { space: 0.5 } }
+                ]
+            },
             { type: 'range', key: 'space', label: 'Space between the cells', min: 0.05, max: 0.5, step: 0.05, fmt: percent }
         ],
         advanced: [{ type: 'range', key: 'paths', label: 'Paths drawn', min: 0, max: 5, step: 1 }],
@@ -461,14 +472,17 @@ const steps = [
             const n = Math.round(u * FRAMES) + 1, xs = Array.from({ length: n }, (_, i) => i * TIME / FRAMES);
             Plot.draw(lesson.canvas.dist, {
                 x: { min: 0, max: TIME, label: 'Time (ms)' }, y: DISTANCE,
-                series: ['Free water', 'Normal tissue', 'Changed tissue'].map((name, i) => ({ name, color: colors[i], width: 2.5, end: u > 0, xs, ys: ready ? all[i].typical.slice(0, n) : xs.map(() => 0) }))
+                series: ['Free water', 'Normal tissue', 'Changed tissue'].map((name, i) => ({
+                    name, color: colors[i], width: 2.5, end: u > 0, xs, ys: ready ? all[i].typical.slice(0, n) : xs.map(() => 0)
+                }))
             });
             const end = u === 1 ? all.map(w => w.typical[FRAMES]) : null;                      // the answer comes with the end of the walk
             Plot.draw(lesson.canvas.space, {
                 x: { min: 0, max: 55, label: 'Space between the cells (%)', ticks: [5, 20, 35, 50] }, y: DISTANCE,
                 hlines: end ? [{ y: end[0], label: 'free water', color: CSF.color }] : [],
                 series: end ? [{ color: C.muted, xs: SPACES, ys: WALKED }] : [],
-                points: end ? [{ x: 20, y: end[1], color: WM.color, label: f === NORMAL ? '' : 'normal cells', dy: f < NORMAL ? 13 : -12 }, { x: f * 100, y: end[2], color: C.magenta, label: cellName(f), dy: f > NORMAL ? 13 : -12 }] : [],
+                points: end ? [{ x: 20, y: end[1], color: WM.color, label: f === NORMAL ? '' : 'normal cells', dy: -12, side: -1 },
+                    { x: f * 100, y: end[2], color: C.magenta, label: f > NORMAL ? 'pushed apart' : cellName(f), dy: 13 }] : [],
                 after(ctx, { X, Y }) { if (!end) Plot.label(ctx, 'shown when the walk is over', X(27.5), Y(12), { align: 'center', color: C.muted, weight: 500 }); }
             });
 
@@ -496,7 +510,13 @@ const steps = [
         },
         run: 'Play the pulses', duration: 15000,
         controls: [
-            { type: 'presets', id: 'water', label: 'Movement along the gradient', items: [{ label: 'Acute infarct', set: { moved: 6 } }, { label: 'Normal', set: { moved: 8 } }, { label: 'Free water', set: { moved: 15.5 } }] },
+            {
+                type: 'presets', id: 'water', label: 'Movement along the gradient', items: [
+                    { label: 'Acute infarct', set: { moved: 6 } },
+                    { label: 'Normal', set: { moved: 8 } },
+                    { label: 'Free water', set: { moved: 15.5 } }
+                ]
+            },
             { type: 'range', key: 'moved', label: 'Typical distance', min: 0, max: 16, step: 0.5, fmt: v => `${v} µm` }
         ],
         explain: `
@@ -573,7 +593,8 @@ const steps = [
             Plot.draw(lesson.canvas.lin, { x: B_AXIS, y: { min: 0, max: 1.02, label: 'of S at b = 0', ticks: [0, 0.5, 1], fmt: percent }, series: lines(v => v), points: now(v => v), vlines });
             Plot.draw(lesson.canvas.log, {
                 x: B_AXIS, y: { min: Math.log(0.0099), max: 0.05, label: 'log scale', ticks: [1, 0.3, 0.1, 0.03, 0.01].map(Math.log), fmt: v => percent(Math.exp(v)) },
-                series: lines(Math.log), points: now(Math.log), vlines, legend: false, rightPad: 74, endLabels: b ? tissues.map(t => ({ y: -1.5 * t.adc, color: t.color, text: `ADC ${t.adc.toFixed(2)}` })) : []
+                series: lines(Math.log), points: now(Math.log), vlines, legend: false, rightPad: 74,
+                endLabels: b ? tissues.map(t => ({ y: -1.5 * t.adc, color: t.color, text: `ADC ${t.adc.toFixed(2)}` })) : []
             });
             return weightingCaption(b, S.noise);
         }
@@ -625,7 +646,13 @@ const steps = [
             answer: 0,
             feedback: 'The gradient sees only movement across these fibres, and there is little of it. Three directions combined into the mean ADC remove this trap.'
         },
-        controls: [{ type: 'presets', id: 'dir', label: 'Gradient direction', items: [{ label: 'Left to right', set: { dir: 'lr' } }, { label: 'Front to back', set: { dir: 'ap' } }, { label: 'Head to foot', set: { dir: 'hf' } }] }],
+        controls: [{
+            type: 'presets', id: 'dir', label: 'Gradient direction', items: [
+                { label: 'Left to right', set: { dir: 'lr' } },
+                { label: 'Front to back', set: { dir: 'ap' } },
+                { label: 'Head to foot', set: { dir: 'hf' } }
+            ]
+        }],
         explain: `
             <p><b>Trace image.</b> The scanner measures at least three directions at right angles. The three images are multiplied and the cube root is taken (geometric mean). This is the same as averaging the ADC. A plain average of the signals would leave some of the direction in the image. The DWI and the ADC map of everyday work are combined in this way.</p>
             <p><b>From directions to tracts.</b> With six or more directions the scanner can calculate, for every pixel, in which direction water moves most easily. This is diffusion tensor imaging (DTI). The usual colours are red for left to right, green for front to back, and blue for head to foot.</p>
@@ -633,7 +660,8 @@ const steps = [
         views: [{ id: 'fib', title: 'Corpus callosum' }, { id: 'one', title: 'One direction', sub: 'b = 1000' }, { id: 'all', title: 'Three directions combined', sub: 'trace image' }],
         plots: [{ id: 'angle', title: 'Signal and the angle between gradient and fibres', sub: 'b = 1000' }],
         draw(u, lesson) {
-            const canvas = lesson.canvas.fib, { ctx, w, h } = drawWalk(canvas, walk('fibres'), 1, { cells: FIBRES, color: WM.color, k: Math.min(canvas.clientWidth, canvas.clientHeight) / 68, paths: 0, oval: true });
+            const canvas = lesson.canvas.fib, k = Math.min(canvas.clientWidth, canvas.clientHeight) / 68;
+            const { ctx, w, h } = drawWalk(canvas, walk('fibres'), 1, { cells: FIBRES, color: WM.color, k, paths: 0, oval: true });
             const R = Math.min(34, Math.min(w, h) * 0.15), x = w - R - 6, y = h - R - 6;                 // the gradient, seen in the same picture
             ctx.fillStyle = C.surface; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
             if (S.dir === 'hf') {
@@ -652,7 +680,8 @@ const steps = [
 
             const at = angle => Math.exp(-b / 1000 * (ALONG * Math.cos(angle * DEG) ** 2 + ACROSS * Math.sin(angle * DEG) ** 2)), mean = Math.exp(-b / 1000 * WM.adc);
             Plot.draw(lesson.canvas.angle, {
-                x: { min: 0, max: 90, label: 'Angle between gradient and fibres (°)', short: 'Angle (°)', ticks: [0, 30, 60, 90] }, y: { min: 0, max: 1, label: 'Signal left', ticks: [0, 0.5, 1], fmt: percent },
+                x: { min: 0, max: 90, label: 'Angle between gradient and fibres (°)', short: 'Angle (°)', ticks: [0, 30, 60, 90] },
+                y: { min: 0, max: 1, label: 'Signal left', ticks: [0, 0.5, 1], fmt: percent },
                 series: [{ name: 'Signal left', color: WM.color, width: 2.5, ...curve(at, 0, 90) }], hlines: [{ y: mean }],
                 after: (c, { X, Y, fs }) => Plot.label(c, say`mean ADC of three directions: ${percent(mean)}`, X(1.5), Y(mean) - 10, { px: fs, weight: 500 }),
                 points: [{ x: 0, y: at(0), color: C.violet, label: DIRECTIONS[S.dir].along.text, dy: -12 }, { x: 90, y: at(90), color: C.violet, label: DIRECTIONS[S.dir].across, dy: -12 }]

@@ -57,6 +57,8 @@ I18N.add({
         '부은 세포',
     'cells pushed apart':
         '벌어진 세포',
+    'pushed apart':
+        '벌어진 세포',
     'free water':
         '자유로운 물',
     'Typical distance from the start':

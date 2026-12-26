@@ -26,21 +26,21 @@ I18N.add({
     'The signal always comes from water. The molecules take turns at the ion, so one ion is enough for about 200,000 of them: at 0.3 mM, T1 falls from 1400 to 484 ms.':
         'Signal은 언제나 물에서 나옵니다. 물 분자가 번갈아 이온에 닿으므로 이온 하나로도 약 200,000개의 분자에 충분합니다. 농도가 0.3 mM이면 T1은 1400 ms에서 484 ms로 짧아집니다.',
     'Wait one TR, then pulse':
-        'TR만큼 기다렸다가 pulse 주기',
+        'TR 뒤에 pulse 주기',
     'Agent in the tissue':
         '조직의 조영제 농도',
     'T1 of the water: 1400 ms → <b>{0} ms</b>':
         '물의 T1: 1400 ms → <b>{0} ms</b>',
     '<b>The formula.</b> The agent adds its rate to the rate of the tissue: 1/T1 = 1/T1₀ + r₁·C. C is the concentration in mM (millimoles per litre). r₁ is the relaxivity of the agent, about 4.5 per mM and second for the usual agents at 1.5 T.':
-        '<b>공식.</b> 조영제의 relaxation 속도가 조직의 속도에 더해집니다: 1/T1 = 1/T1₀ + r₁·C. C는 mM(1 L당 mmol) 단위의 농도입니다. r₁은 조영제의 relaxivity로, 흔히 쓰는 조영제는 1.5 T에서 1초, 1 mM당 약 4.5입니다.',
+        '<b>공식.</b> 조영제의 relaxation 속도가 조직의 속도에 더해집니다: 1/T1 = 1/T1₀ + r₁·C. C는 mM(1 L당 mmol) 단위의 농도입니다. r₁은 조영제의 relaxivity로, 흔히 쓰는 조영제는 1.5 T에서 1 mM, 1초당 약 4.5입니다.',
     '<b>T2 becomes shorter too,</b> 1/T2 = 1/T2₀ + r₂·C, with an r₂ only a little larger than r₁. At 0.3 mM the T1 rate becomes three times larger (0.7 → 2.1 per second), but the T2 rate only 18% larger (9.1 → 10.7), because T2 was short to begin with. That is why the agent shows on T1-weighted images.':
         '<b>T2도 짧아집니다.</b> 1/T2 = 1/T2₀ + r₂·C이고, r₂는 r₁보다 조금 클 뿐입니다. 0.3 mM에서 1/T1은 세 배로 커지지만(1초당 0.7 → 2.1), 1/T2는 18%만 커집니다(9.1 → 10.7). T2는 원래 짧기 때문입니다. 그래서 조영제의 효과는 T1-weighted 영상에서 드러납니다.',
     '<b>What is in the syringe.</b> Free gadolinium ions are toxic. Each ion is therefore enclosed in a carrier molecule, the chelate. Macrocyclic chelates hold it more firmly than linear ones.':
-        '<b>주사기에 든 것.</b> 유리된 gadolinium 이온은 독성이 있습니다. 그래서 이온 하나하나를 chelate라는 분자로 감쌉니다. Macrocyclic chelate는 linear chelate보다 이온을 더 단단히 붙잡습니다.',
+        '<b>주사기에 든 것.</b> Gadolinium 이온 자체는 독성이 있습니다. 그래서 이온 하나하나를 chelate라는 분자로 감쌉니다. Macrocyclic chelate는 linear chelate보다 이온을 더 단단히 붙잡습니다.',
     '<b>Safety.</b> In severe kidney failure some linear agents have caused nephrogenic systemic fibrosis. With group II agents this risk is very low. Ask about the kidneys and follow the local guideline. Traces of gadolinium stay in the body even when the kidneys are healthy, more after linear than after macrocyclic agents.':
         '<b>안전.</b> 심한 신부전 환자에서 일부 linear 조영제가 nephrogenic systemic fibrosis를 일으킨 적이 있습니다. Group II 조영제는 이 위험이 매우 낮습니다. 신장 기능을 확인하고 소속 기관의 지침을 따르세요. 신장이 건강해도 미량의 gadolinium은 몸에 남으며, macrocyclic보다 linear 조영제에서 더 많이 남습니다.',
     '<b>The picture is not to scale.</b> Beside each ion there would be about 200,000 water molecules, each of them there for about a microsecond or less. Each circle stands for a share of the water, and the share of white circles is the recovered part of M. The tissue is a tumour with T1 1400 ms before the agent. T2 is left out here.':
-        '<b>그림의 비율은 실제와 다릅니다.</b> 실제로는 이온 하나에 물 분자가 약 200,000개 있고, 분자 하나가 이온에 머무는 시간은 1 μs 안팎이거나 더 짧습니다. 원 하나는 물의 일부를 대표하며, 흰 원의 비율이 M에서 회복한 비율입니다. 조직은 조영 전 T1이 1400 ms인 tumor입니다. T2의 영향은 여기서 뺐습니다.',
+        '<b>그림의 비율은 실제와 다릅니다.</b> 실제로는 이온 하나에 물 분자가 약 200,000개 있고, 분자 하나가 이온에 머무는 시간은 약 1 μs 이하입니다. 원 하나는 물의 일부를 대표하며, 흰 원의 비율이 M에서 회복한 비율입니다. 조직은 조영 전 T1이 1400 ms인 tumor입니다. T2의 영향은 여기서 뺐습니다.',
     'Tissue water after a 90° pulse':
         '90° pulse 이후 조직의 물',
     'white = recovered':
@@ -88,7 +88,7 @@ I18N.add({
     'Why does the lesion light up and the brain not?':
         '왜 lesion만 밝아지고 정상 뇌는 그대로일까요?',
     'The agent reaches every capillary of the brain. But there the cells of the vessel wall are sealed together: the blood-brain barrier. This new patient has a tumour with oedema around it, and its vessels leak.':
-        '조영제는 뇌의 모든 모세혈관에 도달합니다. 하지만 뇌에서는 혈관 벽의 세포들이 빈틈없이 붙어 있습니다. 이것이 blood-brain barrier입니다. 이번에는 다른 환자입니다. Tumor 주변에 edema가 있고, tumor의 혈관은 조영제가 샙니다.',
+        '조영제는 뇌의 모든 모세혈관에 도달합니다. 하지만 뇌에서는 혈관 벽의 세포들이 빈틈없이 붙어 있습니다. 이것이 blood-brain barrier입니다. 이번에는 다른 환자입니다. Tumor 주변에 edema가 있고, tumor의 혈관에서는 조영제가 샙니다.',
     'A tumour whose vessels still have a tight barrier: how does it look after the agent?':
         '혈관의 barrier가 아직 온전한 tumor는 조영 후 어떻게 보일까요?',
     'Bright, because tumour cells take up the agent':
@@ -246,7 +246,7 @@ I18N.add({
     'The same grey as muscle':
         '근육과 같은 회색이다',
     'T2 is so short there that the signal is gone before the echo. The brightest layer is higher up, where there is only a little agent.':
-        '그곳은 T2가 너무 짧아 echo가 오기 전에 signal이 사라집니다. 가장 밝은 층은 조영제가 조금만 있는 더 위쪽입니다.',
+        '그곳은 T2가 너무 짧아 echo가 오기 전에 signal이 사라집니다. 가장 밝은 층은 더 위쪽, 조영제가 조금만 있는 곳입니다.',
     'Let the agent collect':
         '조영제 모으기',
     'Echo time TE':
@@ -277,7 +277,7 @@ I18N.add({
         '앞',
     'back':
         '뒤',
-    'Agent at the lowest point (mM), each mark is 10 times more':
+    'Agent there (mM), each mark is 10 times more':
         '가장 낮은 곳의 조영제 농도 (mM), 눈금마다 10배',
     'Agent (mM)':
         '조영제 (mM)',
@@ -295,12 +295,12 @@ I18N.add({
         '<strong>조영제가 거의 없습니다.</strong> 소변은 T1이 길어 T1-weighted 영상에서 방광 전체가 어둡습니다.',
     '<strong>Little agent.</strong> The more agent, the brighter the lowest point: T1 recovery grows, and T2 hardly matters yet.':
         '<strong>조영제가 적습니다.</strong> 조영제가 늘수록 가장 낮은 곳이 밝아집니다. T1 회복은 빨라지고 T2의 영향은 아직 작습니다.',
-    '<strong>As bright as it gets,</strong> at about {0} mM. Recovery is almost complete, and T2 is not yet too short.':
-        '<strong>가장 밝은 농도</strong>는 약 {0} mM입니다. 거의 다 회복했고, T2는 아직 너무 짧지 않습니다.',
+    '<strong>As bright as it gets,</strong> at about {0} mM. Most of the water has recovered, and T2 is not yet too short.':
+        '<strong>가장 밝은 농도</strong>는 약 {0} mM입니다. 물은 대부분 회복했고, T2는 아직 너무 짧지 않습니다.',
     '<strong>Black at the bottom.</strong> T2 is so short that the signal is gone before the echo. The brightest layer is higher up, where there is only about {0} mM.':
-        '<strong>바닥이 검습니다.</strong> T2가 너무 짧아 echo가 오기 전에 signal이 사라집니다. 가장 밝은 층은 농도가 약 {0} mM뿐인 더 위쪽입니다.',
+        '<strong>바닥이 검습니다.</strong> T2가 너무 짧아 echo가 오기 전에 signal이 사라집니다. 가장 밝은 층은 더 위쪽, 농도가 약 {0} mM뿐인 곳입니다.',
     '<strong>Too much.</strong> Recovery cannot improve any more, but T2 keeps getting shorter. The lowest point loses signal, and the bright layer moves up.':
-        '<strong>너무 많습니다.</strong> 회복은 더 좋아질 수 없는데 T2는 계속 짧아집니다. 가장 낮은 곳의 signal은 줄고 밝은 층은 위로 올라갑니다.'
+        '<strong>너무 많습니다.</strong> 물은 이미 다 회복했는데 T2는 계속 짧아집니다. 가장 낮은 곳의 signal은 줄고 밝은 층은 위로 올라갑니다.'
 }, [
     '<span class="highlight">Contrast</span> Agents',
     'Gd',
