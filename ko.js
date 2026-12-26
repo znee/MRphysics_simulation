@@ -19,8 +19,6 @@ I18N.add({
         'TR, TE, flip angle, T2*와 출혈',
     'Gadolinium, enhancement':
         'Gadolinium, 조영증강',
-    'Simulator: all settings on one page →':
-        '시뮬레이터: 모든 설정을 한 화면에서 →',
     'How does the scanner know where a signal comes from?':
         '스캐너는 signal이 어디에서 왔는지 어떻게 알까요?',
     'From waves to spectra to images':
