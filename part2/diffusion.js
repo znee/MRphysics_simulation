@@ -16,7 +16,7 @@ const { spinEcho, csf: CSF, gm: GM, wm: WM } = Tissue;
 const S = {
     space: 0.05, paths: 1,                          // step 1: share of space between the cells
     moved: 8,                                       // step 2: typical distance along the gradient, µm
-    b: 0, noise: 3,                                 // step 3: s/mm², % of white matter at b = 0
+    b: 0, noise: 2, fixed: false,                   // step 3: s/mm², % of white matter at b = 0, same brightness scale at every b
     lesion: 'acute', bLesion: 1000, TE: 80,         // step 4
     dir: 'lr'                                       // extra step: direction of the gradient
 };
@@ -307,44 +307,43 @@ function drawSums(canvas, a, moved) {
 // ===================== Images =====================
 
 const PIXELS = 128;
-const HEAD = { x: 50, y: 84, w: 408, h: 346 };      // the brain fills the picture: the fat of the scalp is suppressed
+const WINDOW = 2.2;                                 // signal shown white, white matter = 1
 const SEQ = Tissue.SEQ.dwi;
 const signal = (t, b, TE = SEQ.TE, adc = t.adc) => spinEcho(t, { TR: SEQ.TR, TE }).S * Math.exp(-b / 1000 * adc);
-const WM0 = signal(WM, 0), NOISE = 0.03 * WM0;
-const GREY_ADC = 1.6;                               // ADC shown white, 10⁻³ mm²/s
+const WM0 = signal(WM, 0), NOISE = 0.02 * WM0;
+const GREY_ADC = 2;                                 // ADC shown white, 10⁻³ mm²/s
 
-const normalSlice = new Slice();
+const normalSlice = new HeadSlice();
 const onBrain = { on: ['gm', 'wm'] }, onWhite = { on: ['wm'] };
 /** Infarct in the territory of the middle cerebral artery at three ages; oedema in the white matter of both occipital lobes; abscess in the frontal lobe */
-const INFARCT = [{ x: 392, y: 222, rx: 50, ry: 40 }, { x: 396, y: 272, rx: 48, ry: 34 }, { x: 358, y: 240, rx: 26, ry: 48 }].map(e => ({ ...e, ...onBrain, wobble: 0.15 }));
-const infarctSlice = new Slice({ lesion: INFARCT });
+const INFARCT = [{ x: 372, y: 200, rx: 34, ry: 46, angle: -0.15 }, { x: 384, y: 262, rx: 30, ry: 42 }, { x: 350, y: 222, rx: 18, ry: 48, angle: 0.1 }].map(e => ({ ...e, ...onBrain, wobble: 0.1, share: 0.92 }));
+const infarctSlice = new HeadSlice({ lesion: INFARCT });
 /** Day 2: the swelling closes the sulci inside the infarct */
-const swollenSlice = new Slice({ lesion: [...INFARCT, ...INFARCT.map(e => ({ ...e, rx: 0.85 * e.rx, ry: 0.85 * e.ry, on: ['csf'] }))] });
-const oedemaSlice = new Slice({ lesion: [{ x: 172, y: 372, rx: 62, ry: 44, ...onWhite }, { x: 338, y: 372, rx: 62, ry: 44, ...onWhite }] });
-const abscessSlice = new Slice({ oedema: [{ x: 188, y: 164, rx: 56, ry: 42, ...onWhite }], wall: [{ x: 188, y: 164, rx: 23 }], lesion: [{ x: 188, y: 164, rx: 19 }] });
-const AT_INFARCT = [{ x: 402, y: 190, dx: 0.7, dy: -1, gap: 12 }];
+const swollenSlice = new HeadSlice({ lesion: [...INFARCT, ...INFARCT.map(e => ({ ...e, rx: 0.9 * e.rx, ry: 0.9 * e.ry, on: ['csf'], share: 0.7 }))] });
+const oedemaSlice = new HeadSlice({ lesion: [{ x: 178, y: 372, rx: 34, ry: 52, angle: -0.35, wobble: 0.1, ...onWhite }, { x: 342, y: 376, rx: 36, ry: 50, angle: 0.4, wobble: 0.1, ...onWhite }] });
+const abscessSlice = new HeadSlice({ oedema: [{ x: 196, y: 136, rx: 46, ry: 40, wobble: 0.08, ...onWhite }], wall: [{ x: 194, y: 136, rx: 21, ry: 19, wobble: 0.04 }], lesion: [{ x: 194, y: 136, rx: 17, ry: 15, wobble: 0.04 }] });
+const AT_INFARCT = [{ x: 396, y: 170, dx: 0.7, dy: -1, gap: 14 }];
 const LESIONS = {
     acute: { chip: 'Acute infarct (day 2)', tissue: Tissue.acute, slice: swollenSlice, arrows: AT_INFARCT },
     subacute: { chip: 'Infarct, day 10', tissue: Tissue.subacute, slice: infarctSlice, arrows: AT_INFARCT },
     old: { chip: 'Old infarct (months)', tissue: Tissue.old, slice: infarctSlice, arrows: AT_INFARCT },
-    oedema: { chip: 'Vasogenic oedema', tissue: Tissue.oedema, slice: oedemaSlice, arrows: [{ x: 122, y: 396, dx: -1, dy: 0.75 }, { x: 388, y: 392, dx: 1, dy: 0.75 }] },
-    abscess: { chip: 'Abscess', tissue: Tissue.pus, slice: abscessSlice, arrows: [{ x: 188, y: 164, dx: 1, dy: -1, gap: 25 }] }
+    oedema: { chip: 'Vasogenic oedema', tissue: Tissue.oedema, slice: oedemaSlice, arrows: [{ x: 160, y: 386, dx: -1, dy: 0.75, gap: 24 }, { x: 362, y: 386, dx: 1, dy: 0.75, gap: 24 }] },
+    abscess: { chip: 'Abscess', tissue: Tissue.pus, slice: abscessSlice, arrows: [{ x: 194, y: 136, dx: 0.6, dy: -1, gap: 24 }] }
 };
 
 /** Three tracts of the white matter with one fibre direction each: lr = left to right, ap = front to back, hf = head to foot */
 const TRACTS = {
-    lr: [{ x: 252, y: 188, rx: 24, ry: 13 }, { x: 222, y: 178, rx: 26, ry: 9, angle: 0.15 }, { x: 284, y: 176, rx: 26, ry: 9, angle: -0.2 },
-        { x: 260, y: 309, rx: 30, ry: 9 }, { x: 226, y: 320, rx: 24, ry: 6, angle: -0.35 }, { x: 294, y: 324, rx: 26, ry: 6, angle: 0.45 }],
-    hf: [{ x: 197, y: 262, rx: 26, ry: 7, angle: 2.03 }, { x: 321, y: 262, rx: 26, ry: 7, angle: 1.11 }],
-    ap: [{ x: 171, y: 322, rx: 26, ry: 6, angle: 1.8 }, { x: 357, y: 324, rx: 28, ry: 6, angle: 1.25 }]
+    lr: [{ x: 263, y: 164, rx: 26, ry: 10 }, { x: 236, y: 154, rx: 22, ry: 8, angle: 0.5 }, { x: 290, y: 154, rx: 22, ry: 8, angle: -0.5 }],
+    hf: [{ x: 219, y: 264, rx: 29, ry: 6, angle: 1.93 }, { x: 307, y: 264, rx: 29, ry: 6, angle: 1.21 }],
+    ap: [{ x: 184, y: 335, rx: 46, ry: 6, angle: 1.62 }, { x: 341, y: 335, rx: 46, ry: 6, angle: 1.5 }]
 };
-const tractSlice = new Slice(Object.fromEntries(Object.entries(TRACTS).map(([k, list]) => [k, list.map(s => ({ ...s, ...onWhite }))])));
+const tractSlice = new HeadSlice(Object.fromEntries(Object.entries(TRACTS).map(([k, list]) => [k, list.map(s => ({ ...s, ...onWhite }))])));
 const ALONG = 1.7, ACROSS = 0.2;                    // ADC along and across the fibres; the mean of three directions is that of white matter
 /** along = the tract that runs in this direction, with its place in the picture; across = the two others */
 const DIRECTIONS = {
-    lr: { along: { text: 'corpus callosum', at: [56, 96], to: [226, 176] }, across: 'internal capsule, optic radiation' },
-    ap: { along: { text: 'optic radiation', at: [452, 420], to: [360, 336], align: 'right' }, across: 'corpus callosum, internal capsule' },
-    hf: { along: { text: 'internal capsule', at: [452, 96], to: [322, 246], align: 'right' }, across: 'corpus callosum, optic radiation' }
+    lr: { along: { text: 'corpus callosum', at: [36, 46], to: [250, 164] }, across: 'internal capsule, optic radiation' },
+    ap: { along: { text: 'optic radiation', at: [476, 466], to: [343, 382], align: 'right' }, across: 'corpus callosum, internal capsule' },
+    hf: { along: { text: 'internal capsule', at: [476, 46], to: [308, 262], align: 'right' }, across: 'corpus callosum, optic radiation' }
 };
 
 /** One image of 128 × 128 pixels: the signal of every tissue plus the noise of a magnitude image. take = 0 … 3: which noise. null until the map is loaded */
@@ -353,18 +352,18 @@ function acquire(slice, signals, noise, take) {
     if (!fine) return null;
     const out = new Float32Array(PIXELS * PIXELS), [re, im] = Slice.noise(), first = take * out.length;
     for (let i = 0; i < fine.length; i++) out[(i >> 9) * PIXELS + (i % 256 >> 1)] += fine[i] / 4;
-    return out.map((v, i) => v ? Math.hypot(v + noise * re[first + i], noise * im[first + i]) : 0);        // outside the brain the picture stays black
+    return out.map((v, i) => Math.hypot(v + noise * re[first + i], noise * im[first + i]));
 }
-/** ADC of every pixel from two images; 0 where the first one holds no tissue */
-const adcMap = (s0, sb, b) => s0 && s0.map((v, i) => v > 0.3 * WM0 ? Math.log(v / sb[i]) / b * 1000 : 0);
+/** ADC of every pixel from two images; it fades to 0 where the first one holds little tissue */
+const adcMap = (s0, sb, b) => s0 && s0.map((v, i) => Math.log(v / sb[i]) / b * 1000 * phase(v, 0.25 * WM0, 0.5 * WM0));
 /** Paint such an array with the arrows and names of Slice; b is written in the corner, as on a workstation */
 function show(slice, canvas, image, max, { b = null, ...options } = {}) {
-    const { ctx, x, y } = slice.draw(canvas, {}, { n: PIXELS, max, crop: HEAD, each: (_, px, py) => image ? image[(py >> 2) * PIXELS + (px >> 2)] : 0, ...options });
+    const { ctx, x, y } = slice.draw(canvas, {}, { n: PIXELS, max, crop: HeadSlice.BRAIN, each: (_, px, py) => image ? image[(py >> 2) * PIXELS + (px >> 2)] : 0, ...options });
     if (b !== null) Plot.label(ctx, `b = ${b}`, x + 6, y + 12, { rim: '#000', px: canvas.clientWidth < 220 ? 11 : 13 });
 }
 /** Before there is a second image the ADC map is empty */
 function emptyMap(canvas) {
-    const { ctx, x, y, w, h } = normalSlice.draw(canvas, {}, { crop: HEAD }), px = canvas.clientWidth < 220 ? 11 : 14;
+    const { ctx, x, y, w, h } = normalSlice.draw(canvas, {}, { crop: HeadSlice.BRAIN }), px = canvas.clientWidth < 220 ? 11 : 14;
     Plot.label(ctx, 'Raise b', x + w / 2, y + h / 2 - 10, { align: 'center', px, rim: '#000' });
     Plot.label(ctx, 'two images are needed', x + w / 2, y + h / 2 + 10, { align: 'center', px, color: C.muted, weight: 500, rim: '#000' });
 }
@@ -411,7 +410,7 @@ function weightingCaption(b, noise) {
     if (spread > 0.25 * WM.adc && b >= 300) return say`<strong>b = ${b}.</strong> The noise of the two images makes the ADC map grainy. CSF has lost the most: ${left} of its signal is left.`;
     if (spread > 0.25 * WM.adc) return say`<strong>b = ${b}.</strong> Brain tissue has lost so little signal that the noise makes the ADC map grainy. CSF has lost the most.`;
     if (s.csf > s.gm) return say`<strong>b = ${b}.</strong> CSF loses signal fastest: ${left} is left. It started so bright that it is still the brightest.`;
-    if (s.csf > 0.75 * s.wm) return say`<strong>b = ${b}.</strong> CSF loses signal fastest: ${left} is left. It is now about as bright as the brain.`;
+    if (s.csf > 0.9 * s.wm) return say`<strong>b = ${b}.</strong> CSF loses signal fastest: ${left} is left. It is now about as bright as the brain.`;
     return say`<strong>b = ${b}.</strong> CSF keeps only ${left} of its signal. It is dark on this image and bright on the ADC map, because its water moves far.`;
 }
 
@@ -422,7 +421,7 @@ function readingCaption(b, r) {
     return {
         acute: '<strong>Acute infarct.</strong> Bright on DWI and dark on the ADC map: the water moves less than normal (restricted diffusion). Its longer T2 adds to the brightness.',
         subacute: '<strong>Infarct after ten days.</strong> Still bright on DWI, but no longer visible on the ADC map. Only its long T2 shines through.',
-        old: r < 0.8
+        old: r < 0.95
             ? '<strong>Old infarct.</strong> The cells are gone and water moves freely: bright at b = 0, bright on the ADC map, dark on DWI.'
             : '<strong>Old infarct.</strong> The cells are gone and water moves freely: bright on the ADC map. With these settings its long T2 still makes up for the loss on DWI.',
         oedema: r > 1.25
@@ -563,7 +562,7 @@ const steps = [
     },
 
     {
-        id: 'adc', nav: 'b-value & ADC',
+        id: 'adc', nav: 'b-value & ADC', upright: true,
         question: 'How do we turn the lost signal into a number?',
         lead: 'The <b>b-value</b> says how sensitive the two pulses are to movement: stronger pulses or a longer wait give a larger b. The farther water moves, the faster the signal falls with b. This rate is the <b>apparent diffusion coefficient (ADC)</b>.',
         predict: {
@@ -573,25 +572,28 @@ const steps = [
             feedback: 'Water in CSF moves freely, and only 5% of its signal is left. Brain tissue keeps 40 to 50%.'
         },
         controls: [
-            { type: 'range', key: 'b', label: 'b-value (s/mm²)', min: 0, max: 1500, step: 50 },
+            { type: 'range', key: 'b', label: 'b-value (s/mm²)', min: 0, max: 1500, step: 100 },
             {
                 type: 'readout', html: s => s.b ? say`White matter keeps <strong>${percent(Math.exp(-s.b / 1000 * WM.adc))}</strong> of its signal: ADC <strong>${WM.adc.toFixed(2)} × 10⁻³ mm²/s</strong>`
                     : 'White matter has its full signal. Its ADC is still unknown.'
             }
         ],
-        advanced: [{ type: 'range', key: 'noise', label: 'Noise (% of white matter at b = 0)', min: 0, max: 10, step: 1 }],
+        advanced: [
+            { type: 'check', key: 'fixed', label: 'Same brightness scale at every b' },
+            { type: 'range', key: 'noise', label: 'Noise (% of white matter at b = 0)', min: 0, max: 10, step: 1 }
+        ],
         explain: `
             <p><b>The b-value</b> is b = γ² G² δ² (Δ − δ/3), with the gradient strength G, the duration δ of a pulse and the time Δ from one start to the other. With δ = 20 ms and Δ = 47 ms, 29 mT/m give b = 1000 s/mm². The slider changes G.</p>
             <p><b>The ADC.</b> From S = S₀ · e<sup>−b·ADC</sup> follows ADC = ln(S₀ / S<sub>b</sub>) / b, for every pixel. Some scanners use the unit 10⁻⁶ mm²/s: 0.70 is then 700. It is called apparent because membranes hold the water back: it describes the obstacles as much as the water.</p>
             <p><b>Why b = 1000?</b> With a small b the loss is hardly larger than the noise. With a large b little signal is left. For the brain 1000 s/mm² is the usual compromise. Change the noise under “More controls” to see both.</p>
             <p><b>Limits.</b> Below b of about 200, blood flow in the capillaries adds to the loss. Far above 1000 the lines of real tissue are no longer straight.</p>
-            <p><b>About the model.</b> One ADC per tissue, typical values of adults: CSF 3.0, grey matter 0.85, white matter 0.70. TR 5000 ms, TE 80 ms. The scalp is missing because its fat is suppressed, as in almost every DWI.</p>`,
-        views: [{ id: 'img', title: 'Image at this b-value', sub: 'brightness scale fixed' }, { id: 'map', title: 'ADC map', sub: 'from b = 0 and this image' }],
+            <p><b>About the model.</b> One ADC per tissue, typical values of adults: CSF 3.0, grey matter 0.85, white matter 0.70. TR 5000 ms, TE 80 ms. The slice is that of a real head: a 7 T MRI, split into tissues. The scalp is missing because its fat is suppressed, as in almost every DWI. The brightness of the image is scaled to white matter, as at the workstation. So white matter looks the same at every b, and its loss shows in the curves and in the growing noise. Tick “Same brightness scale at every b” under “More controls” to see the image get darker.</p>`,
+        views: [{ id: 'img', title: 'Image at this b-value' }, { id: 'map', title: 'ADC map', sub: 'from two images' }],
         plots: [{ id: 'lin', title: 'Signal left' }, { id: 'log', title: 'The same, logarithmic scale', sub: 'slope = ADC' }],
         draw(u, lesson) {
             const { b } = S, noise = S.noise / 100 * WM0, tissues = [WM, GM, CSF], left = t => Math.exp(-b / 1000 * t.adc);
             const image = acquire(normalSlice, normalSignals(b), noise, b ? 1 : 0);
-            show(normalSlice, lesson.canvas.img, image, 0.45, { b });
+            show(normalSlice, lesson.canvas.img, image, WINDOW * (S.fixed ? WM0 : signal(WM, b)), { b, note: S.fixed ? 'same brightness scale at every b' : 'brightness scaled to white matter' });
             if (b) show(normalSlice, lesson.canvas.map, adcMap(acquire(normalSlice, normalSignals(0), noise, 0), image, b), GREY_ADC); else emptyMap(lesson.canvas.map);
 
             // The curves appear with the first b above 0: before that they would give the answer away
@@ -609,7 +611,7 @@ const steps = [
     },
 
     {
-        id: 'read', nav: 'Reading DWI', link: { label: 'Continue: 2.5 Flow →', href: 'flow.html' },
+        id: 'read', nav: 'Reading DWI', tall: true, link: { label: 'Continue: 2.5 Flow →', href: 'flow.html' },
         question: 'Bright on DWI: is diffusion really restricted?',
         lead: 'A <b>diffusion-weighted image (DWI)</b> starts as the T2-weighted image at b = 0 and loses signal where water moves. The ADC map shows the movement alone.',
         predict: {
@@ -620,7 +622,7 @@ const steps = [
         },
         controls: [
             { type: 'presets', id: 'lesion', label: 'Lesion', items: Object.entries(LESIONS).map(([lesion, { chip }]) => ({ label: chip, set: { lesion } })) },
-            { type: 'range', key: 'bLesion', label: 'b-value (s/mm²)', min: 0, max: 1500, step: 50 }
+            { type: 'range', key: 'bLesion', label: 'b-value (s/mm²)', min: 0, max: 1500, step: 100 }
         ],
         advanced: [{ type: 'range', key: 'TE', label: 'Echo time TE', min: 50, max: 120, step: 5, fmt: v => `${v} ms` }],
         explain: `
@@ -635,8 +637,8 @@ const steps = [
             const { bLesion: b, TE } = S, { slice, tissue, arrows } = LESIONS[S.lesion], at = (t, value) => signal(t, value, TE);
             const signals = value => ({ csf: at(CSF, value), gm: at(GM, value), wm: at(WM, value), lesion: at(tissue, value), oedema: at(Tissue.oedema, value), wall: at(Tissue.wall, value) });
             const s0 = acquire(slice, signals(0), NOISE, 0), sb = b ? acquire(slice, signals(b), NOISE, 1) : s0;
-            show(slice, lesson.canvas.b0, s0, 2.4 * at(WM, 0), { arrows });
-            show(slice, lesson.canvas.dwi, sb, 2.4 * at(WM, b), { arrows, b });
+            show(slice, lesson.canvas.b0, s0, WINDOW * at(WM, 0), { arrows });
+            show(slice, lesson.canvas.dwi, sb, WINDOW * at(WM, b), { arrows, b });
             if (b) show(slice, lesson.canvas.map, adcMap(s0, sb, b), GREY_ADC, { arrows }); else emptyMap(lesson.canvas.map);
             const start = at(tissue, 0) / at(WM, 0), loss = Math.exp(-b / 1000 * (tissue.adc - WM.adc));
             drawFactors(lesson.canvas.factors, start, loss);
@@ -645,7 +647,7 @@ const steps = [
     },
 
     {
-        id: 'dir', nav: 'Fibre direction', extra: true,
+        id: 'dir', nav: 'Fibre direction', tall: true, extra: true,
         question: 'Does the direction of the gradient matter?',
         lead: 'The cells of step 1 were as long as they were wide. Nerve fibres are long: water moves easily along them, but hardly across. The two pulses only see movement along their own gradient.',
         predict: {
@@ -664,7 +666,7 @@ const steps = [
         explain: `
             <p><b>Trace image.</b> The scanner measures at least three directions at right angles. The three images are multiplied and the cube root is taken (geometric mean). This is the same as averaging the ADC. A plain average of the signals would leave some of the direction in the image. The DWI and the ADC map of everyday work are combined in this way.</p>
             <p><b>From directions to tracts.</b> With six or more directions the scanner can calculate, for every pixel, in which direction water moves most easily. This is diffusion tensor imaging (DTI). The usual colours are red for left to right, green for front to back, and blue for head to foot.</p>
-            <p><b>About the model.</b> ADC along the fibres 1.7, across them 0.2 × 10⁻³ mm²/s, typical of the corpus callosum and the pyramidal tract. The three tracts are drawn into the slice by hand, each with one direction. The part of the internal capsule drawn here is the posterior limb, where the pyramidal tract runs from head to foot. Most fibres of the anterior limb run from front to back. The cells on the left are those of step 1, stretched. Real axons are only about 1 µm thick.</p>`,
+            <p><b>About the model.</b> ADC along the fibres 1.7, across them 0.2 × 10⁻³ mm²/s, typical of the corpus callosum and the pyramidal tract. The three tracts are drawn into the slice by hand, each with one direction. Only the front part of the corpus callosum (genu) lies in this slice. The part of the internal capsule drawn here is the posterior limb, where the pyramidal tract runs from head to foot. Most fibres of the anterior limb run from front to back. The cells on the left are those of step 1, stretched. Real axons are only about 1 µm thick.</p>`,
         views: [{ id: 'fib', title: 'Corpus callosum' }, { id: 'one', title: 'One direction', sub: 'b = 1000' }, { id: 'all', title: 'Three directions combined', sub: 'trace image' }],
         plots: [{ id: 'angle', title: 'Signal and the angle between gradient and fibres', sub: 'b = 1000' }],
         draw(u, lesson) {
@@ -683,15 +685,15 @@ const steps = [
             const b = SEQ.b, order = Object.keys(TRACTS), base = normalSignals(b);
             const images = order.map((dir, i) => acquire(tractSlice, { ...base, ...Object.fromEntries(order.map(k => [k, signal(WM, b, SEQ.TE, k === dir ? ALONG : ACROSS)])) }, NOISE, i));
             const trace = images[0] && images[0].map((v, i) => Math.cbrt(v * images[1][i] * images[2][i]));
-            show(tractSlice, lesson.canvas.one, images[order.indexOf(S.dir)], 2.3 * base.wm, { names });
-            show(tractSlice, lesson.canvas.all, trace, 2.3 * base.wm);
+            show(tractSlice, lesson.canvas.one, images[order.indexOf(S.dir)], WINDOW * base.wm, { names });
+            show(tractSlice, lesson.canvas.all, trace, WINDOW * base.wm);
 
             const at = angle => Math.exp(-b / 1000 * (ALONG * Math.cos(angle * DEG) ** 2 + ACROSS * Math.sin(angle * DEG) ** 2)), mean = Math.exp(-b / 1000 * WM.adc);
             Plot.draw(lesson.canvas.angle, {
                 x: { min: 0, max: 90, label: 'Angle between gradient and fibres (°)', short: 'Angle (°)', ticks: [0, 30, 60, 90] },
                 y: { min: 0, max: 1, label: 'Signal left', ticks: [0, 0.5, 1], fmt: percent },
                 series: [{ name: 'Signal left', color: WM.color, width: 2.5, ...curve(at, 0, 90) }], hlines: [{ y: mean }],
-                after: (c, { X, Y, fs }) => Plot.label(c, X(90) - X(0) > 360 ? say`mean ADC of three directions: ${percent(mean)}` : say`mean ADC: ${percent(mean)}`, X(1.5), Y(mean) - 10, { px: fs, weight: 500 }),
+                after: (c, { X, Y, fs }) => Plot.label(c, X(90) - X(0) > 360 ? say`signal at the mean ADC of three directions: ${percent(mean)}` : say`signal at the mean ADC: ${percent(mean)}`, X(1.5), Y(mean) - 10, { px: fs, weight: 500 }),
                 points: [{ x: 0, y: at(0), color: C.violet, label: DIRECTIONS[S.dir].along.text, dy: 13 }, { x: 90, y: at(90), color: C.violet, label: DIRECTIONS[S.dir].across, dy: -12 }]
             });
             return {
@@ -704,4 +706,4 @@ const steps = [
 ];
 
 const lesson = new Lesson({ steps, state: S, fresh: true });
-Brain.load().then(() => lesson.redraw());
+Head.load().then(() => lesson.redraw());

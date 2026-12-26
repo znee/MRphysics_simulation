@@ -3,7 +3,8 @@
  *
  * A 180° pulse turns M over, T1 brings it back through zero, and a 90° pulse after the time TI reads what is there.
  * Closed formulas for perfect pulses: M(TI) = 1 − 2e^(−TI/T1) + e^(−TR/T1) in units of M₀. Every picture is a
- * function of the progress u and the settings S. Tissue values and signal formulas from contrast.js (1.5 T).
+ * function of the progress u and the settings S. Tissue values and signal formulas from contrast.js (1.5 T),
+ * the head from head.js, the heart from heart_data.js.
  *
  * Colours: fat, white matter, grey matter, CSF as in contrast.js; magenta = disease (lesion, infarct); orange = RF pulses;
  * violet = blood in the heart; white = the signal.
@@ -17,11 +18,10 @@ const S = {
     tiFlair: 1500, trFlair: 9000,                   // step 2, ms
     tiStir: 170,                                    // step 3
     obj: 'brain', tiBrain: 1000, tiHeart: 300,      // step 4
-    seenBrain: 1000, seenHeart: 300,                // … and the shortest TI tried so far
     tiSecond: 800                                   // extra step: second 180° pulse to readout
 };
 
-const VOXEL = 5;                    // map pixels: wide enough for a clean dark line where M of opposite sign meets
+const NOISE = 0.012;                // of every picture, as in 2.1
 const MZ_AXIS = { min: -1.05, max: 1.05, label: 'M / M₀', ticks: [-1, 0, 1] };
 const ms = v => `${Math.round(v)} ms`;
 const sign = v => v < 0 ? '−' : '+';
@@ -35,34 +35,16 @@ const afterPulse = (tissue, t, TI, TR) => 1 - (1 + beforePulse(tissue, TI, TR)) 
 
 // ===================== Brain slices =====================
 
-const plainSlice = new Slice({}, { voxel: VOXEL });
-/** Step 2: A = the lesion of lesson 2.1, B = below the cortex, C = a fluid-filled cavity with a rim of scar */
-const flairSlice = new Slice({
-    lesion: [LESION_A, { x: 183, y: 150, rx: 14, ry: 9, angle: -0.25, wobble: 0.06, on: ['gm', 'wm'] }, { x: 324, y: 252, rx: 12, on: ['gm', 'wm'] }],
-    fluid: [{ x: 324, y: 252, rx: 7.5, on: ['gm', 'wm'] }]
-}, { voxel: VOXEL });
-const FLAIR_ARROWS = [{ x: 322, y: 176, dx: 1, dy: -1, gap: 20, text: 'A' }, { x: 183, y: 150, dx: -0.1, dy: 1, gap: 13, text: 'B' }, { x: 324, y: 252, dx: 1, dy: 0.15, gap: 15, text: 'C' }];
+const plainSlice = new HeadSlice();
+/** Step 2: A = in the white matter beside the frontal horn, B = below the cortex, C = a fluid-filled cavity with a rim of scar */
+const flairSlice = new HeadSlice({
+    lesion: [{ x: 327, y: 150, rx: 17, ry: 12, angle: -0.7, wobble: 0.08, on: ['gm', 'wm'] }, { x: 164, y: 158, rx: 15, ry: 9, angle: 0.3, wobble: 0.08, on: ['gm', 'wm'] }, { x: 320, y: 222, rx: 13, ry: 12 }],
+    fluid: [{ x: 320, y: 222, rx: 8, ry: 7 }]
+});
+const FLAIR_ARROWS = [{ x: 327, y: 150, dx: 0.6, dy: -1, gap: 18, text: 'A' }, { x: 164, y: 158, dx: 0.5, dy: 1, gap: 14, text: 'B' }, { x: 320, y: 222, dx: 0.35, dy: 1, gap: 16, text: 'C' }];
 /** Extra step: two lesions inside the cortex */
-const cortexSlice = new Slice({
-    lesion: [{ x: 180, y: 144, rx: 22, ry: 14, angle: -0.25, on: ['gm'] }, { x: 398, y: 306, rx: 20, ry: 13, on: ['gm'] }]
-}, { voxel: VOXEL });
-const CORTEX_ARROWS = [{ x: 183, y: 150, dx: -0.1, dy: 1, gap: 12, text: 'A' }, { x: 398, y: 306, dx: -1, dy: 0.1, gap: 23, text: 'B' }];
-
-/** Outer edge of the scalp, seen from the middle of the slice: black fat stays recognisable as a gap */
-let edge = null;
-function headOutline({ ctx, X, Y }) {
-    const map = edge ? null : Brain.withShapes([]);
-    if (map) edge = Array.from({ length: 120 }, (_, i) => {
-        const c = Math.cos(i * Math.PI / 60), s = Math.sin(i * Math.PI / 60);
-        let r = 250;
-        while (r > 0 && !map[Math.round(256 + r * s) * 512 + Math.round(256 + r * c)]) r--;
-        return [256 + (r + 1) * c, 256 + (r + 1) * s];
-    });
-    if (!edge) return;
-    ctx.strokeStyle = C.axis; ctx.lineWidth = 1; ctx.beginPath();
-    edge.forEach(([x, y]) => ctx.lineTo(X(x), Y(y)));
-    ctx.closePath(); ctx.stroke();
-}
+const cortexSlice = new HeadSlice({ lesion: [{ x: 150, y: 172, rx: 16, ry: 14, on: ['gm'] }, { x: 372, y: 325, rx: 18, ry: 14, on: ['gm'] }] });
+const CORTEX_ARROWS = [{ x: 150, y: 172, dx: 0.3, dy: 1, gap: 16, text: 'A' }, { x: 372, y: 325, dx: -1, dy: 0.3, gap: 20, text: 'B' }];
 
 // ===================== One arrow per tissue (step 1, extra step) =====================
 
@@ -165,76 +147,57 @@ const HEART = {
     myo: { name: 'Normal myocardium', T1: 450, pd: 1, T2: Infinity, color: '#e2e8f0' }
 };
 
-/** A drawn heart, painted like the brain slices */
+/** The real heart of heart_data.js with a simulated infarct */
 class HeartSlice extends Slice {
     constructor() { super(); this.names = Object.keys(HEART); }
-
-    /** Tissue at a place, in units of 1/100 of the picture; '' = outside. Centre of the left ventricle (57, 50) */
-    static tissue(x, y) {
-        const dx = x - 57, dy = y - 50, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
-        const papillary = Math.hypot(dx + 7, dy - 11) < 3.6 || Math.hypot(dx - 9, dy - 10.5) < 3.4;
-        const depth = 8.2 * clamp(Math.min((0.85 - a) / 0.3, (a + 0.95) / 0.3));        // the infarct grows from the inner border outward
-        if (r < 19) return papillary ? 'myo' : 'blood';
-        if (r < 31) return r < 19 + depth ? 'infarct' : 'myo';
-        const right = Math.hypot((dx + 23) / 26.5, (dy + 3) / 27.5);                    // right ventricle with its thin wall
-        return right < 0.94 ? 'blood' : right < 1.06 ? 'myo' : '';
-    }
-
-    parts() {
-        if (this._parts) return this._parts;
-        const N = 512, n = Slice.N, half = (VOXEL - 1) / 2;
-        const map = Array.from({ length: N * N }, (_, i) => HeartSlice.tissue((i % N + 0.5) * 100 / N, (Math.floor(i / N) + 0.5) * 100 / N));
-        return this._parts = this.names.map(name => Float32Array.from({ length: n * n }, (_, i) => {
-            const x = 2 * (i % n), y = 2 * Math.floor(i / n);
-            let count = 0;
-            for (let dy = -half; dy <= half; dy++) for (let dx = -half; dx <= half; dx++) count += map[(y + dy) * N + x + dx] === name;
-            return count / (VOXEL * VOXEL);
-        }));
-    }
+    load() { return this._loading || (this._loading = tissueMaps(HEART_DATA, 1.2).then(maps => { this._parts = this.names.map(k => maps[k]); })); }
+    parts() { return this._parts; }
 }
 const heartSlice = new HeartSlice();
-const BRAIN_VIEW = { crop: { ...Slice.HEAD, x: Slice.HEAD.x - 88, w: Slice.HEAD.w + 88 } };       // room for the grey scale
 const HEART_VIEW = {
-    crop: { x: -100, y: 30, w: 740, h: 452 },           // room for the grey scale and the names
-    arrows: [{ x: 420, y: 240, dx: 1, dy: 0, gap: 12, text: 'Infarct' }], names: [{ text: 'Normal myocardium', at: [385, 440], to: [310, 385] }]
+    crop: { x: 14, y: 40, w: 484, h: 472 },
+    arrows: [{ x: 440, y: 205, dx: 0.7, dy: -1, gap: 26, text: 'Infarct' }], names: [{ text: 'Normal myocardium', at: [190, 488], to: [290, 392] }]
 };
 
-/** What step 4 shows: tissues, timing, keys of TI and of the shortest TI so far, range of the TI slider, end of the curves, room for the names beside them (px) */
+/** What step 4 shows: tissues, timing, key of TI, range of the TI slider, end of the curves, room for the names beside them (px), signal shown white at every TI */
+const BLACK = -0.3;                 // signal shown black on PSIR
 const OBJECTS = {
-    brain: { tissues: { wm: Tissue.wm, gm: Tissue.gm, csf: Tissue.csf }, TR: 2400, key: 'tiBrain', seen: 'seenBrain', min: 350, max: 1200, end: 1320, pad: 88 },
-    heart: { tissues: HEART, TR: 1800, key: 'tiHeart', seen: 'seenHeart', min: 150, max: 500, end: 560, pad: 124 }
+    brain: { tissues: { wm: Tissue.wm, gm: Tissue.gm, csf: Tissue.csf }, TR: 2400, key: 'tiBrain', min: 350, max: 1200, end: 1320, pad: 88, white: 0.5 },
+    heart: { tissues: HEART, TR: 1800, key: 'tiHeart', min: 180, max: 380, end: 430, pad: 124, white: 0.42 }
 };
 
-/** Grey scale in the black margin of a picture, with the place of zero */
-function greyScale({ ctx, x: left, y: top, h: high }, min, max) {
-    const h = Math.min(110, high * 0.45), x = left + 10, y = top + 14, Y = v => y + (max - v) / (max - min) * h;
-    const fill = ctx.createLinearGradient(0, y, 0, y + h);
-    fill.addColorStop(0, '#fff'); fill.addColorStop(1, '#000');
-    ctx.fillStyle = fill; ctx.fillRect(x, y, 10, h);
-    ctx.strokeStyle = C.axis; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, 10, h);
-    const text = (t, v, color = C.muted) => Plot.label(ctx, t, x + 15, Y(v), { color, px: 11, weight: 500 });
-    text(min < 0 ? decimal(max) : max.toFixed(2), max); text(min < 0 ? decimal(min) : '0', min);
-    if (min < 0 && max > 0) {
-        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 3, Y(0)); ctx.lineTo(x + 13, Y(0)); ctx.stroke();
-        if (Y(0) - Y(max) > 13 && Y(min) - Y(0) > 13) text('0', 0, C.ink);
+const SCALE = 32;                   // px below the picture
+/** Grey scale of step 4 below the picture, with the place of zero */
+function greyScale({ ctx, x: left, y: top, w, h }, [min, max]) {
+    const wide = Math.min(170, w * 0.6), x = left + (w - wide) / 2, y = top + h + 9, X = v => x + (v - min) / (max - min) * wide;
+    const fill = ctx.createLinearGradient(x, 0, x + wide, 0);
+    fill.addColorStop(0, '#000'); fill.addColorStop(1, '#fff');
+    ctx.fillStyle = fill; ctx.fillRect(x, y, wide, 9);
+    ctx.strokeStyle = C.axis; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, wide, 9);
+    const text = (t, v, align, side) => Plot.label(ctx, t, X(v) + side, y + 5, { align, color: C.muted, px: 11, weight: 500 });
+    text(min < 0 ? decimal(min) : '0', min, 'right', -6); text(min < 0 ? decimal(max) : max.toFixed(2), max, 'left', 7);
+    if (min < 0) {
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(0), y - 3); ctx.lineTo(X(0), y + 12); ctx.stroke();
+        Plot.label(ctx, '0', X(0), y + 18, { align: 'center', px: 11, weight: 500 });
     }
 }
 
 /** The signals at this TI in words: w, g, c of the brain, i, m of the heart */
 function brainCaption({ wm: w, gm: g, csf: c }) {
-    if (g >= 0 && Math.abs(c) < 0.05) return '<strong>Nothing is lost here.</strong> White and grey matter point up, CSF is close to zero: both images look alike. Now shorten TI and compare them.';
-    if (g >= 0) return c < 0
-        ? say`<strong>Only CSF still points down</strong> (${decimal(c)}). It gives signal on the magnitude image but is black on PSIR.`
-        : '<strong>All point up.</strong> Both images show the same order. The sign makes no difference.';
+    if (g >= 0 && Math.abs(c) < 0.05) return '<strong>Nothing is lost here.</strong> White and grey matter point up, CSF is close to zero: both images show the same order. Now shorten TI and compare them.';
+    if (g >= 0 && c > 0) return '<strong>All point up.</strong> Both images show the same order. The sign makes no difference.';
+    if (g >= 0) return -c > g
+        ? say`<strong>Only CSF still points down</strong> (${decimal(c)}). On the magnitude image it is brighter than grey matter, on PSIR it is darkest.`
+        : say`<strong>Only CSF still points down</strong> (${decimal(c)}). It is so close to zero that both images show the same order. Shorten TI further.`;
     if (w > 0 && Math.abs(w + g) < 0.025) return say`<strong>White and grey matter look alike</strong> on the magnitude image: ${decimal(w)} and ${decimal(g)}. A dark line runs between them, where the two signs share a voxel and cancel.`;
-    if (w > -g) return '<strong>Grey matter is close to zero</strong> and darkest on the magnitude image. CSF still points down: it gives signal there but is black on PSIR.';
-    return '<strong>Upside-down contrast.</strong> On the magnitude image white matter is darkest and CSF brightest. PSIR shows the right order: white matter brightest, CSF darkest.';
+    if (w > -g) return '<strong>Grey matter is close to zero</strong> and darkest on the magnitude image. CSF still points down: it gives signal there but is darkest on PSIR.';
+    return '<strong>Upside-down contrast.</strong> Inside the skull CSF is now brightest on the magnitude image and white matter darkest. PSIR shows the right order: white matter brightest, CSF darkest.';
 }
 function heartCaption({ infarct: i, myo: m }) {
-    if (Math.abs(m) < 0.035) return '<strong>The right TI.</strong> Normal myocardium is at zero and black, the infarct is white. Both images look alike. Now shorten TI and compare them.';
+    if (Math.abs(m) < 0.035) return '<strong>The right TI.</strong> Normal myocardium is at zero: black on the magnitude image, as grey as the background on PSIR. The infarct is brightest on both. Now shorten TI.';
     if (m > 0) return '<strong>TI is longer than needed.</strong> All three point up, so both images show the same order. Normal myocardium is grey on the magnitude image.';
     if (i < 0) return '<strong>All three point down.</strong> Normal myocardium is furthest below zero: brightest on the magnitude image, and the infarct is darkest. PSIR keeps the right order.';
-    if (Math.abs(i + m) < 0.07) return say`<strong>The infarct hides.</strong> It is at ${decimal(i)}, normal myocardium at ${decimal(m)}: without the sign nearly the same brightness. PSIR keeps them apart.`;
+    if (Math.abs(i + m) < 0.07) return say`<strong>The infarct almost hides.</strong> It is at ${decimal(i)}, normal myocardium at ${decimal(m)}: nearly the same brightness. Only a dark line, where the two signs cancel, marks its edge.`;
     if (i < -m) return say`<strong>Reversed contrast.</strong> Normal myocardium (${decimal(m)}) is brighter than the infarct (${decimal(i)}) on the magnitude image. PSIR keeps the right order.`;
     return say`<strong>TI is a little short.</strong> Normal myocardium (${decimal(m)}) is grey instead of black on the magnitude image. On PSIR it is the darkest tissue.`;
 }
@@ -258,13 +221,13 @@ const DIR_U = { first: 0.04, wait: 0.12, stop: 0.55, second: 0.57, short: 0.65, 
 
 // ===================== Steps =====================
 
-const loadBrain = lesson => Brain.load().then(() => lesson.redraw());
+const loadHead = lesson => Head.load().then(() => lesson.redraw());
 
 const steps = [
     {
-        id: 'null', nav: 'Null point',
+        id: 'null', nav: 'Null point', tall: true,
         question: 'Can we make one tissue disappear?',
-        lead: 'A 180° pulse turns M upside down. T1 then brings it back, in each tissue at its own speed. After the time <b>TI</b> (inversion time) a 90° pulse makes the signal.',
+        lead: 'A 180° pulse turns M upside down. T1 then brings it back, in each tissue at its own speed. After the time <b>TI</b> (inversion time) a 90° pulse makes the signal and it is read (<b>readout</b>).',
         predict: {
             q: 'Right after the 180° pulse, M points down. How does it get back up?',
             options: ['It swings around to the side and then up', 'It gets shorter, is zero for a moment, then grows upward', 'It stays down until the next pulse'],
@@ -278,10 +241,10 @@ const steps = [
             <p><b>Only a preparation.</b> The 180° pulse is put in front of an ordinary sequence. A spin echo, a fast spin echo or a gradient echo can follow the waiting time. TR and TE of that sequence still act on the image as in 2.1.</p>
             <p><b>Why is a tissue bright although M points down?</b> The 90° pulse tips an M of −60% just as well as one of +60%. An ordinary image shows only the size of the signal. Step 4 is about this lost sign.</p>
             <p><b>Higher field.</b> T1 of fat, white and grey matter is longer at 3 T than at 1.5 T, so their null points come later. STIR (step 3) therefore needs a longer TI at 3 T: with the values used here about 200 ms instead of 170 ms. T1 of CSF hardly changes, so the TI of FLAIR (step 2) stays about the same if TR is the same.</p>
-            <p><b>About the picture.</b> Typical T1 values at 1.5 T. M of every tissue is drawn as a percentage of its own full length. The image also contains proton density and a short TE of 10 ms, always with the same grey scale. TR is taken as very long, so M is complete before the 180° pulse. The thin line marks the edge of the head.</p>`,
-        views: [{ id: 'm', title: 'M of four tissues', sub: 'along B₀, 100% = full length' }, { id: 'img', title: 'The image now', sub: 'brightness = length of the arrow, up or down' }],
+            <p><b>About the picture.</b> Typical T1 values at 1.5 T. M of every tissue is drawn as a percentage of its own full length. The image also contains proton density and a short TE of 10 ms, always with the same grey scale. TR is taken as very long, so M is complete before the 180° pulse. The slice is that of a real head: a 7 T MRI, split into the four tissues. The scalp counts as fat.</p>`,
+        views: [{ id: 'm', title: 'M of four tissues', sub: 'along B₀, 100% = full length', cls: 'wide' }, { id: 'img', title: 'The image now', sub: 'brightness = length of the arrow' }],
         plots: [{ id: 'mz', title: 'M along B₀ after the 180° pulse' }],
-        setup: loadBrain,
+        setup: loadHead,
         change(key, lesson) { if (key === 'stop') { lesson.u = STOP_U[S.stop]; lesson.setRunState('paused'); } },
         draw(u, lesson) {
             const t = recoveryTime(u), pulse = u > PULSE_A && u < PULSE_B, before = u < PULSE_B, turn = before ? phase(u, PULSE_A, PULSE_B) : null;
@@ -291,8 +254,7 @@ const steps = [
 
             columns(lesson.canvas.m, ORDER.map(k => ({ ...Tissue[k], m: m[k], past: passed(k) && NULLS[k] })), { turn, pulse: pulse ? '180° pulse' : '' });
             const signals = perTissue((tissue, k) => pulse ? 0 : tissue.pd * m[k] * Math.exp(-10 / tissue.T2));
-            const picture = plainSlice.draw(lesson.canvas.img, signals);
-            headOutline(picture);
+            const picture = plainSlice.draw(lesson.canvas.img, signals, { noise: NOISE });
             if (pulse) Plot.label(picture.ctx, 'no readout during the pulse', picture.x + picture.w / 2, picture.y + picture.h / 2, { align: 'center', color: C.muted, px: 13 });
 
             Plot.draw(lesson.canvas.mz, {
@@ -312,12 +274,12 @@ const steps = [
     },
 
     {
-        id: 'flair', nav: 'FLAIR',
+        id: 'flair', nav: 'FLAIR', upright: true,
         question: 'Which lesions does bright CSF hide?',
-        lead: 'On a T2-weighted image CSF and many lesions are both white. <b>FLAIR</b> (fluid-attenuated inversion recovery) reads the signal when M of CSF is zero. A: the lesion of 2.1, step 4. B: a lesion just below the cortex. C: an old lacune, a small cavity filled with fluid, with a scar (gliosis) around it.',
+        lead: 'On a T2-weighted image CSF and many lesions are both bright. <b>FLAIR</b> (fluid-attenuated inversion recovery) reads the signal when M of CSF is zero. A: a lesion in the white matter, as in 2.1, step 4. B: a lesion just below the cortex. C: an old lacune, a small cavity filled with fluid, with a scar (gliosis) around it.',
         predict: {
-            q: 'C is white on the T2-weighted image too. How does it look on FLAIR?',
-            options: ['White, like A and B', 'Black with a bright rim', 'Completely black'],
+            q: 'C is bright on the T2-weighted image too. How does it look on FLAIR?',
+            options: ['Bright, like A and B', 'Black with a bright rim', 'Completely black'],
             answer: 1,
             feedback: 'The fluid has the T1 of CSF and reaches zero together with it. The scar around it has a shorter T1 and stays bright.'
         },
@@ -331,40 +293,37 @@ const steps = [
             <p><b>Why are lesions bright?</b> TE is long, so the image is T2-weighted. The T1 of the lesion (1200 ms here) is much shorter than that of CSF, so its M is already back at 76% when CSF is at zero.</p>
             <p><b>When CSF is not black.</b> Blood or much protein in the CSF shortens its T1, and it stays bright: subarachnoid haemorrhage, meningitis. Breathing a high concentration of oxygen under anaesthesia, and contrast agent that has leaked into the CSF, do the same. CSF that flows into the slice after the 180° pulse was never inverted and is bright too, often around the brain stem.</p>
             <p><b>Where FLAIR is weaker.</b> In the posterior fossa and the spinal cord it can miss lesions that a T2-weighted image shows. Read both.</p>
-            <p><b>About the picture.</b> Lesions: T1 1200, T2 160 ms, proton density 0.85. All lesion values in this lesson are typical values, not measurements of one patient. The fluid in C has the values of CSF, its rim those of a lesion. Both images have the same narrow grey scale: white is set at the signal of the lesions on the T2-weighted image. That is why CSF, which gives much more signal, is just as white there. In 2.1, step 4 the window was wider and the lesion looked grey. The thin black lines at a short TI: CSF still points down, the tissue beside it up, and inside a shared voxel the two cancel (step 4).</p>`,
-        views: [{ id: 't2', title: 'T2-weighted, no inversion', sub: 'same TR, TE 100 ms' }, { id: 'fl', title: 'FLAIR', sub: 'same TR and TE, 180° pulse first' }],
-        plots: [{ id: 'mz', title: 'M along B₀ during one TR' }],
-        setup: loadBrain,
+            <p><b>About the picture.</b> Lesions: T1 1200, T2 160 ms, proton density 0.85. All lesion values in this lesson are typical values, not measurements of one patient. The fluid in C has the values of CSF, its rim those of a lesion. Both images have the same TR and a TE of 100 ms. Each has its own grey scale, which stays the same at every TI. The thin dark lines at a short TI: CSF still points down, the tissue beside it up, and inside a shared voxel the two cancel (step 4). On a real fast spin echo the fat of the scalp is brighter than here. The plot shows M at the readout for every possible TI. All other settings stay the same.</p>`,
+        views: [{ id: 't2', title: 'T2-weighted', sub: 'no inversion' }, { id: 'fl', title: 'FLAIR', sub: '180° pulse first' }],
+        plots: [{ id: 'mz', title: 'M along B₀ at the readout', sub: 'for every TI' }],
+        setup: loadHead,
         draw(u, lesson) {
             const TR = S.trFlair, TI = S.tiFlair, TE = Tissue.SEQ.flair.TE, tissues = { ...perTissue(t => t), lesion: LESION, fluid: Tissue.csf };
-            const signals = f => Object.fromEntries(Object.entries(tissues).map(([k, t]) => [k, f(t)])), look = { max: 0.45, arrows: FLAIR_ARROWS };
-            headOutline(flairSlice.draw(lesson.canvas.t2, signals(t => spinEcho(t, { TR, TE }).S), look));
-            headOutline(flairSlice.draw(lesson.canvas.fl, signals(t => inversion(t, { TR, TI, TE })), look));
+            const signals = f => Object.fromEntries(Object.entries(tissues).map(([k, t]) => [k, f(t)])), look = { noise: NOISE, arrows: FLAIR_ARROWS };
+            flairSlice.draw(lesson.canvas.t2, signals(t => spinEcho(t, { TR, TE }).S), { ...look, max: 0.62 });
+            const g = flairSlice.draw(lesson.canvas.fl, signals(t => inversion(t, { TR, TI, TE })), { ...look, max: 0.42 });
+            Plot.label(g.ctx, say`TI ${TI} ms`, g.x + 6, g.y + 12, { rim: '#000', px: lesson.canvas.fl.clientWidth < 220 ? 11 : 13 });
 
-            const lines = [{ ...Tissue.wm, width: 2 }, { ...LESION, color: C.magenta, width: 2 }, { ...Tissue.csf, width: 3 }];
-            const start = -beforePulse(Tissue.csf, TI, TR);
-            const roomy = lesson.canvas.mz.clientWidth > 380;                           // names at the curves, else a legend
+            const lines = [{ ...Tissue.wm, width: 2.5 }, { ...LESION, color: C.magenta, width: 2.5 }, { ...Tissue.csf, width: 3 }];
+            const roomy = lesson.canvas.mz.clientWidth > 380, end = 4000;               // names at the curves, else a legend
             Plot.draw(lesson.canvas.mz, {
-                x: { min: 0, max: 10200, label: 'Time after the 180° pulse (ms)', short: 'Time (ms)', ticks: [0, 2000, 4000, 6000, 8000, 10000] }, y: { ...MZ_AXIS, min: -1.45 }, legend: !roomy, rightPad: roomy ? 92 : 14,
-                after(ctx, { X, Y, fs }) {
-                    const text = say`CSF starts at ${percent(start)}`;
-                    ctx.font = `${fs}px ${Plot.FONT}`;
-                    const at = [0, TI, TR].find((t, i, all) => i === 2 || X(all[i + 1]) - X(t) > ctx.measureText(text).width + 16);     // first gap between the pulse lines that is wide enough
-                    Plot.label(ctx, text, X(at) + 8, Y(-1.22), { px: fs, weight: 400 });
-                    if (roomy) lines.forEach((t, i) => Plot.label(ctx, t.name, X(TR) + 8, Y(1) + 7 + 14 * i, { color: t.color, weight: 500 }));      // beside the ends of the curves
-                },
+                x: { min: 0, max: end, label: 'TI (ms)', ticks: [0, 1000, 2000, 3000, 4000] }, y: MZ_AXIS, legend: !roomy,
+                ...(roomy && { rightPad: 92, endLabels: lines.map(t => ({ y: inverted(t, end, TR), text: t.name, color: t.color })) }),
                 series: lines.flatMap(t => [
-                    { name: t.name, color: t.color, width: t.width, ...curve(x => afterPulse(t, x, TI, TR), 0, TI) },
-                    { color: t.color, width: t.width, alpha: 0.5, ...curve(x => beforePulse(t, TI, x), TI, TR) }
+                    { color: t.color, width: 1.5, alpha: 0.4, ...curve(x => inverted(t, x, TR), 0, end) },
+                    { name: t.name, color: t.color, width: t.width, ...curve(x => inverted(t, x, TR), 0, TI) }
                 ]),
-                points: [...lines.map(t => ({ x: TI, y: inverted(t, TI, TR), color: t.color })), { x: 0, y: start, color: Tissue.csf.color }],
-                vlines: [{ x: 0, label: '180°', color: C.orange }, { x: TI, label: '90° at TI', color: C.orange, dash: [6, 4], row: roomy ? 0 : 1 }, { x: TR, label: 'next 180°', color: C.orange }]
+                points: lines.map(t => ({ x: TI, y: inverted(t, TI, TR), color: t.color })),
+                vlines: [{ x: TI, label: say`TI ${TI} ms`, dash: [6, 4] }]
             });
 
             const m = inverted(Tissue.csf, TI, TR);
-            if (Math.abs(m) < 0.03) return '<strong>CSF is black.</strong> A and B stand out now. C has turned black except for its rim: its fluid has the T1 of CSF.';
+            if (Math.abs(m) < 0.05) return '<strong>CSF is black.</strong> A and B stand out now. C has turned black except for its rim: its fluid has the T1 of CSF.';
+            const size = t => Math.abs(inversion(t, { TR, TI, TE })), r = size(LESION) / size(Tissue.wm);       // the lesion beside white matter
+            if (r < 0.87) return say`<strong>TI is too short.</strong> M of CSF is at ${percent(m)}, so CSF is bright. A and B are darker than white matter, because their M grows back more slowly.`;
+            if (r < 1.25) return say`<strong>TI is too short.</strong> M of CSF is still at ${percent(m)}, so CSF gives signal, and A and B hardly stand out. Make TI longer.`;
             return m < 0
-                ? say`<strong>TI is too short.</strong> M of CSF is still at ${percent(m)}, so CSF gives signal. Make TI longer until it is black.`
+                ? say`<strong>TI is still too short.</strong> M of CSF is at ${percent(m)}, so CSF is grey, not black. Make TI longer.`
                 : say`<strong>TI is too long.</strong> M of CSF has already grown to ${percent(m)}, so CSF gives signal again.`;
         }
     },
@@ -424,11 +383,11 @@ const steps = [
     },
 
     {
-        id: 'sign', nav: 'Lost sign', link: { label: 'Continue: 2.3 Contrast agents →', href: 'agent.html' },
+        id: 'sign', nav: 'PSIR', upright: true, link: { label: 'Continue: 2.3 Contrast agents →', href: 'agent.html' },
         question: 'Does this tissue point up or down?',
         lead: 'After a 180° pulse some tissues may still point down when the signal is read. An ordinary image (<b>magnitude</b>) shows only how long M is, not where it points. An image that keeps the sign is called <b>PSIR</b> (phase-sensitive inversion recovery).',
         predict: {
-            q: 'You shorten TI from 1000 to 400 ms. How does the magnitude image look then?',
+            q: 'In the brain you shorten TI from 1000 to 400 ms. How does the magnitude image look then?',
             options: ['Still T1-weighted: white matter brightest, CSF dark', 'Like a T2-weighted image: CSF brightest, white matter dark', 'Everything is black'],
             answer: 1,
             feedback: 'At 400 ms white matter is at zero, while grey matter and CSF still point down. The magnitude image shows only how long M is, so CSF is brightest. Compare the PSIR image: it keeps the sign.'
@@ -442,32 +401,30 @@ const steps = [
             <p><b>MPRAGE.</b> The usual 3D T1-weighted image of the brain is also an inversion recovery: a 180° pulse, a wait of about 1000 ms, then a train of fast gradient echoes with small flip angles (Part 1, step 7). At this TI white and grey matter are above zero and CSF is close to zero, so a magnitude image is enough.</p>
             <p><b>Late enhancement of the heart.</b> Ten minutes after the injection an infarct holds more contrast agent than normal myocardium. Its T1 is shorter, so it crosses zero first. The TI that makes normal myocardium black changes with dose and time, so it is usually looked for with a quick series of test images (TI scout). PSIR keeps the infarct brighter than normal myocardium even if TI is somewhat off.</p>
             <p><b>Dark lines.</b> Where one tissue points up and its neighbour down, the two cancel inside the voxels along the border. In the brain at a TI near 490 ms the magnitude image shows this line between white and grey matter.</p>
-            <p><b>About the picture.</b> Heart: short axis, LV and RV are the left and right ventricle. T1 after contrast: infarct 270, blood 320, normal myocardium 450 ms (typical at 1.5 T). A 180° pulse every 1800 ms (heart, every second beat) or 2400 ms (brain). TE and the effect of the readout pulses are left out. The grey scale runs from the darkest to the brightest of the three tissues at every TI. The background is painted black; on a real PSIR image it is noise around zero.</p>`,
-        views: [{ id: 'mag', title: 'Magnitude image', sub: 'size only' }, { id: 'ps', title: 'PSIR image', sub: 'size and sign' }],
+            <p><b>About the picture.</b> Heart: short axis, LV and RV are the left and right ventricle. T1 after contrast: infarct 270, blood 320, normal myocardium 450 ms (typical at 1.5 T). A 180° pulse every 1800 ms (heart, every second beat) or 2400 ms (brain). TE is left out. The readout counts as one 90° pulse that uses up M, as in step 2. The grey scale is the same at every TI. On PSIR the background is grey, because it is noise around zero. The heart comes from a real MRI (King’s College London, Medical Segmentation Decathlon, CC BY-SA 4.0). The infarct in it is simulated, and fat is suppressed.</p>`,
+        views: [{ id: 'mag', title: 'Magnitude image', sub: 'size only' }, { id: 'ps', title: 'PSIR image', sub: 'size and sign, grey = 0' }],
         plots: [{ id: 'size', title: 'Size of the signal at each TI' }, { id: 'signed', title: 'The same signal with its sign' }],
-        setup: loadBrain,
-        change() { Object.values(OBJECTS).forEach(o => { S[o.seen] = Math.min(S[o.seen], S[o.key]); }); },
+        setup: lesson => { loadHead(lesson); heartSlice.load().then(() => lesson.redraw()); },
         draw(u, lesson) {
             const o = OBJECTS[S.obj], TI = S[o.key], heart = S.obj === 'heart', list = Object.entries(o.tissues), at = (t, x) => inversion(t, { TR: o.TR, TI: x });
-            const v = Object.fromEntries(list.map(([k, t]) => [k, at(t, TI)])), all = Object.values(v);
-            const show = (canvas, min, max, signed) => {
-                const shown = Object.fromEntries(Object.entries(heart ? v : { ...v, fat: at(Tissue.fat, TI) }).map(([k, x]) => [k, x - min]));      // measured from black, so that the background is black
-                const g = (heart ? heartSlice : plainSlice).draw(canvas, shown, { max: max - min, signed, ...(heart ? HEART_VIEW : BRAIN_VIEW) });
-                if (heart) {
-                    g.ctx.strokeStyle = C.axis; g.ctx.lineWidth = 1; g.ctx.beginPath();         // outer edge of the left ventricle: nulled myocardium is as black as the background
-                    g.ctx.arc(g.X(292), g.Y(256), 159 * g.s, 0, 2 * Math.PI); g.ctx.stroke();
-                    [['LV', 280, 235], ['RV', 85, 235]].forEach(([text, x, y]) => Plot.label(g.ctx, text, g.X(x), g.Y(y), { align: 'center' }));
-                }
-                greyScale(g, min, max);
+            const v = Object.fromEntries(list.map(([k, t]) => [k, at(t, TI)]));
+            const show = (canvas, [min, max], signed) => {
+                const { ctx, w, h } = Plot.prepare(canvas), box = { x: 0, y: 0, w, h: h - SCALE }, look = { min, max, signed, noise: NOISE };
+                const g = heart ? heartSlice.paint(ctx, box, v, { ...look, ...HEART_VIEW }) : plainSlice.paint(ctx, box, { ...v, fat: at(Tissue.fat, TI) }, look);
+                if (heart) [['LV', 322, 245], ['RV', 128, 300]].forEach(([text, x, y]) => Plot.label(g.ctx, text, g.X(x), g.Y(y), { align: 'center', rim: '#000' }));
+                greyScale(g, [min, max]);
             };
-            show(lesson.canvas.mag, 0, Math.max(...all.map(Math.abs)), false);
-            show(lesson.canvas.ps, Math.min(...all), Math.max(...all), true);
+            show(lesson.canvas.mag, [0, o.white], false);
+            show(lesson.canvas.ps, [BLACK, o.white], true);
 
             const roomy = lesson.canvas.size.clientWidth > 380;                         // names at the curves, else a legend
             const plot = (canvas, f, y) => Plot.draw(canvas, {
                 x: { min: o.min, max: o.end, label: 'TI (ms)' }, y, legend: !roomy,
                 ...(roomy && { rightPad: o.pad, endLabels: list.map(([, t]) => ({ y: f(at(t, o.end)), text: t.name, color: t.color })) }),
-                series: list.map(([, t]) => ({ name: t.name, color: t.color, width: 2.5, ...curve(x => f(at(t, x)), S[o.seen], o.end) })),      // the part to the left answers the prediction
+                series: list.flatMap(([, t]) => [
+                    { color: t.color, width: 1.5, alpha: 0.4, ...curve(x => f(at(t, x)), o.min, o.end) },
+                    { name: t.name, color: t.color, width: 2.5, ...curve(x => f(at(t, x)), o.min, TI) }
+                ]),
                 points: list.map(([k, t]) => ({ x: TI, y: f(v[k]), color: t.color })), vlines: [{ x: TI, label: say`TI ${TI} ms`, dash: [6, 4] }]
             });
             plot(lesson.canvas.size, Math.abs, { min: 0, max: 0.8, label: 'Size', ticks: [0, 0.4, 0.8] });
@@ -477,7 +434,7 @@ const steps = [
     },
 
     {
-        id: 'dir', nav: 'Double inversion', extra: true,
+        id: 'dir', nav: 'Double inversion', upright: true, atEnd: true, extra: true,
         question: 'Can two tissues be black at once?',
         lead: 'One 180° pulse has one TI and nulls one T1. <b>Double inversion recovery (DIR)</b> uses two 180° pulses. The first one is timed here so that CSF is always at zero at the readout (90° pulse). You choose the second one. A and B are lesions inside the cortex.',
         predict: {
@@ -492,11 +449,13 @@ const steps = [
             <p><b>Two unknowns, two equations.</b> M of CSF and M of white matter must both be zero at the readout. For TR 9000 ms the two pulses then come 3300 and 410 ms before it. The second time is close to the null point of white matter alone (0.69 × 600 ms).</p>
             <p><b>What it is for.</b> Lesions in the cortex, for example in multiple sclerosis. On FLAIR such a lesion is only 1.4 times as bright as the cortex around it, on DIR (at 410 ms) 1.9 times, and white matter no longer distracts.</p>
             <p><b>The price.</b> Only a quarter to a third of M is left at the readout, so the images are noisy. Flow and an uneven B₁ field cause artifacts. In practice DIR is read together with FLAIR.</p>
-            <p><b>About the picture.</b> Typical values at 1.5 T; lesion T1 1200, T2 160 ms, TE 100 ms. Fat is suppressed in both images. FLAIR: TR 9000, TI 2550 ms. Each image has its own grey scale.</p>`,
-        views: [{ id: 'm', title: 'M of each tissue', cls: 'large' }, { id: 'fl', title: 'FLAIR', sub: 'one inversion' }, { id: 'di', title: 'DIR', sub: 'two inversions' }],
-        plots: [{ id: 'mz', title: 'M along B₀' }],
-        setup: loadBrain,
+            <p><b>About the picture.</b> Typical values at 1.5 T; lesion T1 1200, T2 160 ms, TE 100 ms. Fat is suppressed in both images. FLAIR: TR 9000, TI 2550 ms. DIR is averaged twice. Each image has its own grey scale.</p>`,
+        views: [{ id: 'fl', title: 'FLAIR', sub: 'one inversion' }, { id: 'di', title: 'DIR', sub: 'two inversions' }],
+        plots: [{ id: 'm', title: 'M of each tissue' }, { id: 'mz', title: 'M along B₀' }],
+        setup: loadHead,
         draw(u, lesson) {
+            const idle = lesson.runState === 'idle';                                    // before the run every panel shows the readout, so that the slider moves them all
+            if (idle) u = 1;
             const B = S.tiSecond, A = firstPulse(B), wait = A - B, { first, wait: w0, stop, second, short, read } = DIR_U;
             const t = u < w0 ? 0 : u < short ? wait * phase(u, w0, stop) : wait + B * phase(u, short, read);
             const turn = u < w0 ? phase(u, first, w0) : u >= stop && u < short ? phase(u, second, short) : null;
@@ -506,8 +465,10 @@ const steps = [
 
             const tissues = { wm: Tissue.wm, gm: Tissue.gm, csf: Tissue.csf, lesion: LESION };          // fat is suppressed
             const signals = f => Object.fromEntries(Object.entries(tissues).map(([k, x]) => [k, f(x)]));
-            headOutline(cortexSlice.draw(lesson.canvas.fl, signals(x => inversion(x, Tissue.SEQ.flair)), { max: 0.36, arrows: CORTEX_ARROWS }));
-            headOutline(cortexSlice.draw(lesson.canvas.di, signals(x => x.pd * doubleM(A, x.T1, A, B) * Math.exp(-DIR_TE / x.T2)), { max: 0.14, arrows: CORTEX_ARROWS }));
+            const look = { crop: HeadSlice.BRAIN, arrows: CORTEX_ARROWS };
+            cortexSlice.draw(lesson.canvas.fl, signals(x => inversion(x, Tissue.SEQ.flair)), { ...look, max: 0.42, noise: NOISE });
+            const shown = u >= read, picture = cortexSlice.draw(lesson.canvas.di, shown ? signals(x => x.pd * doubleM(A, x.T1, A, B) * Math.exp(-DIR_TE / x.T2)) : {}, { max: 0.18, ...look, noise: shown ? NOISE / Math.SQRT2 : 0, arrows: shown ? look.arrows : [] });
+            if (!shown) Plot.label(picture.ctx, 'no readout yet', picture.x + picture.w / 2, picture.y + picture.h / 2, { align: 'center', color: C.muted, px: 13 });
 
             const from = -4400, pieces = [[from, -A], [-A, -B], [-B, 0]], seen = t - A;                 // on the axis 0 = readout
             const piece = (x, a, b) => curve(s => doubleM(clamp(s + A, a + A + (a > from ? 1e-6 : 0), b + A - 1e-6), x.T1, A, B), a, b, 120);
@@ -524,9 +485,10 @@ const steps = [
 
             const time = u < w0 ? '' : `${seen ? '−' : ''}${Math.round(-seen)} ms`, wm = doubleM(A, Tissue.wm.T1, A, B), black = Math.abs(wm) < 0.035;
             const before = x => doubleM(wait - 1e-6, x.T1, A, B);
-            if (u < first) return black
-                ? '<strong>CSF and white matter are black on DIR.</strong> The cortex and its lesions remain. Play both pulses to see how.'
-                : '<strong>CSF is black on DIR, but white matter gives signal.</strong> Move the second pulse until both are black.';
+            if (idle) return black
+                ? ['<strong>CSF and white matter are black on DIR.</strong> The cortex and its lesions remain. Play both pulses to see how.', '0 ms']
+                : ['<strong>CSF is black on DIR, but white matter gives signal.</strong> Move the second pulse until both are black.', '0 ms'];
+            if (u <= first) return ['<strong>At rest.</strong> M of every tissue points up. CSF is not complete yet, because its T1 is long.', time];
             if (u < w0) return ['<strong>First 180° pulse.</strong> M of every tissue is turned over.', time];
             if (u < stop) return [say`<strong>A long wait.</strong> Until the second pulse white matter gets to ${percent(before(Tissue.wm))}, CSF only to ${percent(before(Tissue.csf))}.`, time];
             if (u < short) return [say`<strong>Second 180° pulse.</strong> Everything is turned over again: white matter goes to ${percent(-before(Tissue.wm))}, CSF to ${percent(-before(Tissue.csf))}.`, time];

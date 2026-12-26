@@ -381,8 +381,8 @@ function drawSpinEcho(canvas, { u, t, half, flash, share, stage }) {
     Plot.label(ctx, 'from the heart', X(Math.max(center('vaR', low), center('ccaR', low)) + 3) - 8, h - 13, { ...small(C.ink), align: 'right' });
 }
 
-/** Step 2: the T2 image. blood = signal of the arteries (null: not known yet), max = white */
-const CORD = 67, FLUID = 250;                           // grey values of the spinal cord and of CSF in the picture; they are taken as the signal at TE 100 ms
+/** Step 2: the T2 image. blood = signal of the vessels (null: not known yet), max = white */
+const CORD = 86, FLUID = 255;                           // grey values of the spinal cord and of CSF in the picture; they are taken as the signal at TE 100 ms
 function drawT2(canvas, { blood, max }) {
     const { ctx, w, h } = Plot.prepare(canvas), { neckT2 } = FLOW_DATA, wide = neckT2.x[0] - neckT2.x[1], tall = neckT2.y[0] - neckT2.y[1];
     const s = Math.min((w - 124) / wide, h / tall), x0 = (w - wide * s) / 2, y0 = (h - tall * s) / 2, X = x => x0 + (neckT2.x[0] - x) * s, Y = y => y0 + (neckT2.y[0] - y) * s;
@@ -411,13 +411,17 @@ function drawT2(canvas, { blood, max }) {
         ctx.drawImage(off, x0, y0, wide * s, tall * s); ctx.restore();
     }
     ctx.strokeStyle = C.yellow; ctx.lineWidth = 2; ctx.strokeRect(x0 + 1, y0 + 1, wide * s - 2, tall * s - 2);
-    const { ccaR, vaR } = neckT2.vessels, names = [['carotid', ccaR], ['vertebral', vaR]];
-    names.forEach(([text, [x, y, r]]) => {
-        Plot.label(ctx, text, x0 - 6, Y(y), { ...small(C.ink), align: 'right' });
-        line(ctx, [[x0 - 4, Y(y)], [X(x + r) - 1, Y(y)]], C.magenta, 1.5);
-    });
-    Plot.label(ctx, 'CSF', x0 + wide * s + 8, Y(-20.5), small(C.ink));
-    line(ctx, [[x0 + wide * s + 5, Y(-20.5)], [X(-6.5), Y(-20.5)]], C.muted, 1.2);
+    const { caR, ecaR, vaR, ijvL } = neckT2.vessels, right = x0 + wide * s;
+    const name = (text, y, [toX, toY], color = C.magenta) => {              // in the margin at the height y (mm), with a line to the place
+        const left = toX > 0;
+        Plot.label(ctx, text, left ? x0 - 6 : right + 8, Y(y), { ...small(C.ink), align: left ? 'right' : 'left' });
+        line(ctx, [[left ? x0 - 4 : right + 5, Y(y)], [X(toX), Y(toY)]], color, 1.5);
+    };
+    name('carotid', 18, [caR[0] + caR[2], caR[1]]);                          // internal and external
+    line(ctx, [[x0 - 4, Y(18)], [X(ecaR[0] + ecaR[2]), Y(ecaR[1])]], C.magenta, 1.5);
+    name('vertebral', -12, [vaR[0] + 0.8 * vaR[2], vaR[1] - 0.7 * vaR[2]]);   // below the jugular vein
+    name('jugular', ijvL[1], [ijvL[0] - ijvL[2], ijvL[1]]);
+    name('CSF', -17.5, [-7.5, -17.5], C.muted);
     return { ctx, x: x0, y: y0, w: wide * s, h: tall * s };
 }
 
@@ -599,7 +603,7 @@ const steps = [
         }
     },
     {
-        id: 'void', nav: 'Flow void',
+        id: 'void', nav: 'Flow void', tall: true,
         question: 'Then why are arteries black on a T2 image?',
         lead: 'On a T2-weighted spin echo arteries are black, here in the neck. A spin echo needs two pulses on the same slice: a 90° pulse and, half an echo time later, a 180° pulse.',
         predict: {
@@ -620,8 +624,8 @@ const steps = [
             <p><b>In the clinic.</b> Black carotid and basilar arteries and black large sinuses on T2 images are normal: the blood is fast. When the flow void of an artery is missing, think of slow flow, dissection or occlusion, and check with MRA. In the transverse and sigmoid sinus slow normal flow can also remove the flow void. Compare with other sequences before you call it a thrombosis. A black vessel is not proof of flow either: a fresh clot with deoxyhaemoglobin can be dark too.</p>
             <p><b>Other images.</b> With a short TE (T1, proton density) less blood escapes and the void is weaker. Slow blood that enters the first slices of a stack can even be bright, for the reason shown in step 1. Fast spin echo needs many 180° pulses, so blood misses them even more easily.</p>
             <p><b>About the model.</b> All blood moves at one speed at a right angle to the slice, and both pulses hit the same sharp slice. TR 4000 ms, typical values for 1.5 T, blood T2 240 ms. Blood that misses the 180° pulse stays dephased by the gradients of the sequence and counts as zero. In the front view the signal fades faster than in real tissue, so that the echo is easy to see. Two things are left out: turbulence, which makes the void stronger, and slow blood near the wall, which can leave a thin bright rim.</p>
-            <p><b>The pictures</b> show the neck of a healthy volunteer (3 T MRI, OpenNeuro ds005616, CC0). The signal in the arteries is computed. The rest is a measured T2 image (3D fast spin echo, TE 124 ms); its brightness at each TE is an estimate. The spinal cord has the values of grey matter.</p>`,
-        views: [{ id: 'side', title: 'The neck from the front', sub: 'brightness = signal', cls: 'wide' }, { id: 'img', title: 'The image', sub: 'every artery at this velocity' }],
+            <p><b>The pictures.</b> The front view is the neck of a healthy volunteer (3 T MRI, OpenNeuro ds005616, CC0). The image is a measured T2 image of the neck of another person, higher up, where each carotid artery has already divided into two (1.5 T, fast spin echo, TE 111 ms; VAREPOP-APOLLO, The Cancer Imaging Archive, CC BY 4.0). The signal in the arteries and veins is computed. The brightness of the rest at each TE is an estimate, with the spinal cord taken as grey matter.</p>`,
+        views: [{ id: 'side', title: 'The neck from the front', sub: 'brightness = signal' }, { id: 'img', title: 'The image', sub: 'every vessel at this velocity' }],
         plots: [{ id: 'speed', title: 'Echo signal for each blood velocity' }],
         draw(u, l) {
             const PULSE = 0.42, GO_ON = 0.56, ECHO = 0.92;                               // the 180° pulse is drawn out; the rest runs evenly
@@ -632,7 +636,7 @@ const steps = [
 
             const full = echoSignal(BLOOD), tissue = perTissue(echoSignal), max = Math.max(full, ...Object.values(tissue));
             const g = drawT2(l.canvas.img, { blood: read ? full * share : null, max });
-            if (!read) Plot.label(g.ctx, 'read at TE', g.x + g.w / 2, g.y + g.h / 2, { align: 'center', px: 13 });
+            if (!read) Plot.label(g.ctx, 'read at TE', g.x + g.w / 2, g.y + 15, { align: 'center', px: 13 });
 
             const level = (k, name) => ({ name, color: Tissue[k].color, dash: [6, 4], xs: [0, 60], ys: [tissue[k], tissue[k]] });
             Plot.draw(l.canvas.speed, {
@@ -682,10 +686,10 @@ const steps = [
             <p><b>Choosing VENC.</b> Too low: the fastest blood, usually in the centre of the vessel, is aliased. Too high: slow flow is lost in noise. A common rule is 20 to 25% above the highest velocity expected. Typical choices are about 80 to 100 cm/s for arteries inside the skull, 100 to 150 cm/s for the carotid artery in the neck, 150 to 200 cm/s for the aorta, 20 to 40 cm/s for veins, and 10 to 20 cm/s for CSF in the aqueduct, more in normal pressure hydrocephalus.</p>
             <p><b>Other phases.</b> Field inhomogeneity also changes the phase. The scanner repeats the measurement without the gradient pair and subtracts the two. Only the phase of motion is left. (Many scanners use two opposite pairs of half the strength, with the same result.)</p>
             <p><b>Compare with diffusion (2.4).</b> There a much stronger gradient pair meets random motion: the phases differ from proton to proton and the signal drops. Here all protons of a voxel move together: the signal stays, and only its phase changes. Velocity × area of the vessel gives the flow in ml/s, if the slice crosses the vessel at a right angle.</p>
-            <p><b>About the model.</b> Two gradient halves of 3 ms each, 1.3 mT/m at a VENC of 100 cm/s. The velocity falls from the centre of a vessel to its wall. The jugular veins flow the other way at up to 30 cm/s, the vertebral arteries at 60% of the velocity in the carotid arteries. The velocities are typical values, not measured; voxels of 0.7 mm, phase noise of 8°. The anatomy is real: the neck of step 2, higher up.</p>`,
+            <p><b>About the model.</b> Two gradient halves of 3 ms each, 1.3 mT/m at a VENC of 100 cm/s. The velocity falls from the centre of a vessel to its wall. The jugular veins flow the other way at up to 30 cm/s, the vertebral arteries at 60% of the velocity in the carotid arteries. The velocities are typical values, not measured; voxels of 0.7 mm, phase noise of 8°. The anatomy is real: the neck of the front view in step 2, higher up.</p>`,
         views: [{ id: 'row', title: 'Protons in the gradient', sub: 'colour = precession speed', cls: 'wide' }, { id: 'img', title: 'Phase image', sub: 'bright = to the head' }],
         plots: [{ id: 'phases', title: 'Phase of the six protons' }, { id: 'profile', title: 'Velocity along the yellow line' }],
-        link: { label: 'Continue: 2.6 Perfusion →', href: 'perfusion.html' },
+        link: { label: 'Continue: Part 3, Encoding →', href: '../part3/fourier.html' },
         draw(u, l) {
             const REVERSE = 0.45, OFF = 0.9, t = HALF * (phase(u, 0, REVERSE) + phase(u, REVERSE, OFF)), read = u >= OFF;
             const v = S.vPc / 100, V = S.venc, sign = u === 0 || read ? 0 : t < HALF ? -1 : 1;

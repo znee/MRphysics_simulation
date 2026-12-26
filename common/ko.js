@@ -68,7 +68,6 @@ I18N.add({
     'Contrast agents',
     'Diffusion',
     'Flow',
-    'Perfusion',
     'Fourier transform',
     'Gradient encoding',
     'k-space geometry',

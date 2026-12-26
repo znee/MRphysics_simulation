@@ -14,7 +14,6 @@ Interactive web-based educational tools for understanding MRI physics fundamenta
 | | [2.3 Contrast agents](https://znee.github.io/MRphysics_simulation/part2/agent.html) | Why does a lesion light up after gadolinium? |
 | | [2.4 Diffusion](https://znee.github.io/MRphysics_simulation/part2/diffusion.html) | How does moving water become contrast? |
 | | [2.5 Flow](https://znee.github.io/MRphysics_simulation/part2/flow.html) | Why are vessels bright on one image and black on another? |
-| | [2.6 Perfusion](https://znee.github.io/MRphysics_simulation/part2/perfusion.html) | How much blood reaches the tissue, and when? |
 | 3 Encoding | [3.1 Fourier transform](https://znee.github.io/MRphysics_simulation/part3/fourier.html) | How do waves become a spectrum and an image? |
 | | [3.2 Gradient encoding](https://znee.github.io/MRphysics_simulation/part3/) | How does the scanner know where a signal comes from? |
 | 4 k-Space | [4.1 k-space geometry](https://znee.github.io/MRphysics_simulation/part4/geometry.html) | What is measured, and in which order? |
@@ -58,7 +57,7 @@ Colours keep one meaning throughout: white = M, the sum and the signal; blue, gr
 
 ## Part 2: Contrast
 
-Six lessons. All of them use one table of tissues (`common/contrast.js`), so a tissue has the same values and the same colour everywhere, and all but 2.5 use the same brain slice. Order of tissues: fat, white matter, grey matter, CSF (T1 gets longer). Colours: blue = T1, aqua = T2, yellow = T2*, orange = RF, violet = gradients, green = contrast agent; magenta = disease in 2.1 to 2.4 and blood in 2.5 and 2.6.
+Five lessons. All of them use one table of tissues (`common/contrast.js`), so a tissue has the same values and the same colour everywhere. 2.1 and 2.3 share one segmented brain slice, 2.2 and 2.4 the slice of a real head. Order of tissues: fat, white matter, grey matter, CSF (T1 gets longer). Colours: blue = T1, aqua = T2, yellow = T2*, orange = RF, violet = gradients, green = contrast agent; magenta = disease in 2.1 to 2.4 and blood in 2.5.
 
 ### 2.1 Tissue Contrast
 
@@ -77,10 +76,12 @@ Six lessons. All of them use one table of tissues (`common/contrast.js`), so a t
 **[Launch 2.2](https://znee.github.io/MRphysics_simulation/part2/inversion.html)**
 
 1. **Null point**: after a 180° pulse every tissue passes through zero at its own time
-2. **FLAIR**: CSF is black, lesions beside it become visible
+2. **FLAIR**: CSF is black, lesions beside it become visible. T2-weighted image and FLAIR side by side at every TI, with M at the readout
 3. **STIR**: fat is black, and so is everything with the T1 of fat
-4. **Lost sign**: magnitude image and PSIR side by side
+4. **PSIR**: magnitude image and PSIR side by side, in the brain and in a real heart with an infarct after gadolinium
 - **Advanced, Double inversion**: CSF and white matter black at the same time
+
+The anatomy is real, the signal is computed from the tissues in each voxel. `common/head_data.js` (also used by 2.4) was made from the 7 T head of a healthy volunteer, Lüsebrink et al., [OpenNeuro ds003563](https://doi.org/10.18112/openneuro.ds003563.v1.0.1) (CC0), split into white matter, grey matter, CSF and fat. `part2/heart_data.js` was made from a heart MRI of King's College London in the [Medical Segmentation Decathlon](http://medicaldecathlon.com/), Antonelli et al., [Nat Commun 2022](https://doi.org/10.1038/s41467-022-30695-9), and is therefore under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). All lesions and the infarct were added by hand.
 
 ### 2.3 Contrast Agents
 
@@ -97,7 +98,7 @@ Six lessons. All of them use one table of tissues (`common/contrast.js`), so a t
 
 1. **Random walk**: how far water gets in free fluid, normal tissue and swollen tissue
 2. **Two gradients**: how a pair of gradient pulses turns movement into lost signal
-3. **b-value & ADC**: from the lost signal to a number
+3. **b-value & ADC**: from the lost signal to a number; image, ADC map and curves follow the slider
 4. **Reading DWI**: restricted diffusion or T2 shine-through
 - **Advanced, Fibre direction**: why white matter depends on the direction of the gradient
 
@@ -109,15 +110,7 @@ Six lessons. All of them use one table of tissues (`common/contrast.js`), so a t
 2. **Flow void**: blood that leaves the slice between the pulses gives no spin echo, shown in the carotid and vertebral arteries
 3. **Phase contrast**: velocity from phase, VENC and aliasing in a slice through the neck
 
-The anatomy is real, the signal of the blood is computed. `part2/flow_data.js` was made from two public MRI data sets of healthy volunteers, both CC0: head, 7 T, Lüsebrink et al., [OpenNeuro ds003563](https://doi.org/10.18112/openneuro.ds003563.v1.0.1); neck, 3 T, Molinier et al., [OpenNeuro ds005616](https://doi.org/10.18112/openneuro.ds005616.v1.1.6).
-
-### 2.6 Perfusion
-
-**[Launch 2.6](https://znee.github.io/MRphysics_simulation/part2/perfusion.html)**
-
-1. **First pass**: signal loss while the agent passes (DSC), blood volume
-2. **Spin labelling**: inverted blood as a tracer (ASL)
-3. **Late arrival**: what a narrowed vessel does to ASL
+The anatomy is real, the signal of the blood is computed. `part2/flow_data.js` was made from public MRI data: head of a healthy volunteer, 7 T, Lüsebrink et al., [OpenNeuro ds003563](https://doi.org/10.18112/openneuro.ds003563.v1.0.1) (CC0); neck of a healthy volunteer, 3 T, Molinier et al., [OpenNeuro ds005616](https://doi.org/10.18112/openneuro.ds005616.v1.1.6) (CC0); axial T2 image of the neck, 1.5 T, [VAREPOP-APOLLO](https://doi.org/10.7937/ghkn-md15), The Cancer Imaging Archive, from the NCI Imaging Data Commons ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); evened out, noise around the neck removed).
 
 ### Physics Model
 - **Spin echo**: S = PD · (1 − e^(−TR/T1)) · e^(−TE/T2)
@@ -128,7 +121,6 @@ The anatomy is real, the signal of the blood is computed. `part2/flow_data.js` w
 - **Contrast agent**: 1/T1 and 1/T2 rise in proportion to the concentration (r1 4.5, r2 5.5 L/(mmol·s) at 1.5 T); leakage after Tofts, blood curve after Parker et al. (MRM 2006) with a slower tail
 - **Diffusion**: random walk between cell walls that let little water through; signal e^(−b·ADC); short gradient pulses
 - **Flow**: blood moves as a plug, in the phase image with a profile across the vessel; saturation pulse by pulse; phase = π · velocity / VENC
-- **Perfusion**: DSC with the field of cylinders around the vessels; ASL after Buxton et al. (MRM 1998), pCASL
 - T1, T2, proton density and ADC of lesions are typical values for teaching, not measurements
 
 ---

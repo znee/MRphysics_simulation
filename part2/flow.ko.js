@@ -88,7 +88,7 @@ I18N.add({
     '<b>Arteries only.</b> Most veins of the head flow the other way and enter the slab from the top. A saturation band above the slab darkens this blood before it comes in.':
         '<b>동맥만 보려면.</b> 머리의 정맥은 대부분 반대 방향으로 흘러 slab의 위쪽에서 들어옵니다. Slab 위에 saturation band를 두면 이 혈액은 들어오기 전에 어두워집니다.',
     '<b>About the model.</b> All blood moves at one speed, without pulsation or a slow layer at the wall. Signal at the n-th pulse: sin α · [M<sub>ss</sub> + (1 − M<sub>ss</sub>)(E₁ cos α)<sup>n−1</sup>], with E₁ = e<sup>−TR/T1</sup> and M<sub>ss</sub> the steady state. Typical values for 1.5 T, blood T1 1480 ms. The brain and its arteries are those of a healthy volunteer (7 T MRI, OpenNeuro ds003563, CC0). The arteries are extended at the lower end; veins, communicating arteries and small branches are left out. Where an artery leaves the slab and comes back, the time outside is left out. The brain in the TOF image is a single slice, shown for orientation. All pictures of this lesson show the patient\'s right side on the left.':
-        '<b>모델에 대하여.</b> 혈액은 모두 같은 속도로 움직이며, 박동이나 혈관벽 근처의 느린 층은 없습니다. n번째 pulse의 signal은 sin α · [M<sub>ss</sub> + (1 − M<sub>ss</sub>)(E₁ cos α)<sup>n−1</sup>]이고, E₁ = e<sup>−TR/T1</sup>, M<sub>ss</sub>는 steady state의 M입니다. 1.5 T의 대표적인 값을 썼고 혈액의 T1은 1480 ms입니다. 뇌와 동맥은 건강한 자원자의 실제 모습입니다(7 T MRI, OpenNeuro ds003563, CC0). 동맥은 아래쪽 끝을 연장해 그렸고, 정맥과 communicating artery, 작은 가지는 그리지 않았습니다. 동맥이 slab을 벗어났다가 다시 들어오는 곳에서는 slab 밖에 있던 시간을 계산에 넣지 않았습니다. TOF 영상의 뇌는 위치를 알아보기 쉽도록 slice 한 장만 보여 준 것입니다. 이 단원의 모든 그림에서 환자의 오른쪽은 화면의 왼쪽입니다.',
+        '<b>모델에 대하여.</b> 혈액은 모두 같은 속도로 움직이며, 박동이나 혈관벽 근처의 느린 층은 없습니다. n번째 pulse의 signal은 sin α · [M<sub>ss</sub> + (1 − M<sub>ss</sub>)(E₁ cos α)<sup>n−1</sup>]이고, E₁ = e<sup>−TR/T1</sup>, M<sub>ss</sub>는 steady state의 M입니다. 1.5 T의 대표적인 값을 썼고 혈액의 T1은 1480 ms입니다. 뇌와 동맥은 건강한 자원자의 실제 모습입니다(7 T MRI, OpenNeuro ds003563, CC0). 동맥은 아래쪽 끝을 연장해 그렸고, 정맥과 communicating artery, 작은 가지는 그리지 않았습니다. 동맥이 slab을 벗어났다가 다시 들어오는 곳에서는 slab 밖에 있던 시간을 계산에 넣지 않았습니다. TOF 영상의 뇌는 위치를 알아보기 쉽도록 slice 한 장만 보여 준 것입니다. 이 강의의 모든 그림에서 환자의 오른쪽은 화면의 왼쪽입니다.',
 
     // Step 2: flow void
     'Then why are arteries black on a T2 image?':
@@ -113,8 +113,8 @@ I18N.add({
         '앞에서 본 목',
     'brightness = signal':
         '밝기 = signal',
-    'every artery at this velocity':
-        '모든 동맥이 이 속도일 때',
+    'every vessel at this velocity':
+        '모든 혈관이 이 속도일 때',
     'Echo signal for each blood velocity':
         '혈류 속도에 따른 echo signal',
     'got the 90° pulse':
@@ -165,8 +165,8 @@ I18N.add({
         '<b>다른 영상에서는.</b> TE가 짧은 T1, proton density 영상에서는 빠져나가는 혈액이 적어 flow void가 약합니다. 여러 slice 가운데 맨 처음 몇 장으로 들어오는 느린 혈액은 1단계에서 본 이유로 오히려 밝을 수도 있습니다. Fast spin echo는 180° pulse가 여러 번 필요하므로 혈액이 pulse를 놓치기가 더 쉽습니다.',
     '<b>About the model.</b> All blood moves at one speed at a right angle to the slice, and both pulses hit the same sharp slice. TR 4000 ms, typical values for 1.5 T, blood T2 240 ms. Blood that misses the 180° pulse stays dephased by the gradients of the sequence and counts as zero. In the front view the signal fades faster than in real tissue, so that the echo is easy to see. Two things are left out: turbulence, which makes the void stronger, and slow blood near the wall, which can leave a thin bright rim.':
         '<b>모델에 대하여.</b> 혈액은 모두 같은 속도로 slice를 직각으로 지나고, 두 pulse는 경계가 뚜렷한 같은 slice에 작용합니다. TR은 4000 ms이고 1.5 T의 대표적인 값을 썼으며 혈액의 T2는 240 ms입니다. 180° pulse를 받지 못한 혈액은 sequence의 gradient 때문에 phase가 어긋난 채로 남으므로 signal을 0으로 보았습니다. 앞에서 본 그림에서는 echo가 잘 보이도록 signal이 실제 조직보다 빨리 약해지게 그렸습니다. 난류는 넣지 않았으며, 난류가 있으면 flow void가 더 뚜렷해집니다. 혈관벽 근처의 느린 혈액도 넣지 않았는데, 이 혈액 때문에 가장자리가 얇게 밝아 보일 수 있습니다.',
-    '<b>The pictures</b> show the neck of a healthy volunteer (3 T MRI, OpenNeuro ds005616, CC0). The signal in the arteries is computed. The rest is a measured T2 image (3D fast spin echo, TE 124 ms); its brightness at each TE is an estimate. The spinal cord has the values of grey matter.':
-        '<b>그림에 대하여.</b> 건강한 자원자의 목입니다(3 T MRI, OpenNeuro ds005616, CC0). 동맥의 signal은 계산한 값입니다. 나머지는 실제로 촬영한 T2 영상(3D fast spin echo, TE 124 ms)이고, 각 TE에서의 밝기는 추정한 값입니다. Spinal cord에는 gray matter의 값을 썼습니다.',
+    '<b>The pictures.</b> The front view is the neck of a healthy volunteer (3 T MRI, OpenNeuro ds005616, CC0). The image is a measured T2 image of the neck of another person, higher up, where each carotid artery has already divided into two (1.5 T, fast spin echo, TE 111 ms; VAREPOP-APOLLO, The Cancer Imaging Archive, CC BY 4.0). The signal in the arteries and veins is computed. The brightness of the rest at each TE is an estimate, with the spinal cord taken as grey matter.':
+        '<b>그림에 대하여.</b> 앞에서 본 그림은 건강한 자원자의 목입니다(3 T MRI, OpenNeuro ds005616, CC0). 영상은 다른 사람의 목을 실제로 촬영한 T2 영상으로, 양쪽 carotid artery가 이미 둘로 갈라진 더 위쪽입니다(1.5 T, fast spin echo, TE 111 ms, VAREPOP-APOLLO, The Cancer Imaging Archive, CC BY 4.0). 동맥과 정맥의 signal은 계산한 값입니다. 나머지 조직의 각 TE에서의 밝기는 추정한 값이며, spinal cord는 gray matter로 보고 계산했습니다.',
 
     // Step 3: phase contrast
     'Can the image show how fast blood flows, and which way?':
@@ -201,8 +201,8 @@ I18N.add({
         'Proton 6개의 phase',
     'Velocity along the yellow line':
         '노란 선을 따라 본 속도',
-    'Continue: 2.6 Perfusion →':
-        '이어서: 2.6 Perfusion →',
+    'Continue: Part 3, Encoding →':
+        '이어서: Part 3, Encoding →',
     'Gradient: off':
         'Gradient: 꺼짐',
     'Gradient: on':
@@ -265,7 +265,7 @@ I18N.add({
         '<b>다른 원인의 phase.</b> 자기장 불균일도 phase를 바꿉니다. 그래서 스캐너는 gradient 쌍 없이 한 번 더 측정한 뒤 두 결과를 뺍니다. 그러면 움직임이 만든 phase만 남습니다. (세기가 절반이고 방향이 반대인 두 gradient 쌍을 쓰는 스캐너도 많으며, 결과는 같습니다.)',
     '<b>Compare with diffusion (2.4).</b> There a much stronger gradient pair meets random motion: the phases differ from proton to proton and the signal drops. Here all protons of a voxel move together: the signal stays, and only its phase changes. Velocity × area of the vessel gives the flow in ml/s, if the slice crosses the vessel at a right angle.':
         '<b>Diffusion(2.4)과 비교.</b> Diffusion에서는 훨씬 강한 gradient 쌍을 쓰고 움직임이 무작위입니다. Proton마다 phase가 달라져 signal이 줄어듭니다. 여기서는 한 voxel의 proton이 모두 함께 움직이므로 signal은 그대로이고 phase만 바뀝니다. Slice가 혈관을 직각으로 자르면 속도 × 혈관 단면적으로 혈류량(ml/s)을 구할 수 있습니다.',
-    '<b>About the model.</b> Two gradient halves of 3 ms each, 1.3 mT/m at a VENC of 100 cm/s. The velocity falls from the centre of a vessel to its wall. The jugular veins flow the other way at up to 30 cm/s, the vertebral arteries at 60% of the velocity in the carotid arteries. The velocities are typical values, not measured; voxels of 0.7 mm, phase noise of 8°. The anatomy is real: the neck of step 2, higher up.':
+    '<b>About the model.</b> Two gradient halves of 3 ms each, 1.3 mT/m at a VENC of 100 cm/s. The velocity falls from the centre of a vessel to its wall. The jugular veins flow the other way at up to 30 cm/s, the vertebral arteries at 60% of the velocity in the carotid arteries. The velocities are typical values, not measured; voxels of 0.7 mm, phase noise of 8°. The anatomy is real: the neck of the front view in step 2, higher up.':
         '<b>모델에 대하여.</b> Gradient는 전반과 후반이 각각 3 ms이고, VENC 100 cm/s에서 세기는 1.3 mT/m입니다. 혈관의 중심에서 벽으로 갈수록 속도가 줄어듭니다. Jugular vein은 최고 30 cm/s로 반대쪽으로 흐르고, vertebral artery의 속도는 carotid artery의 60%입니다. 속도는 측정한 값이 아니라 대표적인 값이고, voxel은 0.7 mm, phase noise는 8°입니다. 해부 구조는 실제 영상이며, 2단계와 같은 목을 더 위쪽에서 자른 slice입니다.'
 }, [
     'Flow',
@@ -280,6 +280,7 @@ I18N.add({
     'MCA',
     'carotid',
     'vertebral',
+    'jugular',
     'Spinal cord',
     'slab',
     'slice',
