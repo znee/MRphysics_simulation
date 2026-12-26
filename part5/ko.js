@@ -60,7 +60,11 @@ I18N.add({
     '(Standard: B₀ ∥ Z)':
         '(표준: B₀ ∥ Z)',
     '(Z-oriented structures at the magic angle)':
-        '(Z 방향 구조물이 magic angle에 놓임)'
+        '(Z 방향 구조물이 magic angle에 놓임)',
+    '+1.0 ppm (paramagnetic: iron)':
+        '+1.0 ppm (paramagnetic: 철)',
+    '(paramagnetic: iron)':
+        '(paramagnetic: 철)'
 }, [
     'Slice Selection',
     'Scan Plane',
@@ -68,7 +72,6 @@ I18N.add({
     'Coronal (XZ)',
     'Sagittal (YZ)',
     'Susceptibility (\\(\\chi\\))',
-    '+1.0 ppm (Paramagnetic)',
     'Regularization (\\(\\lambda\\))',
     'Tikhonov Regularization',
     'Truncated K-Space (TKD)',
@@ -81,6 +84,5 @@ I18N.add({
     'Field shift \\(\\Delta b\\) [ppm] <span style="font-size: 0.65rem; font-weight: 400; opacity: 0.75;">(phase \\(\\phi = \\gamma B_0 \\mathrm{TE}\\cdot\\Delta b\\))</span>',
     'Reference \\(\\chi\\) [ppm]',
     'Regularization λ',
-    '(Para)',
-    '(Dia)'
+    '(diamagnetic: calcium)'
 ]);

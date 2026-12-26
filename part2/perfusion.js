@@ -24,22 +24,16 @@ const S = {
 /** The label map calls the deep grey nuclei white matter; both have the blood flow of grey matter. Right side, left side, thalami */
 const DEEP = [{ x: 190, y: 238, rx: 11, ry: 28, angle: 0.25 }, { x: 322, y: 236, rx: 11, ry: 28, angle: -0.25 },
     { x: 228, y: 266, rx: 16, ry: 22, angle: 0.3, on: ['wm'] }, { x: 290, y: 262, rx: 16, ry: 20, angle: -0.3, on: ['wm'] }];
-/** Arteries in the sulci and fissures, and the superior sagittal sinus: x, y, radius in pixels of the map */
-const discs = list => list.map(([x, y, rx]) => ({ x, y, rx }));
-const ARTERIES = discs([[248, 148, 4], [257, 154, 4], [152, 235, 5], [141, 262, 5], [118, 263, 4], [368, 258, 5], [380, 277, 5], [418, 277, 4], [259, 333, 4],
-    [148, 150, 4], [118, 224, 4], [80, 303, 4], [352, 148, 4], [396, 214, 4], [425, 300, 4]]);
-const SINUS = discs([[250, 410, 8], [254, 112, 5]]);
-
 const LESION = { x: 187, y: 170, rx: 19, wobble: 0.06 }, NORMAL = { x: 326, y: 172, rx: 13 };        // NORMAL: white matter of the other side
 const REGION_A = { x: 395, y: 225, rx: 42 };
 const TERRITORY = { x: 388, y: 232, rx: 80, ry: 96 };                                                // of the left middle cerebral artery
 const inTerritory = ({ x, y }) => Math.hypot((x - TERRITORY.x) / TERRITORY.rx, (y - TERRITORY.y) / TERRITORY.ry) < 1;
 
-const dscSlice = new Slice({ deep: DEEP, lesion: [LESION], artery: ARTERIES, sinus: SINUS });
-const aslSlice = new Slice({ aGm: [{ ...REGION_A, on: ['gm'] }], aWm: [{ ...REGION_A, on: ['wm'] }], deep: DEEP, artery: ARTERIES });
+const dscSlice = new Slice({ deep: DEEP, lesion: [LESION], artery: BRAIN_VESSELS.arteries, sinus: BRAIN_VESSELS.sinus });
+const aslSlice = new Slice({ aGm: [{ ...REGION_A, on: ['gm'] }], aWm: [{ ...REGION_A, on: ['wm'] }], deep: DEEP, artery: BRAIN_VESSELS.arteries });
 const lateSlice = new Slice({
     lateGm: [{ ...TERRITORY, on: ['gm'] }], lateWm: [{ ...TERRITORY, on: ['wm'] }], deep: DEEP.filter((_, i) => i !== 1), lateDeep: [DEEP[1]],
-    artery: ARTERIES.filter(a => !inTerritory(a)), lateArtery: ARTERIES.filter(inTerritory)
+    artery: BRAIN_VESSELS.arteries.filter(a => !inTerritory(a)), lateArtery: BRAIN_VESSELS.arteries.filter(inTerritory)
 });
 
 // ===================== Step 1: the agent passes through the brain =====================

@@ -19,12 +19,7 @@ const S = {
     vPc: 60, venc: 100                      // step 3: cm/s
 };
 
-/** Arteries in the sulci and fissures of the slice, and the superior sagittal sinus: x, y, radius in pixels of the map */
-const discs = list => list.map(([x, y, rx]) => ({ x, y, rx }));
-const ARTERIES = discs([[248, 148, 4], [257, 154, 4], [152, 235, 5], [141, 262, 5], [118, 263, 4], [368, 258, 5], [380, 277, 5], [418, 277, 4], [259, 333, 4],
-    [148, 150, 4], [118, 224, 4], [80, 303, 4], [352, 148, 4], [396, 214, 4], [425, 300, 4]]);
-const SINUS = discs([[250, 410, 8], [254, 112, 5]]);
-const tofSlice = new Slice({ vessel: ARTERIES }), echoSlice = new Slice({ vessel: [...ARTERIES, ...SINUS] });
+const tofSlice = new Slice({ vessel: BRAIN_VESSELS.arteries }), echoSlice = new Slice({ vessel: [...BRAIN_VESSELS.arteries, ...BRAIN_VESSELS.sinus] });
 
 // ===================== Step 1: pulses met on the way through the slab =====================
 // A pulse every TR. The blood starts to flow right after one of them; the pulses are counted from there.

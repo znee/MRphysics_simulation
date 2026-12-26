@@ -169,7 +169,7 @@ class Slice {
         });
         names.forEach(({ text, at, to, color = Plot.C.ink, align = 'left' }) => {
             const px = small ? 10 : 12, y = g.Y(at[1]), left = Plot.label(ctx, text, g.X(at[0]), y, { align, color, px });
-            const cx = left + ctx.measureText(say(text)).width / 2;
+            const cx = clamp(g.X(to[0]), left, left + ctx.measureText(say(text)).width);         // the line starts at the end of the name that is nearer
             ctx.strokeStyle = color; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cx, y + (to[1] > at[1] ? 8 : -8)); ctx.lineTo(g.X(to[0]), g.Y(to[1])); ctx.stroke();
         });
         if (note) Plot.label(ctx, note, box.x + box.w / 2, box.y + box.h - 9, { align: 'center', color: Plot.C.ink, weight: 500 });
@@ -194,3 +194,13 @@ class Slice {
 }
 Slice.N = 256;
 Slice.HEAD = { x: 38, y: 70, w: 436, h: 374 };
+
+/** Vessels cut by the slice, for Slice: arteries in the sulci and fissures, and the superior sagittal sinus */
+const BRAIN_VESSELS = (() => {
+    const discs = list => list.map(([x, y, rx]) => ({ x, y, rx }));
+    return {
+        arteries: discs([[248, 148, 4], [257, 154, 4], [152, 235, 5], [141, 262, 5], [118, 263, 4], [368, 258, 5], [380, 277, 5], [418, 277, 4], [259, 333, 4],
+            [148, 150, 4], [118, 224, 4], [80, 303, 4], [352, 148, 4], [396, 214, 4], [425, 300, 4]]),
+        sinus: discs([[250, 410, 8], [254, 112, 5]])
+    };
+})();

@@ -817,8 +817,8 @@ function setupEventListeners() {
     objChiSlider.addEventListener('input', (e) => {
         const val = parseFloat(e.target.value);
         let text = `${val.toFixed(1)} ppm`;
-        if (val > 0) text += say(" (Para)");
-        else if (val < 0) text += say(" (Dia)");
+        if (val > 0) text += say(" (paramagnetic: iron)");
+        else if (val < 0) text += say(" (diamagnetic: calcium)");
         else text += " (0)";
         objChiVal.innerText = text;
     });
