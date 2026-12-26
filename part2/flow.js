@@ -241,7 +241,7 @@ function drawSlab(canvas, { u, pos, k, since, move, N }) {
         const { path, width, color } = drawn[i] = piece(i), o = Tree.nodes[i].from;
         if (width > 3) { ctx.lineCap = 'butt'; line(ctx, path, 'rgba(6,10,20,0.75)', width + 2.4); ctx.lineCap = 'round'; }
         line(ctx, path, color, width);
-        if (width > 3) [o, Tree.nodes[o].from, ...Tree.next[i], ...Tree.next[i].flatMap(j => Tree.next[j])].forEach(j => drawn[j] && line(ctx, drawn[j].path, drawn[j].color, drawn[j].width));
+        if (width > 3) [o, ...Tree.next[i]].forEach(j => drawn[j] && line(ctx, drawn[j].path, drawn[j].color, drawn[j].width));
     });
     ctx.lineCap = 'butt';
     const flowing = u > 0 && move > 0;
