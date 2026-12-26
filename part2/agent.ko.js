@@ -111,14 +111,14 @@ I18N.add({
         '많이 샘',
     '<b>Tight and leaky.</b> In the brain the cells of the capillary wall are joined by tight junctions, and the agent cannot pass. In many tumours, in abscesses, in active MS plaques and in infarcts that are about one to several weeks old it leaks into the space between the cells, and later back again. The usual agents do not enter cells.':
         '<b>온전한 벽과 새는 벽.</b> 뇌의 모세혈관 벽 세포는 tight junction으로 이어져 있어 조영제가 지나가지 못합니다. 많은 tumor, abscess, 활동성 MS plaque, 그리고 발생한 지 약 1주에서 몇 주 된 infarct에서는 조영제가 세포 사이 공간으로 새어 나갔다가 나중에 다시 혈관으로 돌아옵니다. 흔히 쓰는 조영제는 세포 안으로 들어가지 않습니다.',
-    '<b>Bright without disease.</b> Choroid plexus, pituitary gland and stalk, pineal gland and dura have no blood-brain barrier and enhance in everybody. Veins are bright because they contain the agent.':
-        '<b>병이 없어도 밝은 곳.</b> Choroid plexus, pituitary gland와 stalk, pineal gland, dura에는 blood-brain barrier가 없어 누구나 조영증강됩니다. 정맥은 그 안에 조영제가 있어 밝습니다.',
+    '<b>Bright without disease.</b> Choroid plexus, pituitary gland and stalk, pineal gland and dura have no blood-brain barrier and enhance in everybody. Veins are bright because they contain the agent: here the star in the middle (deep veins), the triangle behind it (straight sinus) and the superior sagittal sinus at the front and at the back.':
+        '<b>병이 없어도 밝은 곳.</b> Choroid plexus, pituitary gland와 stalk, pineal gland, dura에는 blood-brain barrier가 없어 누구나 조영증강됩니다. 정맥은 그 안에 조영제가 있어 밝습니다. 이 영상에서는 가운데의 별 모양이 deep vein, 그 뒤의 삼각형이 straight sinus, 맨 앞과 맨 뒤가 superior sagittal sinus입니다.',
     '<b>When to scan.</b> The agent needs minutes to collect in a lesion. Images 10 minutes or more after the injection can show additional small metastases.':
         '<b>촬영 시점.</b> 조영제가 lesion에 모이는 데는 몇 분이 걸립니다. 주사하고 10분 이상 지나 촬영하면 작은 metastasis가 더 보이기도 합니다.',
     '<b>In most other organs</b> the capillaries let the agent through, so normal tissue enhances too. There the time tells: arterial, venous and delayed phase. Scarred heart muscle has more space between its cells and keeps the agent longer (late enhancement; 2.2, step 4).':
         '<b>다른 장기</b>에서는 대부분 조영제가 모세혈관을 빠져나가므로 정상 조직도 조영증강됩니다. 그래서 arterial, venous, delayed phase처럼 시간에 따른 차이를 봅니다. Scar가 된 myocardium은 세포 사이 공간이 넓어 조영제가 더 오래 남습니다(late enhancement; 2.2, 4단계).',
-    '<b>About the model.</b> Standard dose (0.1 mmol/kg), average blood curve of Parker et al. 2006 with a slower fall after 5 minutes. Two-compartment (Tofts) exchange: K<sup>trans</sup> is 0.06 per minute for the leaky wall and 0.02 for the slightly leaky one, with 40% space between the cells of the lesion (about 20% in normal brain; 2.4, step 1). Spin echo, TR 500, TE 10 ms at 1.5 T. The image is computed for one instant; a real scan takes minutes. Fast flowing blood can also be dark (2.5, step 2); this is left out.':
-        '<b>모델에 대하여.</b> 표준 용량(0.1 mmol/kg)이고, 혈중 농도는 Parker 등(2006)의 평균 곡선에서 5분 이후의 감소를 더 느리게 고쳤습니다. 혈관과 조직 사이의 교환은 Tofts의 two-compartment 모델로 계산했습니다. K<sup>trans</sup>는 많이 새는 벽이 1분당 0.06, 조금 새는 벽이 0.02입니다. 세포 사이 공간은 lesion에서 40%, 정상 뇌에서 약 20%입니다(2.4, 1단계). 1.5 T, spin echo, TR 500, TE 10 ms입니다. 영상은 한 순간을 계산한 것이며 실제 촬영에는 몇 분이 걸립니다. 빠르게 흐르는 혈액은 검게 보일 수도 있지만(2.5, 2단계) 여기서는 뺐습니다.',
+    '<b>About the model.</b> Standard dose (0.1 mmol/kg), average blood curve of Parker et al. 2006 with a slower fall after 5 minutes. Two-compartment (Tofts) exchange: K<sup>trans</sup> is 0.06 per minute for the leaky wall and 0.02 for the slightly leaky one, with 40% space between the cells of the lesion (about 20% in normal brain; 2.4, step 1). Spin echo, TR 500, TE 10 ms at 1.5 T. The slice is that of a real head: a 7 T MRI, split into the four tissues. The scalp counts as fat. Lesions, choroid plexus and venous blood are added by hand. The image is computed for one instant; a real scan takes minutes. Fast flowing blood can also be dark (2.5, step 2); this is left out.':
+        '<b>모델에 대하여.</b> 표준 용량(0.1 mmol/kg)이고, 혈중 농도는 Parker 등(2006)의 평균 곡선에서 5분 이후의 감소를 더 느리게 고쳤습니다. 혈관과 조직 사이의 교환은 Tofts의 two-compartment 모델로 계산했습니다. K<sup>trans</sup>는 많이 새는 벽이 1분당 0.06, 조금 새는 벽이 0.02입니다. 세포 사이 공간은 lesion에서 40%, 정상 뇌에서 약 20%입니다(2.4, 1단계). 1.5 T, spin echo, TR 500, TE 10 ms입니다. Slice는 실제 머리의 7 T MRI를 네 조직으로 나눈 것입니다. Scalp은 fat으로 계산했습니다. Lesion, choroid plexus, 정맥혈은 직접 그려 넣었습니다. 영상은 한 순간을 계산한 것이며 실제 촬영에는 몇 분이 걸립니다. 빠르게 흐르는 혈액은 검게 보일 수도 있지만(2.5, 2단계) 여기서는 뺐습니다.',
     'Two capillaries':
         '두 모세혈관',
     'green = agent':
@@ -165,8 +165,8 @@ I18N.add({
         '<strong>새는 중.</strong> Lesion에서는 조영제가 벽의 틈으로 새어 나와 세포 사이에 모입니다. 그곳의 물이 더 빨리 회복하면서 lesion이 밝아집니다.',
     '<strong>A weak leak.</strong> Little agent has collected. The lesion is now only about as bright as normal white matter.':
         '<strong>조금만 새는 경우.</strong> 모인 조영제가 적습니다. Lesion은 이제 겨우 정상 white matter만큼 밝습니다.',
-    '<strong>Time to scan.</strong> The lesion stands out. The choroid plexus is bright too, but that is normal: it has no blood-brain barrier.':
-        '<strong>촬영할 때입니다.</strong> Lesion이 뚜렷하게 보입니다. Choroid plexus도 밝지만 이것은 정상입니다. 원래 blood-brain barrier가 없기 때문입니다.',
+    '<strong>Time to scan.</strong> The lesion stands out. The choroid plexus (no blood-brain barrier) and the veins are bright too, but that is normal.':
+        '<strong>촬영할 때입니다.</strong> Lesion이 뚜렷하게 보입니다. Blood-brain barrier가 없는 choroid plexus와 정맥도 밝지만, 이것은 정상입니다.',
     '<strong>Plateau.</strong> The blood loses agent slowly, and the lesion keeps its agent for many minutes. That is why the scan can wait.':
         '<strong>Plateau.</strong> 혈액의 조영제는 천천히 줄고, lesion의 조영제는 오랫동안 남아 있습니다. 그래서 서둘러 촬영하지 않아도 됩니다.',
 
@@ -175,8 +175,8 @@ I18N.add({
         '조영 전과 후',
     'Is everything bright after contrast an enhancement?':
         '조영 후 밝으면 모두 조영증강일까요?',
-    'This T1-weighted image of another patient was made 5 minutes after contrast. Two spots are bright, A and B. Enhancement means that the agent made a place brighter.':
-        '또 다른 환자의 조영 5분 후 T1-weighted 영상입니다. A와 B 두 곳이 밝습니다. 조영증강이란 조영제 때문에 더 밝아진 것입니다.',
+    'This T1-weighted image of another patient was made 5 minutes after contrast. Two of the bright spots are marked, A and B. Enhancement means that the agent made a place brighter.':
+        '또 다른 환자의 조영 5분 후 T1-weighted 영상입니다. 밝은 곳 가운데 두 곳에 A와 B를 표시했습니다. 조영증강이란 조영제 때문에 더 밝아진 것입니다.',
     'Which spot has a leaky barrier?':
         'Barrier가 새는 곳은 어디일까요?',
     'Both: bright means enhancement':
@@ -201,8 +201,8 @@ I18N.add({
         '<b>Fat</b>은 조영증강된 lesion만큼, 또는 그보다 더 밝습니다. 그래서 orbit, skull base, 목, 척추의 조영 후 영상은 fat suppression을 써서 얻습니다(2.2, 3단계).',
     '<b>FLAIR after contrast.</b> FLAIR is a T2-weighted image, but its inversion pulse (2.2, step 2) makes it sensitive to T1 as well. A small amount of agent in the sulci, as in meningitis, can show up on it.':
         '<b>조영 후 FLAIR.</b> FLAIR는 T2-weighted 영상이지만 inversion pulse(2.2, 2단계) 때문에 T1에도 민감합니다. Meningitis처럼 sulcus에 조영제가 조금만 있어도 FLAIR에서 보일 수 있습니다.',
-    '<b>About the model.</b> TR 500, TE 10 ms at 1.5 T. The tumour has T1 1400 and T2 110 ms before contrast, the oedema 1200 and 160 ms, the blood 350 and 150 ms. These are typical values, not measurements of a patient. The whole head is shifted sideways between the scans; a real head also turns.':
-        '<b>모델에 대하여.</b> 1.5 T, TR 500, TE 10 ms입니다. 조영 전 T1과 T2는 tumor가 1400과 110 ms, edema가 1200과 160 ms, 혈액이 350과 150 ms입니다. 환자에서 측정한 값이 아니라 대표적인 값입니다. 머리 움직임은 머리 전체를 옆으로 옮긴 것이며, 실제 머리는 돌아가기도 합니다.',
+    '<b>About the model.</b> TR 500, TE 10 ms at 1.5 T. The tumour has T1 1400 and T2 110 ms before contrast, the oedema 1200 and 160 ms, the blood 350 and 150 ms. These are typical values, not measurements of a patient. The head is that of step 2. The whole head is shifted sideways between the scans; a real head also turns.':
+        '<b>모델에 대하여.</b> 1.5 T, TR 500, TE 10 ms입니다. 조영 전 T1과 T2는 tumor가 1400과 110 ms, edema가 1200과 160 ms, 혈액이 350과 150 ms입니다. 환자에서 측정한 값이 아니라 대표적인 값입니다. 머리는 2단계와 같습니다. 움직임은 머리 전체를 옆으로 옮긴 것이며, 실제 머리는 돌아가기도 합니다.',
     'After contrast':
         '조영 후',
     'Before contrast':
@@ -220,13 +220,13 @@ I18N.add({
     'B: blood, 2 weeks old':
         'B: 2주 된 혈액',
     '<strong>After contrast.</strong> Two bright spots, A and B. What were they like before?':
-        '<strong>조영 후.</strong> A와 B 두 곳이 밝습니다. 조영 전에는 어땠을까요?',
+        '<strong>조영 후.</strong> 밝은 두 곳 A와 B를 보세요. 조영 전에는 어땠을까요?',
     '<strong>Before contrast</strong> A was dark, but B was already bright.':
         '<strong>조영 전</strong>에 A는 어두웠지만 B는 이미 밝았습니다.',
     '<strong>The head moved by {0} mm.</strong> Edges no longer cancel. The thin bright lines look like enhancement, but they are not.':
         '<strong>머리가 {0} mm 움직였습니다.</strong> 가장자리가 상쇄되지 않습니다. 가는 밝은 선은 조영증강처럼 보이지만 아닙니다.',
-    '<strong>The difference</strong> shows what the agent did: tumour A, the choroid plexus and the venous sinus. B cancels out: this blood is bright without the agent.':
-        '<strong>두 영상의 차이</strong>는 조영제가 밝게 만든 곳입니다. Tumor A, choroid plexus, venous sinus가 보입니다. B는 상쇄되었습니다. 이 혈액은 조영제가 없어도 밝습니다.',
+    '<strong>The difference</strong> shows what the agent did: tumour A, the choroid plexus and the veins. B cancels out: this blood is bright without the agent.':
+        '<strong>두 영상의 차이</strong>는 조영제가 밝게 만든 곳입니다. Tumor A, choroid plexus, 정맥이 보입니다. B는 상쇄되었습니다. 이 혈액은 조영제가 없어도 밝습니다.',
 
     // ---------- Step 4: Too much agent ----------
     'Too much agent':
@@ -309,6 +309,8 @@ I18N.add({
     'Lesion',
     'Venous sinus',
     'Choroid plexus',
+    'Plexus',
+    'Sinus',
     'White matter',
     'choroid plexus',
     'plexus',

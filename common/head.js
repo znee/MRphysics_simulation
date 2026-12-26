@@ -2,7 +2,7 @@
  * The slice of a real head (head_data.js), after Head.load():
  *   Head.spinEcho(n, TR, TE, fov)      numbers to calculate with (Parts 3 and 4)
  *   const slice = new HeadSlice({ lesion: [{ x, y, rx, ry?, angle?, wobble?, on?: ['gm', 'wm'], share? }] });
- *   slice.draw(canvas, { fat, wm, gm, csf, lesion }, options)      painted like the slices of contrast.js (Part 2)
+ *   slice.draw(canvas, { fat, wm, gm, csf, lesion }, options)      painted like the slices of contrast.js (Parts 2 and 6)
  * Every pixel holds shares of tissues, so borders, vessels and deep grey matter look as they do in an image.
  * Places are in units of 1/512 of the picture = 0.42 mm. Needs contrast.js, head_data.js.
  */
@@ -56,7 +56,7 @@ const HEAD_LESION = { x: 327, y: 150, rx: 17, ry: 12, angle: -0.7, wobble: 0.08,
 
 class HeadSlice extends Slice {
     /**
-     * Shapes are laid over the head one after the other. on = tissues that may be replaced (default: everything, also vessels and air);
+     * Shapes are laid over the head one after the other. on = tissues that may be replaced, 'void' = the empty share, such as a vessel (default: everything);
      * share = how much of them is replaced (default 1; less lets the structure below shine through)
      */
     constructor(shapes = {}) {
@@ -77,8 +77,9 @@ class HeadSlice extends Slice {
                 const edge = 1 + wobble * (Math.sin(3 * a + x) + 0.6 * Math.sin(5 * a + y));                    // an uneven outline
                 const inside = share * clamp((edge - Math.hypot(u, v)) * Math.min(rx, ry) / 3 + 0.5), k = j * n + i;       // the border is spread over 3 units
                 if (!inside) continue;
-                const old = (on || this.names).reduce((sum, t) => sum + parts[t][k], 0);
-                (on || this.names).forEach(t => { parts[t][k] *= 1 - inside; });
+                const from = on ? on.filter(t => t !== 'void') : this.names, amount = list => list.reduce((sum, t) => sum + parts[t][k], 0);
+                const old = amount(from) + (on && on.includes('void') ? Math.max(0, 1 - amount(this.names)) : 0);
+                from.forEach(t => { parts[t][k] *= 1 - inside; });
                 parts[name][k] += inside * (on ? old : 1);
             }
         });

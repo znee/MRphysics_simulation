@@ -57,7 +57,7 @@ Colours keep one meaning throughout: white = M, the sum and the signal; blue, gr
 
 ## Part 2: Contrast
 
-Five lessons. All of them use one table of tissues (`common/contrast.js`), so a tissue has the same values and the same colour everywhere. 2.1, 2.2 and 2.4 show the slice of a real head, 2.3 a segmented brain slice. Order of tissues: fat, white matter, grey matter, CSF (T1 gets longer). Colours: blue = T1, aqua = T2, yellow = T2*, orange = RF, violet = gradients, green = contrast agent; magenta = disease in 2.1 to 2.4 and blood in 2.5.
+Five lessons. All of them use one table of tissues (`common/contrast.js`), so a tissue has the same values and the same colour everywhere. 2.1 to 2.4 show the slice of a real head. Order of tissues: fat, white matter, grey matter, CSF (T1 gets longer). Colours: blue = T1, aqua = T2, yellow = T2*, orange = RF, violet = gradients, green = contrast agent; magenta = disease in 2.1 to 2.4 and blood in 2.5.
 
 ### 2.1 Tissue Contrast
 
@@ -81,7 +81,7 @@ Five lessons. All of them use one table of tissues (`common/contrast.js`), so a 
 4. **PSIR**: magnitude image and PSIR side by side, in the brain and in a real heart with an infarct after gadolinium
 - **Advanced, Double inversion**: CSF and white matter black at the same time
 
-The anatomy is real, the signal is computed from the tissues in each voxel. `common/head_data.js` (also used by 2.1, 2.4, 3.1 and Part 4) was made from the 7 T head of a healthy volunteer, Lüsebrink et al., [OpenNeuro ds003563](https://doi.org/10.18112/openneuro.ds003563.v1.0.1) (CC0), split into white matter, grey matter, CSF and fat. `part2/heart_data.js` was made from a heart MRI of King's College London in the [Medical Segmentation Decathlon](http://medicaldecathlon.com/), Antonelli et al., [Nat Commun 2022](https://doi.org/10.1038/s41467-022-30695-9), and is therefore under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). All lesions and the infarct were added by hand.
+The anatomy is real, the signal is computed from the tissues in each voxel. `common/head_data.js` (also used by 2.1, 2.3, 2.4, 3.1, Part 4 and Part 6) was made from the 7 T head of a healthy volunteer, Lüsebrink et al., [OpenNeuro ds003563](https://doi.org/10.18112/openneuro.ds003563.v1.0.1) (CC0), split into white matter, grey matter, CSF and fat. `part2/heart_data.js` was made from a heart MRI of King's College London in the [Medical Segmentation Decathlon](http://medicaldecathlon.com/), Antonelli et al., [Nat Commun 2022](https://doi.org/10.1038/s41467-022-30695-9), and is therefore under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). All lesions and the infarct were added by hand.
 
 ### 2.3 Contrast Agents
 
@@ -277,7 +277,7 @@ The pages and scripts are written in English. The Korean is in the `ko.js` files
 ## Technologies
 
 - Pure HTML/CSS/JavaScript (no frameworks, no build step)
-- `common/`: shared FFT, plots, lesson layout, spin view, slice of a real head (`head.js`), segmented brain slice (`brain.js`), tissue table, course navigation and translation (`i18n.js`). To add a lesson, add it to `COURSE` in `common/course.js` and to `index.html`
+- `common/`: shared FFT, plots, lesson layout, spin view, slice of a real head (`head.js`), tissue tables (`brain.js`, `contrast.js`), course navigation and translation (`i18n.js`). To add a lesson, add it to `COURSE` in `common/course.js` and to `index.html`
 - [Three.js](https://threejs.org/) for 3D visualization (Part 5)
 - [MathJax](https://www.mathjax.org/) for LaTeX rendering (Part 5)
 - Canvas API for image processing
