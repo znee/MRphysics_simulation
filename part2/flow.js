@@ -4,10 +4,11 @@
  * Three things that only moving blood does: it brings M that no pulse has used (step 1), it leaves the slice
  * between two pulses (step 2), and it keeps a phase after a gradient and its reversal (step 3).
  * Every picture is a function of the progress u and the settings S. Closed formulas, blood that moves at one
- * speed; tissue values from contrast.js (1.5 T). In all side views the blood flows from left (heart) to right (head).
+ * speed; tissue values from contrast.js (1.5 T). The anatomy is real: vessels and pictures of flow_data.js.
+ * The views on the left are seen from the front: head up, the patient's right on the left, arterial blood flows up.
  *
- * Colours: magenta = blood and vessels; white = full M, the signal; orange = RF; yellow = the slice or the line
- * that another panel shows; violet = gradient; blue, grey, orange arrows = slower, average, faster precession (Part 1).
+ * Colours: magenta = blood and vessels, the lighter the more M or signal; grey = tissue; orange = RF and slab;
+ * yellow = the slice, place or line that another panel shows; blue, grey, orange arrows = slower, average, faster precession (Part 1).
  */
 
 const { C, curve } = Plot;
@@ -16,20 +17,91 @@ const { blood: BLOOD } = Tissue;
 const S = {
     v: 50, slab: 50, fa: 25, tr: 25,        // step 1: cm/s, mm, degrees, ms
     vSe: 30, te: 100, thick: 5,             // step 2: cm/s, ms, mm
-    vPc: 60, venc: 100                      // step 3: cm/s
+    vPc: 60, venc: 80                       // step 3: cm/s
 };
 
-const tofSlice = new Slice({ vessel: BRAIN_VESSELS.arteries }), echoSlice = new Slice({ vessel: [...BRAIN_VESSELS.arteries, ...BRAIN_VESSELS.sinus] });
+// ===================== Anatomy =====================
+
+/** Arteries of the head as a tree. Each node lies behind its parent: the parent is closer to the heart */
+const Tree = (() => {
+    const bytes = Uint8Array.from(atob(FLOW_DATA.head.nodes), c => c.charCodeAt(0)), q = new Int16Array(bytes.buffer), n = q.length / 5;
+    const nodes = Array.from({ length: n }, (_, i) => ({ x: q[5 * i] / 20, y: q[5 * i + 1] / 20, z: q[5 * i + 2] / 20, r: q[5 * i + 3] / 200, from: q[5 * i + 4] }));
+    nodes.forEach(p => { const o = nodes[p.from]; p.step = o ? Math.hypot(p.x - o.x, p.y - o.y, p.z - o.z) : 0; });
+    const ring = nodes[FLOW_DATA.m1[0]];                                    // the place that the plots show: middle cerebral artery
+    const route = [];                                                       // from the inflow through the carotid artery to the ring
+    for (let i = FLOW_DATA.m1[0]; i >= 0; i = nodes[i].from) route.unshift(i);
+
+    /**
+     * For a slab from `bottom` to `top` (mm): inside[i] = way through the slab (mm) up to node i, after[i] = way since it left the slab.
+     * An artery that comes back into the slab goes on counting.
+     */
+    function ways(bottom, top) {
+        const inside = new Float32Array(n), after = new Float32Array(n);
+        nodes.forEach((p, i) => {
+            const o = nodes[p.from];
+            if (!o) return;
+            const lo = Math.min(p.z, o.z), hi = Math.max(p.z, o.z);
+            const share = hi - lo < 1e-6 ? +(lo >= bottom && lo <= top) : clamp((Math.min(hi, top) - Math.max(lo, bottom)) / (hi - lo));
+            inside[i] = inside[p.from] + p.step * share;
+            after[i] = p.z >= bottom && p.z <= top ? 0 : inside[i] ? after[p.from] + p.step * (1 - share) : 0;
+        });
+        return { inside, after };
+    }
+    const back = nodes.map((_, i) => i).filter(i => nodes[i].from >= 0).sort((a, b) => nodes[a].y - nodes[b].y);      // from the back to the front
+    const next = nodes.map(() => []);                                       // the pieces that go on from each node
+    nodes.forEach((p, i) => { if (p.from >= 0) next[p.from].push(i); });
+    return { nodes, ring, route, ways, back, next };
+})();
+
+/** The pictures of flow_data.js, once they are loaded */
+const Pictures = (() => {
+    const list = { headCor: FLOW_DATA.headCor.src, headAx: FLOW_DATA.headAx.src, neckCor: FLOW_DATA.neckCor.src, neckT2: FLOW_DATA.neckT2.src, lumen: FLOW_DATA.neckT2.lumen, neckAx: FLOW_DATA.neckAx.src, flow: FLOW_DATA.neckAx.flow };
+    const ready = {}, values = {};
+    const load = () => Promise.all(Object.entries(list).map(([name, src]) => new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => { ready[name] = img; resolve(); };
+        img.onerror = reject;
+        img.src = src;
+    })));
+    /** Grey values 0–255 of a picture: { w, h, at }; null until loaded */
+    function grey(name) {
+        const img = ready[name];
+        if (!img || values[name]) return values[name] || null;
+        const c = document.createElement('canvas'), w = c.width = img.width, h = c.height = img.height, ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        const px = ctx.getImageData(0, 0, w, h).data, at = new Uint8Array(w * h);
+        for (let i = 0; i < at.length; i++) at[i] = px[4 * i];
+        return values[name] = { w, h, at };
+    }
+    return { ready, load, grey };
+})();
+
+/** Draw a picture whose edges are given in mm, with X and Y from mm to canvas pixels */
+function drawPicture(ctx, name, across, down, X, Y, alpha = 1) {
+    const img = Pictures.ready[name];
+    if (!img) return;
+    ctx.save(); ctx.globalAlpha *= alpha; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, X(across[0]), Y(down[0]), X(across[1]) - X(across[0]), Y(down[1]) - Y(down[0]));
+    ctx.restore();
+}
 
 // ===================== Step 1: pulses met on the way through the slab =====================
 // A pulse every TR. The blood starts to flow right after one of them; the pulses are counted from there.
 
-const shownAt = () => 0.96 * S.slab;                    // mm: the slice of the image, near the far end of the slab
+const TOP = -4;                                         // mm: upper edge of the slab, just above the circle of Willis; a thicker slab begins further down
+/** Ways of the blood through the present slab, and the way to the yellow ring (mm) */
+function slabWays() {
+    if (slabWays.slab !== S.slab) {
+        const w = Tree.ways(TOP - S.slab, TOP), inSlab = Tree.nodes.map((p, i) => i).filter(i => !w.after[i] && w.inside[i] > 0);
+        Object.assign(slabWays, { slab: S.slab, w: { ...w, inSlab, ring: w.inside[FLOW_DATA.m1[0]], longest: inSlab.reduce((m, i) => Math.max(m, w.inside[i]), 0) } });
+    }
+    return slabWays.w;
+}
 const perTR = () => S.v * S.tr / 100;                   // mm that the blood moves from pulse to pulse
-/** Pulses met by blood that has come z mm into the slab, the present one included */
+/** Pulses met by blood that has come z mm through the slab, the present one included */
 const pulsesMet = (z, move = perTR()) => move > 0 ? 1 + Math.floor(z / move + 1e-9) : Infinity;
-/** Pulses played: until fresh blood fills the slab */
-const pulsesPlayed = () => S.v ? Math.max(6, Math.ceil(S.slab / perTR()) + 1) : 6;
+/** Pulses played: until fresh blood fills all arteries in the slab */
+const pulsesPlayed = () => S.v ? Math.max(6, Math.ceil(slabWays().longest / perTR()) + 1) : 6;
 
 /** M along B₀ right before the n-th pulse, starting from full M; n = Infinity: the steady state */
 function mBefore({ T1 }, n) {
@@ -39,12 +111,12 @@ function mBefore({ T1 }, n) {
 /** Spoiled gradient echo of the n-th pulse */
 const tofSignal = (t, n = Infinity) => t.pd * Math.sin(S.fa * DEG) * mBefore(t, n);
 
-/** M of the blood that is now at z (mm). pos = time since the flow began, in TR */
-function bloodM(z, pos) {
+/** M of the blood that has now come z mm through a slab in which its way is `long` mm. pos = time since the flow began, in TR */
+function bloodM(z, pos, long = Infinity) {
     const move = perTR(), k = Math.floor(pos), start = z - move * pos;                  // start = its place before the flow
-    if (start > S.slab) return 1;
+    if (start > long) return 1;
     const waited = start >= 0, first = waited ? 0 : Math.ceil(-start / move - 1e-9);    // blood that stood in the slab is saturated
-    const last = Math.min(k, move > 0 ? Math.ceil((S.slab - start) / move - 1e-9) - 1 : k), n = last - first + 1;
+    const last = Math.min(k, move > 0 ? Math.ceil((long - start) / move - 1e-9) - 1 : k), n = last - first + 1;
     if (!(n > 0)) return 1;
     const left = Math.cos(S.fa * DEG) * mBefore(BLOOD, waited ? Infinity : n);
     return 1 - (1 - left) * Math.exp(-(pos - last) * S.tr / BLOOD.T1);                  // recovers since its last pulse
@@ -56,14 +128,14 @@ const TR_SE = Tissue.SEQ.t2.TR;
 /** Share of the blood at v cm/s that is still in the slice at TE/2 and gets both pulses */
 const bothPulses = v => Math.max(0, 1 - v / 100 * S.te / 2 / S.thick);
 const echoSignal = t => Tissue.spinEcho(t, { TR: TR_SE, TE: S.te }).S;
-/** Side view only: a fast loss of phase (ms), so that the echo can be seen to come back */
+/** Front view only: a fast loss of phase (ms), so that the echo can be seen to come back */
 const DEPHASE = 30;
 
 // ===================== Step 3: a gradient and its reversal =====================
 
 const HALF = 3;                                         // ms, length of each half of the gradient
 const turnsPerMm = () => 1 / (2 * S.venc / 100 * HALF * HALF);        // γ̄·G in turns per ms and mm: v = VENC ends at half a turn
-/** Phase (°) at time t (ms) of a proton that starts at z (mm) and moves at v (mm/ms). First half: slower on the right */
+/** Phase (°) at time t (ms) of a proton that starts at z (mm) and moves at v (mm/ms). First half: slower at the top */
 function gradientPhase(z, v, t) {
     const area = q => z * q + v * q * q / 2;
     return 360 * turnsPerMm() * (t > HALF ? area(t) - 2 * area(HALF) : -area(t));
@@ -71,17 +143,42 @@ function gradientPhase(z, v, t) {
 /** The value within ±limit that looks the same: angles with limit 180°, velocities with limit VENC */
 const wrap = (x, limit) => x - 2 * limit * Math.sign(x) * Math.ceil(Math.abs(x) / (2 * limit) - 0.5);
 
-/** The voxels of the phase image (0.5 mm): an artery and a vein cut across, with a parabolic profile (mm, cm/s) */
-const VOXELS = { nx: 43, ny: 35, size: 0.5 };
-const VEIN = { x: 15.75, y: 8.75, r: 5, v: -25 }, ARTERY = { x: 5.25, y: 8.75, r: 3.5 };
+/** The phase image: a slice through the neck. The peak of the carotid artery is set, the other vessels go with it */
+const VEIN = -30;                                       // cm/s, peak of the jugular vein
 const PHASE_NOISE = 8;                                  // degrees
-const inside = (a, x, y) => Math.max(0, 1 - ((x - a.x) ** 2 + (y - a.y) ** 2) / (a.r * a.r));
-const trueVelocity = (x, y = ARTERY.y) => S.vPc * inside(ARTERY, x, y) + VEIN.v * inside(VEIN, x, y);
+/** Peak velocities of the picture `flow`: 228 = peak of the carotid artery, 28 = peak of the jugular vein, 128 = no flow */
+const flowAt = (i, j) => { const f = Pictures.grey('flow'); return f ? (f.at[clamp(j, 0, f.h - 1) * f.w + clamp(i, 0, f.w - 1)] - 128) / 100 : 0; };
+const speedOf = f => f > 0 ? S.vPc * f : -VEIN * f;
 /** Velocity (cm/s) that the image shows in voxel (i, j) */
 function voxelVelocity(i, j) {
-    const v = trueVelocity((i + 0.5) * VOXELS.size, (j + 0.5) * VOXELS.size);
-    return wrap(180 * v / S.venc + PHASE_NOISE * Slice.noise()[0][j * VOXELS.nx + i], 180) / 180 * S.venc;
+    const img = Pictures.grey('neckAx'), n = j * FLOW_DATA.neckAx.nx + i;
+    const noise = img && img.at[n] < 26 ? 90 : PHASE_NOISE;                                  // air has no signal: its phase is random
+    return wrap(180 * speedOf(flowAt(i, j)) / S.venc + noise * Slice.noise()[0][n], 180) / 180 * S.venc;
 }
+/** The yellow line through the centre of the right jugular vein and of the right carotid artery, in voxels */
+const Line = (() => {
+    const { nx, ny, x, y, vessels } = FLOW_DATA.neckAx, size = (x[0] - x[1]) / nx;
+    let line = null;
+    /** The voxel with the highest velocity of a vessel */
+    function peak([vx, vy, r], sign) {
+        const ci = (x[0] - vx) / size, cj = (y[0] - vy) / size;
+        let best = [-Infinity, 0, 0];
+        for (let j = Math.floor(cj - r / size); j <= cj + r / size; j++) for (let i = Math.floor(ci - r / size); i <= ci + r / size; i++) best = sign * flowAt(i, j) > best[0] ? [sign * flowAt(i, j), i, j] : best;
+        return { i: best[1] + 0.5, j: best[2] + 0.5 };
+    }
+    return () => {
+        if (line || !Pictures.grey('flow')) return line;
+        const vein = peak(vessels.ijvR, -1), artery = peak(vessels.ccaR, 1), apart = Math.hypot(artery.i - vein.i, artery.j - vein.j);
+        const di = (artery.i - vein.i) / apart, dj = (artery.j - vein.j) / apart, before = 9 / size, after = 6 / size;
+        const at = mm => { const q = mm / size - before; return { i: vein.i + di * q, j: vein.j + dj * q }; };
+        const mix = (i, j) => {                         // between the centres of the voxels
+            const a = Math.floor(i - 0.5), b = Math.floor(j - 0.5), f = i - 0.5 - a, g = j - 0.5 - b;
+            return lerp(lerp(flowAt(a, b), flowAt(a + 1, b), f), lerp(flowAt(a, b + 1), flowAt(a + 1, b + 1), f), g);
+        };
+        return line = { long: (before + apart + after) * size, vein: before * size, artery: (before + apart) * size, at, size,
+            truth: mm => { const p = at(mm); return speedOf(mix(p.i, p.j)); }, shown: mm => { const p = at(mm); return voxelVelocity(Math.floor(p.i), Math.floor(p.j)); } };
+    };
+})();
 
 // ===================== Drawing helpers =====================
 
@@ -89,161 +186,285 @@ const pct = v => `${Math.round(100 * v)}%`;
 /** Share of the blood in per cent: 0% and 100% only when it is exactly none or all */
 const part = v => v > 0 && v < 1 ? `${clamp(Math.round(100 * v), 1, 99)}%` : pct(v);
 const num = v => String(v).replace('-', '−');
-const PAD = { left: 50, right: 14 };                    // the same as in the plot below: one axis for picture and plot
 
-/** Grey for M or a signal: 0 = dark blue, 1 = nearly white */
-const grey = m => `rgb(${[[24, 213], [36, 222], [58, 235]].map(([a, b]) => Math.round(lerp(a, b, clamp(m)))).join(',')})`;
-
-/** A vessel in the tissue, seen from the side, from z0 to z1 (mm) */
-function sideView(canvas, z0, z1) {
-    const { ctx, w, h } = Plot.prepare(canvas), left = PAD.left, right = w - PAD.right, top = 24, bottom = h - 24;
-    const height = Math.round(clamp((bottom - top) * 0.32, 36, 60)), y = Math.round((top + bottom - height) / 2);
-    const X = z => left + (z - z0) / (z1 - z0) * (right - left);
-    return { ctx, w, h, X, left, right, top, bottom, tall: bottom - top, vessel: { y, height, mid: y + height / 2 } };
+const NIGHT = '#060a14';                                // behind the pictures
+const TONES = [[0, [66, 26, 52]], [0.45, [214, 66, 128]], [1, [255, 226, 238]]];
+/** Blood: 0 = dark plum, 1 = nearly white, magenta in between */
+function bloodTone(m) {
+    const k = clamp(m) <= TONES[1][0] ? 0 : 1, [a, p] = TONES[k], [b, q] = TONES[k + 1], f = (clamp(m) - a) / (b - a);
+    return `rgb(${p.map((v, i) => Math.round(lerp(v, q[i], f))).join(',')})`;
 }
-function drawWalls({ ctx, left, right, vessel: { y, height } }) {
-    ctx.strokeStyle = C.magenta; ctx.lineWidth = 2; ctx.beginPath();
-    [y - 1, y + height + 1].forEach(at => { ctx.moveTo(left, at); ctx.lineTo(right, at); });
-    ctx.stroke();
+const small = (color = C.muted) => ({ color, px: 11, weight: 500 });
+function line(ctx, points, color, width, dash = []) {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash);
+    ctx.beginPath(); points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.setLineDash([]);
 }
-/** Rectangle from a to b mm over the full height of the tissue (default) or of the vessel */
-function box({ ctx, X, top, tall, vessel }, a, b, { inVessel = false, stroke, fill, alpha = 1, width = 2 }) {
-    const y = inVessel ? vessel.y : top, height = inVessel ? vessel.height : tall;
-    ctx.globalAlpha = alpha;
-    if (fill) { ctx.fillStyle = fill; ctx.fillRect(X(a), y, X(b) - X(a), height); }
-    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.strokeRect(X(a), y, X(b) - X(a), height); }
-    ctx.globalAlpha = 1;
+function ringAt(ctx, x, y, r) {
+    [[C.surface, 5], [C.yellow, 2.5]].forEach(([color, width]) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); });
 }
-const flowArrow = (ctx, x, y) => Plot.arrow(ctx, x, y, x + 34, y, C.magenta, 4);
-/** Names of the two ends of the vessel, below the picture. avoid = [from, to] in px: a name that would touch it is left out */
-function drawEnds({ ctx, left, right, bottom }, avoid = [Infinity, -Infinity]) {
-    ctx.font = `500 11px ${Plot.FONT}`;
-    const style = { color: C.muted, px: 11, weight: 500 }, wide = text => ctx.measureText(say(text)).width + 10;
-    if (left + wide('from the heart') < avoid[0]) Plot.label(ctx, 'from the heart', left, bottom + 13, style);
-    if (right - wide('to the head') > avoid[1]) Plot.label(ctx, 'to the head', right, bottom + 13, { ...style, align: 'right' });
-}
-/** Yellow frame: this image is the yellow slice of the side view */
-function frame({ ctx, x, y, w, h }) {
-    ctx.strokeStyle = C.yellow; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-}
-
-/** Step 1: the slab and the vessel in it. Returns true when the blood portions carry the number of pulses they have met */
-function drawSlab(canvas, { u, pos, k, since, move, at, N }) {
-    const F = sideView(canvas, -25, 85), { ctx, X, left, right, top, bottom, tall, vessel } = F, wm = Tissue.wm;
-    const tissue = 1 - (1 - Math.cos(S.fa * DEG) * mBefore(wm, Infinity)) * Math.exp(-since * S.tr / wm.T1);
-    box(F, -25, 85, { fill: grey(1) });
-    box(F, 0, S.slab, { fill: grey(tissue) });
-    for (let x = left; x < right; x++) {                                     // columns overlap a little: no seams on a screen with a fractional pixel ratio
-        ctx.fillStyle = grey(bloodM(-25 + (x + 0.5 - left) / (right - left) * 110, pos));
-        ctx.fillRect(x, vessel.y, Math.min(1.5, right - x), vessel.height);
-    }
-    const wide = X(move) - X(0), flowing = u > 0 && move > 0;
-    // Portion j came in between pulse j and pulse j + 1: a line at its end, in the slab the pulses that it has met
-    if (flowing && wide > 9) for (let j = 0; j <= k; j++) {
-        const end = move * (pos - j), a = Math.max(0, end - move), b = Math.min(S.slab, end), mid = (a + b) / 2;
-        ctx.fillStyle = C.surface;
-        if (end < 85) ctx.fillRect(Math.round(X(end)), vessel.y, 1, vessel.height);
-        if (j < k && X(b) - X(a) > 16) Plot.label(ctx, String(k - j), X(mid), vessel.mid, { align: 'center', px: 15, weight: 700, rim: null, color: bloodM(mid, pos) > 0.5 ? C.surface : C.ink });
-    }
-    drawWalls(F);
-    if (u > 0 && u < 1 && k > 0 && N * S.speed <= 30) box(F, 0, S.slab, { fill: C.orange, alpha: 0.5 * (1 - phase(since, 0, 0.3)) });       // faster pulses would flicker
-    box(F, 0, S.slab, { stroke: C.orange });
-    ctx.strokeStyle = C.yellow; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
-    ctx.beginPath(); ctx.moveTo(X(at), top); ctx.lineTo(X(at), bottom + 5); ctx.stroke(); ctx.setLineDash([]);
-    flowArrow(ctx, X(-22), vessel.mid);
-    Plot.label(ctx, 'slab: gets every pulse', X(S.slab / 2), top - 12, { align: 'center' });
-    const name = Plot.label(ctx, 'slice shown', X(at), bottom + 13, { align: 'center', color: C.yellow });
-    drawEnds(F, [name, name + ctx.measureText(say('slice shown')).width]);
-
-    const bar = ctx.createLinearGradient(0, bottom - 14, 0, top + 14);
-    bar.addColorStop(0, grey(0)); bar.addColorStop(1, grey(1));
-    ctx.fillStyle = bar; ctx.fillRect(12, top + 14, 10, tall - 28);
-    Plot.label(ctx, 'full', 17, top + 5, { align: 'center', color: C.muted, px: 11, weight: 500 });
-    Plot.label(ctx, 'none', 17, bottom - 5, { align: 'center', color: C.muted, px: 11, weight: 500 });
-    return Math.min(wide, X(S.slab) - X(0)) > 16;
-}
-
-/** Step 2: the slice, and the portion of blood that was in it at the 90° pulse. t = ms after that pulse */
-function drawSpinEcho(canvas, { u, t, half, flash, share, stage }) {
-    const F = sideView(canvas, -8, 36), { ctx, X, left, right, top, bottom, h, vessel } = F, d = S.thick, moved = S.vSe / 100 * t, cut = d * share;
-    const signal = (tissue, both) => u ? grey(tissue.pd * Math.exp(-t / tissue.T2 - (both && t > half ? 2 * half - t : t) / DEPHASE)) : grey(0);
-    ctx.save(); ctx.beginPath(); ctx.rect(left, 0, right - left, h); ctx.clip();
-    box(F, -8, 36, { fill: grey(0) });
-    box(F, 0, d, { fill: signal(Tissue.gm, true) });
-    box(F, -8, 36, { fill: grey(0), inVessel: true });
-    box(F, moved, moved + d, { fill: signal(BLOOD, false), inVessel: true });
-    box(F, moved, moved + cut, { fill: signal(BLOOD, true), inVessel: true });
-    drawWalls(F);
-    if (flash) box(F, 0, d, { fill: C.orange, alpha: 0.6 * flash });
-    ctx.setLineDash(stage === 'before' ? [4, 4] : []);
-    box(F, moved, moved + d, { stroke: C.magenta, inVessel: true, width: 2.5 });
-    if (t >= half && cut > 0 && cut < d) { ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(X(moved + cut), vessel.y); ctx.lineTo(X(moved + cut), vessel.y + vessel.height); ctx.stroke(); }
-    ctx.setLineDash([]);
-    flowArrow(ctx, X(-7), vessel.mid);
-    ctx.restore();
-    box(F, 0, d, { stroke: C.yellow });
-    Plot.label(ctx, { before: 'slice', first: '90° pulse on the slice', second: '180° pulse on the slice', echo: 'echo' }[stage], X(d / 2), top - 12, { align: 'center' });
-    const name = stage === 'before' || stage === 'first' ? 'got the 90° pulse'
-        : share === 0 ? 'got only the 90° pulse' : share === 1 ? 'got both pulses' : say`${part(share)} got both pulses`;
-    if (u) {                                                                // under the portion, but beside the slice and inside the picture
-        const text = moved > 36 ? `${say(name)} →` : say(name);
-        ctx.font = `600 12px ${Plot.FONT}`;
-        const wide = ctx.measureText(text).width;
-        Plot.label(ctx, text, Math.min(Math.max(X(moved + d / 2) - wide / 2, X(d) + 7), right - wide - 4), vessel.y + vessel.height + 16, { color: C.magenta });
-    }
-    drawEnds(F);
-}
-
-/** Step 3: five protons of the tissue and five of the blood start at these places (mm) and turn at the speed of the place where they are */
-const STARTS = [-3, -1.5, 0, 1.5, 3], ROW = { min: -4.2, max: 11.2 };
-function drawProtons(canvas, { t, v, sign, read }) {
-    const { ctx, w, h } = Plot.prepare(canvas), left = 12, right = w - 12, X = z => left + (z - ROW.min) / (ROW.max - ROW.min) * (right - left);
-    const r = Math.min(0.66 * (X(1) - X(0)), (h - 130) / 4.4), color = z => sign ? Plot.speed(0.5 + 0.5 * clamp(1.6 * sign * z / ROW.max, -1, 1)) : '#ffffff';
-    Plot.label(ctx, sign === 0 ? 'Gradient: off' : sign < 0 ? 'Gradient: on' : 'Gradient: reversed', left, 9);
-    if (sign) Plot.label(ctx, sign < 0 ? '← faster · slower →' : '← slower · faster →', right, 9, { align: 'right', color: C.muted, weight: 500 });
-    const axis = 43;
-    if (sign) for (let x = left; x < right; x++) {                          // height of the wedge = how much faster (up) or slower (down)
-        const z = ROW.min + (x - left) / (right - left) * (ROW.max - ROW.min), tall = 24 * sign * z / ROW.max;
-        ctx.fillStyle = color(z); ctx.fillRect(x, axis - Math.max(0, tall), Math.min(1.5, right - x), Math.abs(tall));
-    }
-    ctx.strokeStyle = C.axis; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(left, axis); ctx.lineTo(right, axis); ctx.stroke();
-
-    const row = (y, name, speed, outline) => {
-        Plot.label(ctx, name, left, y - r - 15, { color: outline });
-        if (read) Plot.label(ctx, say`phase ${num(Math.round(gradientPhase(0, speed, t)))}°`, right, y - r - 15, { align: 'right', px: 14, weight: 700 });
-        STARTS.forEach(start => {
-            const z = start + speed * t, a = gradientPhase(start, speed, t) * DEG;
-            ctx.strokeStyle = outline; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(z), y, r, 0, 2 * Math.PI); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(X(z), y - r - 3); ctx.lineTo(X(z), y - r + 3); ctx.stroke();                                 // "in step"
-            Plot.arrow(ctx, X(z), y, X(z) + Math.sin(a) * r, y - Math.cos(a) * r, color(z), 2.5);
-        });
-    };
-    row(98 + r, 'Tissue: stays in place', 0, Tissue.gm.color);
-    row(Math.min(h - 8 - r, 98 + 3 * r + 60), S.vPc ? say`Blood: ${S.vPc} cm/s to the head` : 'Blood: stands still', v, C.magenta);
-}
-
-/** Step 3: the phase image. Returns the vessel in whose centre noise alone turns single voxels over, if there is one */
-function drawPhaseImage(canvas, read) {
-    const { ctx, w, h } = Plot.prepare(canvas), { nx, ny, size } = VOXELS, px = Math.min((w - 54) / nx, (h - 4) / ny), x0 = (w - 46 - nx * px) / 2, y0 = (h - ny * px) / 2;
-    const off = canvas._voxels || (canvas._voxels = document.createElement('canvas'));
-    off.width = nx; off.height = ny;
-    const octx = off.getContext('2d'), img = octx.createImageData(nx, ny);
-    let turned = null;
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-        const x = (i + 0.5) * size, y = (j + 0.5) * size, v = trueVelocity(x, y), shown = read ? voxelVelocity(i, j) : 0;
-        if (Math.abs(v) <= S.venc && Math.abs(v - shown) > S.venc) turned = v > 0 ? 'artery' : 'vein';
-        img.data.fill(127.5 + 127.5 * shown / S.venc, 4 * (j * nx + i), 4 * (j * nx + i) + 3);
-        img.data[4 * (j * nx + i) + 3] = 255;
-    }
-    octx.putImageData(img, 0, 0);
-    ctx.globalAlpha = read ? 1 : 0.3; ctx.imageSmoothingEnabled = false; ctx.drawImage(off, x0, y0, nx * px, ny * px); ctx.globalAlpha = 1;
-    const X = mm => x0 + mm / size * px, Y = mm => y0 + mm / size * px;
-    [['artery', ARTERY], ['vein', VEIN]].forEach(([name, { x, y, r }]) => {
-        ctx.strokeStyle = C.magenta; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(x), Y(y), r / size * px + 1, 0, 2 * Math.PI); ctx.stroke();
-        Plot.label(ctx, name, X(x), Y(y - r) - 11, { align: 'center' });
+/** Two bars "full … none" beside the picture: tissue and blood */
+function toneBars(ctx, x, top, bottom, tissue) {
+    [[tissue, 'tissue'], [bloodTone, 'blood']].forEach(([tone], i) => {
+        const bar = ctx.createLinearGradient(0, bottom, 0, top);
+        for (let k = 0; k <= 8; k++) bar.addColorStop(k / 8, tone(k / 8));
+        ctx.fillStyle = bar; ctx.fillRect(x + i * 13, top, 11, bottom - top);
     });
-    ctx.strokeStyle = C.yellow; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
-    ctx.beginPath(); ctx.moveTo(x0, Y(ARTERY.y)); ctx.lineTo(x0 + nx * px, Y(ARTERY.y)); ctx.stroke(); ctx.setLineDash([]);
+    Plot.label(ctx, 'full', x + 12, top - 9, { ...small(), align: 'center' });
+    Plot.label(ctx, 'none', x + 12, bottom + 10, { ...small(), align: 'center' });
+}
+
+// --------------------- step 1 ---------------------
+
+const FRONT = { x: 74, top: 26, bottom: -78 };          // mm, the part of the head in the front view
+/** Step 1: the head from the front, the slab and the arteries. Returns true when the blood carries the number of pulses it has met */
+function drawSlab(canvas, { u, pos, k, since, move, N }) {
+    const { ctx, w, h } = Plot.prepare(canvas), gap = 48, s = Math.min(h / (FRONT.top - FRONT.bottom), (w - gap - 4) / (2 * FRONT.x));
+    const wide = 2 * FRONT.x * s, tall = (FRONT.top - FRONT.bottom) * s, x0 = gap + (w - gap - wide) / 2, y0 = (h - tall) / 2, X = x => x0 + (FRONT.x - x) * s, Y = z => y0 + (FRONT.top - z) * s;
+    const ways = slabWays(), wm = Tissue.wm, tissue = 1 - (1 - Math.cos(S.fa * DEG) * mBefore(wm, Infinity)) * Math.exp(-since * S.tr / wm.T1);
+    const a = Y(TOP), b = Y(TOP - S.slab), { headCor } = FLOW_DATA;
+
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, wide, tall); ctx.clip();
+    ctx.fillStyle = NIGHT; ctx.fillRect(x0, y0, wide, tall);
+    [[y0, a, 1], [a, b, tissue], [b, y0 + tall, 1]].forEach(([from, to, m]) => {
+        ctx.save(); ctx.beginPath(); ctx.rect(x0, from, wide, to - from); ctx.clip();
+        drawPicture(ctx, 'headCor', headCor.x, headCor.z, X, Y, 0.95 * m);
+        ctx.restore();
+    });
+    ctx.lineCap = 'round';
+    const M = i => ways.after[i] ? bloodM(ways.inside[i] + ways.after[i], pos, ways.inside[i]) : ways.inside[i] ? bloodM(ways.inside[i], pos) : 1;
+    const piece = i => {
+        const p = Tree.nodes[i], o = Tree.nodes[p.from];
+        return { path: [[X(o.x), Y(o.z)], [X(p.x), Y(p.z)]], width: Math.max(1.3, (p.r + o.r) * s * 1.1), color: bloodTone(M(i)) };
+    };
+    const drawn = [];                                                       // the dark edge of a piece must not cut into the pieces beside it
+    Tree.back.forEach(i => {
+        const { path, width, color } = drawn[i] = piece(i), o = Tree.nodes[i].from;
+        if (width > 3) { ctx.lineCap = 'butt'; line(ctx, path, 'rgba(6,10,20,0.75)', width + 2.4); ctx.lineCap = 'round'; }
+        line(ctx, path, color, width);
+        if (width > 3) [o, Tree.nodes[o].from, ...Tree.next[i], ...Tree.next[i].flatMap(j => Tree.next[j])].forEach(j => drawn[j] && line(ctx, drawn[j].path, drawn[j].color, drawn[j].width));
+    });
+    ctx.lineCap = 'butt';
+    const flowing = u > 0 && move > 0;
+    if (u > 0 && u < 1 && k > 0 && N * S.speed <= 30) { ctx.globalAlpha = 0.4 * (1 - phase(since, 0, 0.3)); ctx.fillStyle = C.orange; ctx.fillRect(x0, a, wide, b - a); ctx.globalAlpha = 1; }       // faster pulses would flicker
+    ctx.restore();
+
+    ctx.strokeStyle = C.orange; ctx.lineWidth = 2; ctx.strokeRect(x0 + 1, a, wide - 2, b - a);
+    // Portion j came in between pulse j and pulse j + 1. Its number stands on the carotid artery that leads to the ring
+    let shown = 0;
+    if (flowing && move * s > 9) {
+        const last = [[X(Tree.ring.x), Y(Tree.ring.z)]];
+        for (let j = k - 1; j >= 0; j--) {
+            const mid = move * (pos - j - 0.5), i = Tree.route.find(q => ways.inside[q] >= mid);
+            if (i === undefined || ways.inside[i] - mid > 2.5) continue;
+            const x = X(Tree.nodes[i].x), y = Y(Tree.nodes[i].z);
+            if (last.some(([p, q]) => Math.hypot(p - x, q - y) < 13)) continue;
+            last.push([x, y]); shown++;
+            Plot.label(ctx, String(k - j), x, y, { align: 'center', px: 12, weight: 700, color: '#ffffff' });
+        }
+    }
+    ringAt(ctx, X(Tree.ring.x), Y(Tree.ring.z), Math.max(8, 3 * s));
+    const feet = Tree.nodes.filter(p => p.from < 0).map(p => X(p.x));         // where the blood comes in
+    [Math.min(...feet) - 16, Math.max(...feet) + 16].forEach(x => Plot.arrow(ctx, x, y0 + tall - 3, x, y0 + tall - 23, C.magenta, 3.5));
+    Plot.label(ctx, 'slab: gets every pulse', x0 + 8, a - 10);
+    Plot.label(ctx, 'from the heart', Math.min(...feet) - 26, y0 + tall - 12, { ...small(C.ink), align: 'right' });
+    toneBars(ctx, Math.max(4, x0 - 38), y0 + 24, y0 + tall - 24, m => `rgb(${[6, 10, 20].map((v, i) => Math.round(lerp(v, [205, 208, 214][i], m))).join(',')})`);
+    return shown > 0;
+}
+
+const ABOVE = { x: 66, front: 52, back: -70 };          // mm, the part of the head in the TOF image
+/** Step 1: the TOF image. Along each line through the slab only the brightest point is kept (MIP). Values = signal, `max` = white */
+function drawMip(canvas, { signal, tissue, max }) {
+    const { ctx, w, h } = Plot.prepare(canvas), s = Math.min(w / (2 * ABOVE.x), h / (ABOVE.front - ABOVE.back)), wide = 2 * ABOVE.x * s, tall = (ABOVE.front - ABOVE.back) * s;
+    const x0 = (w - wide) / 2, y0 = (h - tall) / 2, X = x => x0 + (ABOVE.x - x) * s, Y = y => y0 + (ABOVE.front - y) * s, ways = slabWays(), { headAx } = FLOW_DATA;
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, wide, tall); ctx.clip();
+    ctx.fillStyle = '#000'; ctx.fillRect(x0, y0, wide, tall);
+    drawPicture(ctx, 'headAx', headAx.x, headAx.y, X, Y, Math.min(1, tissue / max * 255 / 215));                                   // white matter has the grey value 215 in this picture
+    ctx.globalCompositeOperation = 'lighten'; ctx.lineCap = 'round';
+    ways.inSlab.forEach(i => {
+        const p = Tree.nodes[i], o = Tree.nodes[p.from], g = Math.round(255 * clamp(signal(ways.inside[i]) / max));
+        if (o) line(ctx, [[X(o.x), Y(o.y)], [X(p.x), Y(p.y)]], `rgb(${g},${g},${g})`, Math.max(1.3, (p.r + o.r) * s * 1.1));
+    });
+    ctx.restore();
+    ctx.strokeStyle = C.orange; ctx.lineWidth = 2; ctx.strokeRect(x0 + 1, y0 + 1, wide - 2, tall - 2);
+    ringAt(ctx, X(Tree.ring.x), Y(Tree.ring.y), Math.max(8, 3 * s));
+}
+
+// --------------------- the neck, steps 2 and 3 ---------------------
+
+const NECK = FLOW_DATA.neck;
+/** Outline of a vessel of the neck between two heights (mm), as a path; null when it does not lie there */
+function tube(name, from, to, X, Y) {
+    const q = NECK[name], lo = Math.max(from, q[0][2]), hi = Math.min(to, q[q.length - 1][2]);
+    if (hi <= lo) return null;
+    const at = z => { const i = clamp(Math.floor((z - q[0][2]) / 2), 0, q.length - 2), f = (z - q[i][2]) / 2; return [0, 3].map(k => lerp(q[i][k], q[i + 1][k], f)); };
+    const zs = [lo, ...q.map(p => p[2]).filter(z => z > lo && z < hi), hi], path = new Path2D();
+    zs.forEach((z, i) => { const [x, r] = at(z); i ? path.lineTo(X(x + r), Y(z)) : path.moveTo(X(x + r), Y(z)); });
+    zs.reverse().forEach(z => { const [x, r] = at(z); path.lineTo(X(x - r), Y(z)); });
+    path.closePath();
+    return path;
+}
+/** x of the centre of a vessel at the height z */
+const center = (name, z) => { const q = NECK[name], i = clamp(Math.floor((z - q[0][2]) / 2), 0, q.length - 2); return lerp(q[i][0], q[i + 1][0], (z - q[i][2]) / 2); };
+const ARTERIES = ['vaR', 'vaL', 'ccaR', 'ccaL'];        // from the back to the front
+
+const VIEW2 = { top: -12, bottom: -68, slice: -56 };    // mm
+/** Step 2: the slice through the neck, and the portion of blood that was in it at the 90° pulse. t = ms after that pulse */
+function drawSpinEcho(canvas, { u, t, half, flash, share, stage }) {
+    const { ctx, w, h } = Plot.prepare(canvas), s = h / (VIEW2.top - VIEW2.bottom), X = x => w / 2 - x * s, Y = z => (VIEW2.top - z) * s, d = S.thick, moved = S.vSe / 100 * t, cut = d * share;
+    const signal = (tissue, both) => u ? tissue.pd * Math.exp(-t / tissue.T2 - (both && t > half ? 2 * half - t : t) / DEPHASE) : 0;
+    const { neckCor } = FLOW_DATA, z0 = VIEW2.slice - d / 2, z1 = z0 + d;
+    ctx.fillStyle = NIGHT; ctx.fillRect(0, 0, w, h);
+    drawPicture(ctx, 'neckCor', neckCor.x, neckCor.z, X, Y, 0.25);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, Y(z1), w, d * s); ctx.clip();
+    ctx.fillStyle = NIGHT; ctx.fillRect(0, Y(z1), w, d * s);
+    drawPicture(ctx, 'neckCor', neckCor.x, neckCor.z, X, Y, clamp(0.25 + 1.4 * signal(Tissue.gm, true)));                          // the anatomy stays visible without any signal
+    ctx.restore();
+    ARTERIES.forEach(name => {
+        const walls = tube(name, -80, 8, X, Y), all = tube(name, z0 + moved, z1 + moved, X, Y), both = t < half ? all : cut > 0 ? tube(name, z0 + moved, z0 + moved + cut, X, Y) : null;
+        ctx.fillStyle = bloodTone(0); ctx.fill(walls);
+        if (u) [[all, false], [both, true]].forEach(([path, twice]) => { if (path) { ctx.fillStyle = bloodTone(signal(BLOOD, twice)); ctx.fill(path); } });
+        ctx.strokeStyle = C.magenta; ctx.lineWidth = 1.5; ctx.stroke(walls);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash(stage === 'before' ? [4, 3] : []);
+        if (all) ctx.stroke(all);
+        ctx.setLineDash([]);
+    });
+    if (flash) { ctx.globalAlpha = 0.55 * flash; ctx.fillStyle = C.orange; ctx.fillRect(0, Y(z1), w, d * s); ctx.globalAlpha = 1; }
+    ctx.strokeStyle = C.yellow; ctx.lineWidth = 2; ctx.strokeRect(1, Y(z1), w - 2, d * s);
+
+    Plot.label(ctx, { before: 'slice', first: '90° pulse on the slice', second: '180° pulse on the slice', echo: 'echo' }[stage], w - 8, Y(z1) - 11, { align: 'right', color: stage === 'before' ? C.yellow : C.ink });
+    if (u) {                                                                // beside the portion in the left carotid artery
+        const name = stage === 'first' ? 'got the 90° pulse' : share === 0 ? 'got only the 90° pulse' : share === 1 ? 'got both pulses' : say`${part(share)} got both pulses`;
+        const z = Math.min(VIEW2.slice + moved, VIEW2.top - 3), x = X(center('ccaL', z)) + 3 * s + 8, narrow = w - x < 140;      // on a phone: above the portion
+        if (Y(z0 + moved) < 0) Plot.arrow(ctx, X(center('ccaL', z)), 30, X(center('ccaL', z)), 8, '#ffffff', 2.5);             // the portion has left the picture
+        Plot.label(ctx, name, narrow ? w - 6 : x, Math.max(10, Math.min(narrow ? Y(z + d / 2) - 12 : Y(z), Y(z1) - 28)), { align: narrow ? 'right' : 'left' });
+    }
+    Plot.label(ctx, 'carotid', X(NECK.ccaR[NECK.ccaR.length - 1][0]) - 22, 12, { ...small(C.ink), align: 'right' });
+    Plot.label(ctx, 'vertebral', X(0), 12, { ...small(C.ink), align: 'center' });
+    Plot.arrow(ctx, X(NECK.ccaR[0][0]) - 34, h - 5, X(NECK.ccaR[0][0]) - 34, h - 27, C.magenta, 3.5);
+    Plot.label(ctx, 'from the heart', X(NECK.ccaR[0][0]) - 46, h - 13, { ...small(C.ink), align: 'right' });
+}
+
+/** Step 2: the T2 image. blood = signal of the arteries (null: not known yet), max = white */
+const CORD = 67, FLUID = 250;                           // grey values of the spinal cord and of CSF in the picture, taken at TE 100 ms
+function drawT2(canvas, { blood, max }) {
+    const { ctx, w, h } = Plot.prepare(canvas), { neckT2 } = FLOW_DATA, wide = neckT2.x[0] - neckT2.x[1], tall = neckT2.y[0] - neckT2.y[1];
+    const s = Math.min((w - 124) / wide, h / tall), x0 = (w - wide * s) / 2, y0 = (h - tall * s) / 2, X = x => x0 + (neckT2.x[0] - x) * s, Y = y => y0 + (neckT2.y[0] - y) * s;
+    ctx.fillStyle = '#000'; ctx.fillRect(x0, y0, wide * s, tall * s);
+    const img = Pictures.grey('neckT2'), lumen = Pictures.grey('lumen');
+    if (img && lumen) {
+        const off = canvas._t2 || (canvas._t2 = document.createElement('canvas')), key = [S.te, blood, max].join();
+        if (off._key !== key) {
+            off._key = key; off.width = img.w; off.height = img.h;
+            // Each grey value stands for a tissue between "no signal", spinal cord and CSF. Its signal at another TE: S₀ · (S₁₀₀ / S₀)^(TE / 100)
+            const at100 = t => Tissue.spinEcho(t, { TR: TR_SE, TE: 100 }).S, at0 = t => Tissue.spinEcho(t, { TR: TR_SE, TE: 0 }).S;
+            const [c1, f1, c0, f0] = [at100(Tissue.gm), at100(Tissue.csf), at0(Tissue.gm), at0(Tissue.csf)];
+            const table = Array.from({ length: 256 }, (_, g) => {
+                if (g < 5) return 0;
+                const k = (g - CORD) / (FLUID - CORD), s1 = k < 0 ? c1 * g / CORD : lerp(c1, f1, k), s0 = k < 0 ? c0 * phase(g, 5, 26) : lerp(c0, f0, k);
+                return s0 > s1 ? s0 * Math.pow(s1 / s0, S.te / 100) : s1;
+            });
+            const octx = off.getContext('2d'), out = octx.createImageData(img.w, img.h), fill = blood ?? table[45];
+            for (let i = 0; i < img.at.length; i++) {
+                const g = 255 * clamp(lerp(table[img.at[i]], fill, lumen.at[i] / 255) / max);
+                out.data[4 * i] = out.data[4 * i + 1] = out.data[4 * i + 2] = g; out.data[4 * i + 3] = 255;
+            }
+            octx.putImageData(out, 0, 0);
+        }
+        ctx.save(); ctx.globalAlpha = blood === null ? 0.35 : 1; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(off, x0, y0, wide * s, tall * s); ctx.restore();
+    }
+    ctx.strokeStyle = C.yellow; ctx.lineWidth = 2; ctx.strokeRect(x0 + 1, y0 + 1, wide * s - 2, tall * s - 2);
+    const { ccaR, vaR } = neckT2.vessels, names = [['carotid', ccaR], ['vertebral', vaR]];
+    names.forEach(([text, [x, y, r]]) => {
+        Plot.label(ctx, text, x0 - 6, Y(y), { ...small(C.ink), align: 'right' });
+        line(ctx, [[x0 - 4, Y(y)], [X(x + r) - 1, Y(y)]], C.magenta, 1.5);
+    });
+    Plot.label(ctx, 'CSF', x0 + wide * s + 8, Y(-20.5), small(C.ink));
+    line(ctx, [[x0 + wide * s + 5, Y(-20.5)], [X(-6.5), Y(-20.5)]], C.muted, 1.2);
+    return { ctx, x: x0, y: y0, w: wide * s, h: tall * s };
+}
+
+/** Step 3: three protons of the tissue and three of the blood start at these heights (mm) and turn at the speed of the place where they are */
+const STARTS = [-3, 0, 3], ROW = { min: -4.6, max: 11.7 }, LEVEL = -8;      // LEVEL = height of the phase image, z = 0 here
+const RIGHT = 42;                                       // mm, left edge of the neck: just beyond the jugular vein
+/** The neck from the front with its vessels: arteries magenta, veins dark */
+function drawNeck(ctx, X, Y, alpha, dark) {
+    const { neckCor } = FLOW_DATA;
+    drawPicture(ctx, 'neckCor', neckCor.x, neckCor.z, X, Y, alpha);
+    ['ijvR', 'ijvL', ...ARTERIES].forEach(name => {
+        const path = tube(name, -80, 8, X, Y), vein = name.startsWith('ijv');
+        ctx.fillStyle = vein ? '#3a2038' : dark ? '#42203a' : C.magenta; ctx.fill(path);
+        ctx.strokeStyle = vein || dark ? C.magenta : NIGHT; ctx.lineWidth = dark && !vein ? 2 : 1; ctx.stroke(path);
+    });
+}
+function drawProtons(canvas, { t, v, sign, read }) {
+    const { ctx, w, h } = Plot.prepare(canvas), top = 24, scale = (h - 26) / (ROW.max - ROW.min), Z = z => top + (ROW.max - z) * scale;
+    const s = h / 52, across = clamp((w - 64 - 34 * s) / scale, 11.5, 14.5), right = w - 40, left = right - across * scale, wide = Math.min(left - 24, 84 * s);
+    const edge = center('ccaR', LEVEL) + 3.7, tissue = edge - across + 3;    // mm: left edge of the magnified part, and the tissue protons between the two arteries
+    // Where: the neck from the front
+    const X = x => (RIGHT - x) * s, Y = z => (8 - z) * s, box = [X(edge), Y(LEVEL + ROW.max), across * s, (ROW.max - ROW.min) * s];
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, wide, h); ctx.clip();
+    ctx.fillStyle = NIGHT; ctx.fillRect(0, 0, wide, h);
+    drawNeck(ctx, X, Y, 0.55);
+    [['ccaR', 1], ['ijvR', -1], ['vaR', 1], ['ccaL', 1], ['vaL', 1]].forEach(([name, up]) => { const x = X(center(name, -31)); Plot.arrow(ctx, x, Y(-31 - up * 4), x, Y(-31 + up * 4), '#ffffff', 2.5); });
+    ctx.restore();
+    // The magnified part
+    [0, 1].forEach(k => line(ctx, [[box[0] + box[2], box[1] + k * box[3]], [left, k ? h - 2 : top]], 'rgba(210,142,5,0.4)', 1.2));
+    ctx.save(); ctx.beginPath(); ctx.rect(left, top, right - left, h - 2 - top); ctx.clip();
+    ctx.fillStyle = NIGHT; ctx.fillRect(left, top, right - left, h);
+    const XL = x => left + (edge - x) * scale, r = Math.min(1.36 * scale, 26);
+    drawNeck(ctx, XL, z => Z(z - LEVEL), 0.45, true);
+    const color = z => sign ? Plot.speed(0.5 + 0.5 * clamp(1.6 * sign * z / ROW.max, -1, 1)) : '#ffffff';
+    if (sign) { ctx.globalAlpha = 0.16; for (let y = top; y < h; y += 2) { ctx.fillStyle = color(ROW.max - (y - top) / scale); ctx.fillRect(left, y, right - left, 2); } ctx.globalAlpha = 1; }
+    ctx.restore();
+    ctx.strokeStyle = C.yellow; ctx.lineWidth = 1.5; ctx.strokeRect(left, top, right - left, h - 2 - top); ctx.strokeRect(...box);
+
+    // The gradient: a wedge beside the picture, its width = how much faster (orange) or slower (blue) than the average
+    const wx = right + 18;
+    if (sign) for (let y = top; y < h - 2; y++) {
+        const z = ROW.max - (y - top) / scale, len = 15 * sign * z / ROW.max;
+        ctx.fillStyle = color(z); ctx.fillRect(Math.min(wx, wx + len), y, Math.abs(len) + 0.5, 1.5);
+    }
+    line(ctx, [[wx, top], [wx, h - 2]], C.axis, 1.5);
+    Plot.label(ctx, sign === 0 ? 'Gradient: off' : sign < 0 ? 'Gradient: on' : 'Gradient: reversed', w - 4, 9, { align: 'right' });
+
+    const blood = z => XL(center('ccaR', LEVEL + z)), still = () => XL(tissue);
+    [[blood, v, C.magenta], [still, 0, Tissue.gm.color]].forEach(([at, speed, outline]) => STARTS.forEach(start => {
+        const z = start + speed * t, a = gradientPhase(start, speed, t) * DEG, x = at(z), y = Z(z);
+        ctx.fillStyle = 'rgba(6,10,20,0.8)'; ctx.strokeStyle = outline; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+        line(ctx, [[x, y - r - 2], [x, y - r + 3]], outline, 1.8);                                                                 // "in step"
+        Plot.arrow(ctx, x - Math.sin(a) * 0.5 * r, y + Math.cos(a) * 0.5 * r, x + Math.sin(a) * (r - 2), y - Math.cos(a) * (r - 2), color(z), 2.5);
+    }));
+    Plot.label(ctx, S.vPc ? say`blood: ${S.vPc} cm/s ↑` : 'blood: at rest', left, 9, { color: C.magenta });
+    Plot.label(ctx, 'tissue', XL(tissue), top + 12, { align: 'center', color: Tissue.gm.color });
+    if (read) [[blood, v], [still, 0]].forEach(([at, speed]) => {            // the phase that is left, above the protons or below them
+        const above = 3 + speed * t < 7.5, z = speed * t + (above ? 3 : -3);
+        Plot.label(ctx, `${num(Math.round(gradientPhase(0, speed, t)))}°`, at(z), Z(z) + (above ? -1 : 1) * (r + 12), { align: 'center', px: 14, weight: 700 });
+    });
+}
+
+/** Step 3: the phase image. Returns the kind of vessel in whose centre noise alone turns single voxels over, if there is one */
+function drawPhaseImage(canvas, read) {
+    const { ctx, w, h } = Plot.prepare(canvas), { nx, ny } = FLOW_DATA.neckAx, px = Math.min((w - 54) / nx, h / ny), x0 = (w - 52 - nx * px) / 2, y0 = (h - ny * px) / 2;
+    const off = canvas._voxels || (canvas._voxels = document.createElement('canvas')), track = Line(), key = [read, S.vPc, S.venc, !!track].join();
+    if (track) {
+        if (off._key !== key) {
+            off._key = key; off._turned = null; off.width = nx; off.height = ny;
+            const octx = off.getContext('2d'), img = octx.createImageData(nx, ny), anatomy = Pictures.grey('neckAx');
+            for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+                const n = j * nx + i, shown = voxelVelocity(i, j), g = read ? 127.5 + 127.5 * shown / S.venc : anatomy.at[n], f = flowAt(i, j), real = speedOf(f);
+                if (Math.abs(f) > 0.75 && Math.abs(real) <= S.venc && Math.abs(real - shown) > S.venc && off._turned !== 'artery') off._turned = f > 0 ? 'artery' : 'vein';
+                img.data.fill(g, 4 * n, 4 * n + 3); img.data[4 * n + 3] = 255;
+            }
+            octx.putImageData(img, 0, 0);
+        }
+        ctx.globalAlpha = read ? 1 : 0.45; ctx.imageSmoothingEnabled = !read; ctx.drawImage(off, x0, y0, nx * px, ny * px); ctx.globalAlpha = 1;
+        const at = mm => { const p = track.at(mm); return [x0 + p.i * px, y0 + p.j * px]; };
+        line(ctx, [at(0), at(track.long)], C.yellow, 1.5, [4, 3]);
+        const [ax, ay] = at(track.artery), [vx, vy] = at(track.vein), up = 25;
+        Plot.label(ctx, 'artery', ax + 2, ay - up, { align: 'center' }); line(ctx, [[ax + 1, ay - up + 8], [ax, ay - 8]], C.ink, 1.2);
+        Plot.label(ctx, 'vein', vx - 6, vy + up + 6, { align: 'center' }); line(ctx, [[vx - 4, vy + up - 2], [vx - 1, vy + 13]], C.ink, 1.2);
+    }
     if (!read) Plot.label(ctx, 'read after both halves', x0 + nx * px / 2, y0 + ny * px - 14, { align: 'center', px: 13 });
 
     const bar = x0 + nx * px + 8, g = ctx.createLinearGradient(0, y0 + ny * px, 0, y0);
@@ -251,7 +472,7 @@ function drawPhaseImage(canvas, read) {
     ctx.fillStyle = g; ctx.fillRect(bar, y0, 10, ny * px); ctx.strokeStyle = C.axis; ctx.lineWidth = 1; ctx.strokeRect(bar, y0, 10, ny * px);
     [[`+${S.venc}`, 6], ['cm/s', 20], ['0', ny * px / 2], [`−${S.venc}`, ny * px - 6]].forEach(([text, y]) =>
         Plot.label(ctx, text, bar + 14, y0 + y, { px: 11, weight: 500, color: text === 'cm/s' || text === '0' ? C.muted : C.ink }));
-    return turned;
+    return off._turned;
 }
 
 /** Caption for a velocity beyond VENC */
@@ -280,36 +501,34 @@ const steps = [
         run: 'Let the blood flow', duration: 11000, live: ['v'],
         controls: [
             { type: 'range', key: 'v', label: 'Blood velocity', min: 0, max: 100, step: 5, fmt: v => `${v} cm/s` },
-            { type: 'range', key: 'slab', label: 'Slab thickness', min: 5, max: 80, step: 5, fmt: v => `${v} mm` }
+            { type: 'range', key: 'slab', label: 'Slab thickness', min: 15, max: 60, step: 5, fmt: v => `${v} mm` }
         ],
         advanced: [
             { type: 'range', key: 'fa', label: 'Flip angle', min: 5, max: 60, step: 5, fmt: v => `${v}°` },
             { type: 'range', key: 'tr', label: 'TR', min: 10, max: 60, step: 5, fmt: v => `${v} ms` }
         ],
         explain: `
-            <p><b>Time of flight.</b> A spoiled gradient echo with a short TR saturates everything that stays in the slab. The signal of blood depends on the number of pulses it has met: depth in the slab divided by (velocity × TR).</p>
-            <p><b>What helps.</b> Fast flow, a thin slab, a longer TR, and vessels that cross the slab at a right angle. A larger flip angle makes the tissue darker, but also uses up the blood sooner. TOF of the head therefore often uses several thin overlapping slabs, or a flip angle that rises along the slab.</p>
+            <p><b>Time of flight.</b> A spoiled gradient echo with a short TR saturates everything that stays in the slab. The signal of blood depends on the number of pulses it has met: its way through the slab divided by (velocity × TR). An artery that winds has a long way: in the 50 mm slab shown at first, the blood travels about 120 mm to the yellow ring on the middle cerebral artery (MCA).</p>
+            <p><b>What helps.</b> Fast flow, a thin slab, a longer TR, and vessels that cross the slab straight, at a right angle. A larger flip angle makes the tissue darker, but also uses up the blood sooner. TOF of the head therefore often uses several thin overlapping slabs, or a flip angle that rises along the slab.</p>
             <p><b>What goes wrong.</b> Blood that meets many pulses fades: slow blood, as in an aneurysm sac or beyond a tight stenosis, but also fast blood in a vessel that runs within the slab for a long way. In and just behind a stenosis the flow is turbulent as well: the protons of a voxel lose step and the signal drops. TOF therefore makes a stenosis look tighter than it is. A vessel that is missing on TOF is not proof of an occlusion. The reverse also happens: fat and methaemoglobin in a subacute clot are bright because of their short T1, without any flow.</p>
             <p><b>Arteries only.</b> Most veins of the head flow the other way and enter the slab from the top. A saturation band above the slab darkens this blood before it comes in.</p>
-            <p><b>About the model.</b> All blood moves at one speed, without pulsation or a slow layer at the wall. Signal at the n-th pulse: sin α · [M<sub>ss</sub> + (1 − M<sub>ss</sub>)(E₁ cos α)<sup>n−1</sup>], with E₁ = e<sup>−TR/T1</sup> and M<sub>ss</sub> the steady state. Typical values for 1.5 T, blood T1 1480 ms. Arteries are drawn wider than they are, and veins are left out.</p>`,
-        views: [{ id: 'side', title: 'The slab from the side', sub: 'brightness = M along B₀', cls: 'wide' }, { id: 'img', title: 'The image', sub: 'slice at the far end' }],
-        plots: [{ id: 'along', title: 'Signal along the vessel', sub: 'at the last pulse', cls: 'wide' }, { id: 'speed', title: 'Signal in the slice shown' }],
+            <p><b>About the model.</b> All blood moves at one speed, without pulsation or a slow layer at the wall. Signal at the n-th pulse: sin α · [M<sub>ss</sub> + (1 − M<sub>ss</sub>)(E₁ cos α)<sup>n−1</sup>], with E₁ = e<sup>−TR/T1</sup> and M<sub>ss</sub> the steady state. Typical values for 1.5 T, blood T1 1480 ms. The brain and its arteries are those of a healthy volunteer (7 T MRI, OpenNeuro ds003563, CC0). The arteries are extended at the lower end, and veins and small branches are left out.</p>`,
+        views: [{ id: 'side', title: 'The slab from the front', sub: 'brightness = M along B₀', cls: 'wide' }, { id: 'img', title: 'TOF image (MIP)', sub: 'brightest points of the slab' }],
+        plots: [{ id: 'along', title: 'Signal along the carotid artery', sub: 'at the last pulse', cls: 'wide' }, { id: 'speed', title: 'Signal in the yellow ring', sub: 'MCA' }],
         draw(u, l) {
-            const N = pulsesPlayed(), pos = u * N + 1e-9, k = Math.floor(pos), since = pos - k, move = perTR(), at = shownAt(), n = pulsesMet(at);
-            const arrived = k >= n;                                                     // fresh blood was in the slice shown at the last pulse
-            const numbers = drawSlab(l.canvas.side, { u, pos, k, since, move, at, N });
+            const N = pulsesPlayed(), pos = u * N + 1e-9, k = Math.floor(pos), since = pos - k, move = perTR(), at = slabWays().ring, n = pulsesMet(at);
+            const arrived = k >= n;                                                     // fresh blood was in the yellow ring at the last pulse
+            const numbers = drawSlab(l.canvas.side, { u, pos, k, since, move, N });
 
             const fresh = tofSignal(BLOOD, 1), wm = tofSignal(Tissue.wm);
             const signal = z => tofSignal(BLOOD, k >= pulsesMet(z) ? pulsesMet(z) : Infinity);
-            const g = tofSlice.draw(l.canvas.img, { ...perTissue(t => tofSignal(t)), vessel: signal(at) }, { max: fresh });
-            frame(g);
+            drawMip(l.canvas.img, { signal, tissue: wm, max: fresh });
 
             const y = { min: 0, max: 1.12 * fresh, label: 'Signal' }, tissue = { name: 'White matter', color: Tissue.wm.color, dash: [6, 4] };
             Plot.draw(l.canvas.along, {
-                x: { min: -25, max: 85, label: 'Position along the vessel (mm)', ticks: [0, 20, 40, 60, 80] }, y, leftPad: PAD.left, rightPad: PAD.right,
-                bands: [{ x0: 0, x1: S.slab, label: 'slab', color: C.orange }],
-                series: [{ name: 'Blood', color: C.magenta, width: 3, ...curve(signal, 0, S.slab - 0.01, 800) }, { ...tissue, xs: [0, S.slab], ys: [wm, wm] }],
-                vlines: [{ x: at, color: C.yellow, dash: [5, 4] }]
+                x: { min: 0, max: 150, label: 'Way through the slab (mm)' }, y,
+                series: [{ name: 'Blood', color: C.magenta, width: 3, ...curve(signal, 0, at, 1200) }, { ...tissue, xs: [0, 150], ys: [wm, wm] }],
+                vlines: [{ x: at, label: 'yellow ring', color: C.yellow, dash: [5, 4] }]
             });
             const far = v => tofSignal(BLOOD, pulsesMet(at, v * S.tr / 100));
             Plot.draw(l.canvas.speed, {
@@ -325,15 +544,15 @@ const steps = [
                 ? '<strong>Fresh blood comes in</strong> with its full M. The numbers count the pulses that each portion has met. Every pulse uses up part of its M.'
                 : say`<strong>Fresh blood comes in</strong> with its full M. It moves ${+move.toFixed(2)} mm from pulse to pulse. Every pulse that it meets uses up part of its M.`, time];
             if (fresh / wm < 1.7) return [say`<strong>Little contrast.</strong> With this flip angle and TR the tissue keeps ${pct(mBefore(Tissue.wm, Infinity))} of its M. Even fresh blood hardly stands out.`, time];
-            if (ratio >= 1.6) return [say`<strong>The artery is bright.</strong> Pulses met on the way to the slice shown: ${n}. The signal of the blood is ${ratio.toFixed(1)} times that of white matter.`, time];
-            if (ratio >= 1.1) return [say`<strong>The artery fades.</strong> Pulses met on the way to the slice shown: ${n}. The blood is only a little brighter than white matter.`, time];
-            return [say`<strong>The artery disappears.</strong> After ${n} pulses the blood does not stand out from the tissue. An open vessel can look occluded.`, time];
+            if (ratio >= 1.6) return [say`<strong>The artery is bright.</strong> Pulses met on the way to the yellow ring: ${n}. The blood there gives ${ratio.toFixed(1)} times the signal of white matter.`, time];
+            if (ratio >= 1.1) return [say`<strong>The artery fades.</strong> Pulses met on the way to the yellow ring: ${n}. The blood there is only a little brighter than white matter.`, time];
+            return [say`<strong>The artery disappears.</strong> After ${n} pulses the blood in the yellow ring does not stand out from the tissue. An open vessel can look occluded.`, time];
         }
     },
     {
         id: 'void', nav: 'Flow void',
-        question: 'Then why are the same arteries black on a T2 image?',
-        lead: 'On a T2-weighted spin echo the arteries of the same patient are black. A spin echo needs two pulses on the same slice: a 90° pulse and, half an echo time later, a 180° pulse.',
+        question: 'Then why are arteries black on a T2 image?',
+        lead: 'On a T2-weighted spin echo arteries are black, here in the neck. A spin echo needs two pulses on the same slice: a 90° pulse and, half an echo time later, a 180° pulse.',
         predict: {
             q: 'The slice is 5 mm thick, TE is 100 ms, blood flows at 30 cm/s. What happens to blood that got the 90° pulse?',
             options: ['It also gets the 180° pulse and gives an echo', 'It leaves the slice before the 180° pulse: no echo', 'It gives a stronger echo, because it is fresh'],
@@ -351,8 +570,9 @@ const steps = [
             <p><b>Bright in step 1, black here.</b> A gradient echo has no 180° pulse. Blood that was excited in the slice gives its echo even after it has moved out. A spin echo has to hit the same blood twice.</p>
             <p><b>In the clinic.</b> Black carotid and basilar arteries and black large sinuses on T2 images are normal: the blood is fast. When the flow void of an artery is missing, think of slow flow, dissection or occlusion, and check with MRA. In the transverse and sigmoid sinus slow normal flow can also remove the flow void. Compare with other sequences before you call it a thrombosis. A black vessel is not proof of flow either: a fresh clot with deoxyhaemoglobin can be dark too.</p>
             <p><b>Other images.</b> With a short TE (T1, proton density) less blood escapes and the void is weaker. Slow blood that enters the first slices of a stack can even be bright, for the reason shown in step 1. Fast spin echo needs many 180° pulses, so blood misses them even more easily.</p>
-            <p><b>About the model.</b> All blood moves at one speed at a right angle to the slice, and both pulses hit the same sharp slice. TR 4000 ms, typical values for 1.5 T, blood T2 240 ms. Blood that misses the 180° pulse stays dephased by the gradients of the sequence and counts as zero. In the side view the signal fades faster than in real tissue, so that the echo is easy to see. Turbulence is left out; it makes the void stronger.</p>`,
-        views: [{ id: 'side', title: 'The slice from the side', sub: 'brightness = signal', cls: 'wide' }, { id: 'img', title: 'The image', sub: 'every vessel at this velocity' }],
+            <p><b>About the model.</b> All blood moves at one speed at a right angle to the slice, and both pulses hit the same sharp slice. TR 4000 ms, typical values for 1.5 T, blood T2 240 ms. Blood that misses the 180° pulse stays dephased by the gradients of the sequence and counts as zero. In the front view the signal fades faster than in real tissue, so that the echo is easy to see. Turbulence is left out; it makes the void stronger. So is the slow blood near the wall, which can leave a thin bright rim.</p>
+            <p><b>The pictures</b> show the neck of a healthy volunteer (3 T MRI, OpenNeuro ds005616, CC0). The signal in the arteries is computed. The rest is a measured T2 image; its brightness at other TE is an estimate. The spinal cord has the values of grey matter.</p>`,
+        views: [{ id: 'side', title: 'The slice from the front', sub: 'brightness = signal', cls: 'wide' }, { id: 'img', title: 'The image', sub: 'every artery at this velocity' }],
         plots: [{ id: 'speed', title: 'Echo signal for each blood velocity' }],
         draw(u, l) {
             const PULSE = 0.42, GO_ON = 0.56, ECHO = 0.92;                               // the 180° pulse is drawn out; the rest runs evenly
@@ -362,15 +582,14 @@ const steps = [
             drawSpinEcho(l.canvas.side, { u, t, half, flash, share, stage: u === 0 ? 'before' : u < PULSE ? 'first' : read ? 'echo' : 'second' });
 
             const full = echoSignal(BLOOD), tissue = perTissue(echoSignal), max = Math.max(full, ...Object.values(tissue));
-            const g = echoSlice.draw(l.canvas.img, { ...tissue, vessel: read ? full * share : tissue.csf }, { max, alpha: read ? 1 : 0.3 });
-            frame(g);
+            const g = drawT2(l.canvas.img, { blood: read ? full * share : null, max });
             if (!read) Plot.label(g.ctx, 'read at TE', g.x + g.w / 2, g.y + g.h / 2, { align: 'center', px: 13 });
 
-            const level = k => ({ name: Tissue[k].name, color: Tissue[k].color, dash: [6, 4], xs: [0, 60], ys: [tissue[k], tissue[k]] });
+            const level = (k, name) => ({ name, color: Tissue[k].color, dash: [6, 4], xs: [0, 60], ys: [tissue[k], tissue[k]] });
             Plot.draw(l.canvas.speed, {
                 x: { min: 0, max: 60, label: 'Blood velocity (cm/s)' }, y: { min: 0, max: 1, label: 'Signal', ticks: [0, 0.5, 1] },
                 bands: [{ x0: 10, x1: 20, color: C.magenta }, { x0: 30, x1: 60, color: C.magenta }],
-                series: [level('csf'), level('gm'), { name: 'Blood', color: C.magenta, width: 3, ...(read ? curve(v => full * bothPulses(v), 0, 60, 600) : UNKNOWN) }],
+                series: [level('csf', 'CSF'), level('gm', 'Spinal cord'), { name: 'Blood', color: C.magenta, width: 3, ...(read ? curve(v => full * bothPulses(v), 0, 60, 600) : UNKNOWN) }],
                 points: read ? [{ x: S.vSe, y: full * share, color: C.magenta, label: 'now' }] : [],
                 after(ctx, m) {
                     const style = { align: 'center', color: C.muted, px: m.fs, weight: 500 }, y = m.Y(1) + 9;
@@ -414,9 +633,9 @@ const steps = [
             <p><b>Choosing VENC.</b> Too low: the fastest blood, usually in the centre of the vessel, is aliased. Too high: slow flow is lost in noise. A common rule is 20 to 25% above the highest velocity expected. Typical choices are about 80 to 100 cm/s for arteries inside the skull, 100 to 150 cm/s for the carotid artery in the neck, 150 to 200 cm/s for the aorta, 20 to 40 cm/s for veins, and 10 to 20 cm/s for CSF in the aqueduct, more in normal pressure hydrocephalus.</p>
             <p><b>Other phases.</b> Field inhomogeneity also changes the phase. The scanner repeats the measurement without the gradient pair and subtracts the two. Only the phase of motion is left. (Many scanners use two opposite pairs of half the strength, with the same result.)</p>
             <p><b>Compare with diffusion (2.4).</b> There a much stronger gradient pair meets random motion: the phases differ from proton to proton and the signal drops. Here all protons of a voxel move together: the signal stays, and only its phase changes. Velocity × area of the vessel gives the flow in ml/s, if the slice crosses the vessel at a right angle.</p>
-            <p><b>About the model.</b> Two gradient halves of 3 ms each, 1.3 mT/m at a VENC of 100 cm/s. In both vessels the velocity falls from the centre to the wall. The vein flows the other way at up to 25 cm/s. Typical velocities, voxels of 0.5 mm, phase noise of 8°.</p>`,
+            <p><b>About the model.</b> Two gradient halves of 3 ms each, 1.3 mT/m at a VENC of 100 cm/s. The velocity falls from the centre of a vessel to its wall. The jugular veins flow the other way at up to 30 cm/s, the vertebral arteries at 60% of the velocity in the carotid arteries. Typical velocities, voxels of 0.7 mm, phase noise of 8°. The neck is the one of step 2, higher up: the velocities are computed, the anatomy is real.</p>`,
         views: [{ id: 'row', title: 'Protons in the gradient', sub: 'colour = precession speed', cls: 'wide' }, { id: 'img', title: 'Phase image', sub: 'bright = to the head' }],
-        plots: [{ id: 'phases', title: 'Phase of the ten protons' }, { id: 'profile', title: 'Velocity along the yellow line' }],
+        plots: [{ id: 'phases', title: 'Phase of the six protons' }, { id: 'profile', title: 'Velocity along the yellow line' }],
         link: { label: 'Continue: 2.6 Perfusion →', href: 'perfusion.html' },
         draw(u, l) {
             const REVERSE = 0.45, OFF = 0.9, t = HALF * (phase(u, 0, REVERSE) + phase(u, REVERSE, OFF)), read = u >= OFF;
@@ -432,24 +651,24 @@ const steps = [
                 bands: [{ x0: 0, x1: HALF, label: 'gradient', color: C.violet }, { x0: HALF, x1: 2 * HALF, label: 'reversed', color: C.violet }],
                 series: [...line('Tissue', 0, '#94a3b8', 1.5), ...line('Blood', v, C.magenta, 2)]
             });
-            const at = i => (i + 0.5) * VOXELS.size, row = Math.floor(VOXELS.ny / 2), across = Array.from({ length: VOXELS.nx }, (_, i) => i);
+            const track = Line(), long = track ? track.long : 25, dots = track ? Array.from({ length: Math.floor(long / track.size) }, (_, i) => (i + 0.5) * track.size) : [];
             const top = 1.2 * Math.max(V, S.vPc), close = V < 0.6 * top;                 // close = the lines at ±VENC leave no room for two labels
             Plot.draw(l.canvas.profile, {
-                x: { min: 0, max: VOXELS.nx * VOXELS.size, label: 'Position (mm)' }, y: { min: -top, max: top, label: 'Velocity (cm/s)', ticks: close ? [-S.vPc, 0, S.vPc] : [-V, 0, V] },
+                x: { min: 0, max: long, label: 'Position (mm)' }, y: { min: -top, max: top, label: 'Velocity (cm/s)', ticks: close ? [-S.vPc, 0, S.vPc] : [-V, 0, V] },
                 series: [
-                    { name: 'True velocity', color: C.magenta, dash: [6, 4], ...curve(x => trueVelocity(x), 0, VOXELS.nx * VOXELS.size, 300) },
-                    { name: 'Shown by the image', color: '#ffffff', dots: true, dotR: 2.5, xs: across.map(at), ys: across.map(i => read ? voxelVelocity(i, row) : NaN) }
+                    { name: 'True velocity', color: C.magenta, dash: [6, 4], ...(track ? curve(track.truth, 0, long, 300) : UNKNOWN) },
+                    { name: 'Shown by the image', color: '#ffffff', dots: true, dotR: 2.5, xs: dots, ys: dots.map(mm => read ? track.shown(mm) : NaN) }
                 ],
                 hlines: [{ y: V, label: close ? '±VENC' : '+VENC' }, { y: -V, label: close ? '' : '−VENC' }]
             });
 
             const time = `${t.toFixed(1)} ms`;
-            if (u === 0) return ['<strong>All in step.</strong> Five protons in the tissue and five in the blood start at the same places.', time];
-            if (u < REVERSE) return ['<strong>Gradient on.</strong> The precession speed depends on the place, so the arrows wind up along the row, in the tissue and in the blood.', time];
+            if (u === 0) return ['<strong>All in step.</strong> Three protons in the tissue and three in the blood start at the same heights.', time];
+            if (u < REVERSE) return ['<strong>Gradient on.</strong> The precession speed depends on the height, so the arrows of each column fan out, in the tissue and in the blood.', time];
             if (!read) return [S.vPc ? '<strong>Gradient reversed.</strong> The tissue unwinds exactly. The blood has moved to another place in the meantime, so its two halves do not cancel.'
                 : '<strong>Gradient reversed.</strong> All arrows unwind exactly, in the tissue and in the blood, because nothing has moved.', time];
             if (S.vPc > V) return [aliasing(S.vPc, 'artery'), time];
-            if (-VEIN.v > V) return [aliasing(VEIN.v, 'vein'), time];
+            if (-VEIN > V) return [aliasing(VEIN, 'vein'), time];
             if (S.vPc === 0) return ['<strong>Nothing is left in the artery.</strong> Without motion the two halves cancel, in the blood as in the tissue. Only the vein still flows.', time];
             if (flipped) return [flipped === 'artery' ? '<strong>At the limit.</strong> The phase in the centre of the artery is close to 180°. Noise already gives single voxels the wrong sign.'
                 : '<strong>At the limit.</strong> The phase in the centre of the vein is close to −180°. Noise already gives single voxels the wrong sign.', time];
@@ -460,4 +679,4 @@ const steps = [
 ];
 
 const lesson = new Lesson({ steps, state: S, fresh: true });
-Brain.load().then(() => lesson.redraw());
+Pictures.load().then(() => lesson.redraw());

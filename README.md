@@ -58,7 +58,7 @@ Colours keep one meaning throughout: white = M, the sum and the signal; blue, gr
 
 ## Part 2: Contrast
 
-Six lessons. All of them use the same brain slice and one table of tissues (`common/contrast.js`), so a tissue has the same values and the same colour everywhere. Order of tissues: fat, white matter, grey matter, CSF (T1 gets longer). Colours: blue = T1, aqua = T2, yellow = T2*, orange = RF, violet = gradients, green = contrast agent; magenta = disease in 2.1 to 2.4 and blood in 2.5 and 2.6.
+Six lessons. All of them use one table of tissues (`common/contrast.js`), so a tissue has the same values and the same colour everywhere, and all but 2.5 use the same brain slice. Order of tissues: fat, white matter, grey matter, CSF (T1 gets longer). Colours: blue = T1, aqua = T2, yellow = T2*, orange = RF, violet = gradients, green = contrast agent; magenta = disease in 2.1 to 2.4 and blood in 2.5 and 2.6.
 
 ### 2.1 Tissue Contrast
 
@@ -105,9 +105,11 @@ Six lessons. All of them use the same brain slice and one table of tissues (`com
 
 **[Launch 2.5](https://znee.github.io/MRphysics_simulation/part2/flow.html)**
 
-1. **Inflow**: fresh blood is bright (time-of-flight MRA)
-2. **Flow void**: blood that leaves the slice between the pulses gives no spin echo
-3. **Phase contrast**: velocity from phase, VENC and aliasing
+1. **Inflow**: fresh blood is bright (time-of-flight MRA). Slab and maximum intensity projection of a real arterial tree
+2. **Flow void**: blood that leaves the slice between the pulses gives no spin echo, shown in the carotid and vertebral arteries
+3. **Phase contrast**: velocity from phase, VENC and aliasing in a slice through the neck
+
+The anatomy is real, the signal of the blood is computed. `part2/flow_data.js` was made from two public MRI data sets of healthy volunteers, both CC0: head, 7 T, Lüsebrink et al., [OpenNeuro ds003563](https://doi.org/10.18112/openneuro.ds003563.v1.0.1); neck, 3 T, [OpenNeuro ds005616](https://doi.org/10.18112/openneuro.ds005616.v1.1.6).
 
 ### 2.6 Perfusion
 
