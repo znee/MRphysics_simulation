@@ -6,7 +6,12 @@
  */
 const COURSE = [
     { n: 1, title: 'Signal', lessons: [['part1/index.html', 'NMR signal']] },
-    { n: 2, title: 'Contrast', lessons: [['part2/index.html', 'Tissue contrast']] },
+    {
+        n: 2, title: 'Contrast', lessons: [
+            ['part2/index.html', 'Tissue contrast'], ['part2/inversion.html', 'Inversion recovery'], ['part2/agent.html', 'Contrast agents'],
+            ['part2/diffusion.html', 'Diffusion'], ['part2/flow.html', 'Flow'], ['part2/perfusion.html', 'Perfusion']
+        ]
+    },
     { n: 3, title: 'Encoding', lessons: [['part3/fourier.html', 'Fourier transform'], ['part3/index.html', 'Gradient encoding']] },
     { n: 4, title: 'k-Space', lessons: [['part4/geometry.html', 'k-space geometry'], ['part4/index.html', 'Image quality & artifacts']] },
     { n: 5, title: 'Susceptibility', lessons: [['part5/index.html', 'Field maps & QSM']] },
@@ -42,10 +47,13 @@ I18N.page();
     // Lessons inside this Part (only when there is more than one)
     if (current.part.lessons.length > 1) {
         const tabs = document.createElement('nav');
-        tabs.className = 'lesson-tabs';
+        tabs.className = `lesson-tabs${current.part.lessons.length > 3 ? ' many' : ''}`;
         tabs.setAttribute('aria-label', say`Lessons in Part ${current.part.n}`);
         tabs.innerHTML = current.part.lessons.map(([href, title], i) =>
-            link(href, `${current.part.n}.${i + 1} ${say(title)}`, href === here ? 'active' : '', href === here)).join('');
-        (document.querySelector('.main-header, header') || app).appendChild(tabs);
+            link(href, `<b>${current.part.n}.${i + 1}</b> <span>${say(title)}</span>`, href === here ? 'active' : '', href === here)).join('');
+        [...tabs.children].forEach((a, i) => { a.title = say(current.part.lessons[i][1]); });      // small screens show only the number
+        const header = document.querySelector('.main-header, header') || app;
+        header.classList.toggle('many-lessons', current.part.lessons.length > 3);
+        header.appendChild(tabs);
     }
 })();

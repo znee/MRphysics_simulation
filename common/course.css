@@ -15,6 +15,15 @@
 .lesson-tabs a { padding: 6px 12px; border-radius: 7px; font-size: 0.85rem; font-weight: 500; color: #a3b1c6; text-decoration: none; white-space: nowrap; }
 .lesson-tabs a:hover { color: #f1f5f9; }
 .lesson-tabs a.active { background: #334155; color: #f1f5f9; }
+.lesson-tabs b { font-weight: inherit; }
+/* Many lessons in one Part: the tabs need the room of the subtitle, on small screens only the open lesson shows its name */
+.lesson-tabs.many a { padding: 6px 10px; }
+@media (max-width: 1500px) {
+    .many-lessons .subtitle { display: none; }
+}
+@media (max-width: 1080px) {
+    .lesson-tabs.many a:not(.active) span { display: none; }
+}
 
 @media (max-width: 1080px) {
     .course-parts a span { display: none; }
@@ -32,6 +41,8 @@
     .main-header { flex-wrap: wrap; }
     .lesson-tabs { margin-left: 0; width: 100%; }
     .lesson-tabs a { flex: 1; text-align: center; padding: 6px; font-size: 0.8rem; white-space: normal; }
+    .lesson-tabs.many a { padding: 6px 4px; white-space: nowrap; }
+    .lesson-tabs.many a.active { flex: 4; }
 }
 @media (max-width: 380px) {
     .course-bar { gap: 2px; }

@@ -15,8 +15,12 @@ I18N.add({
         '자석, RF pulse, rotating frame, decay, echo, steady state',
     'Why is this tissue bright on one image and dark on another?':
         '같은 조직이 왜 어떤 영상에서는 밝고 어떤 영상에서는 어두울까요?',
-    'TR, TE, TI and flip angle in SE, GRE and IR':
-        'SE, GRE, IR에서의 TR, TE, TI, flip angle',
+    'TR, TE, flip angle, T2* and bleeds':
+        'TR, TE, flip angle, T2*와 hemorrhage',
+    'Gadolinium, enhancement':
+        'Gadolinium, 조영증강',
+    'Simulator: all settings on one page →':
+        '시뮬레이터: 모든 설정을 한 화면에서 →',
     'How does the scanner know where a signal comes from?':
         '스캐너는 signal이 어디에서 왔는지 어떻게 알까요?',
     'From waves to spectra to images':
@@ -42,7 +46,16 @@ I18N.add({
 }, [
     '<span>1</span>Signal',
     '<span>2</span>Contrast',
-    'Tissue contrast',
+    '2.1 Tissue contrast',
+    '2.2 Inversion recovery',
+    'FLAIR, STIR, PSIR',
+    '2.3 Contrast agents',
+    '2.4 Diffusion',
+    'DWI, b-value, ADC',
+    '2.5 Flow',
+    'Inflow, flow void, phase contrast',
+    '2.6 Perfusion',
+    'DSC, ASL',
     '<span>3</span>Encoding',
     '3.1 Fourier transform',
     '3.2 Gradient encoding',

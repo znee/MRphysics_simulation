@@ -36,12 +36,33 @@ const Brain = (() => {
     /** Spin-echo signal of a tissue */
     const signal = (t, TR, TE) => t.pd * (1 - Math.exp(-TR / t.T1)) * Math.exp(-TE / t.T2);
 
-    /** n×n image (row 0 at the top) with values[label] averaged over each voxel; null until loaded */
-    function image(n, values) {
+    /**
+     * Label map with lesions or vessels added; null until loaded.
+     * shapes: [{ label, x, y, rx, ry?, angle?, wobble?, on? }] in pixels of the 512 map; on = labels that may be replaced.
+     */
+    function withShapes(shapes) {
         if (!labels) return null;
+        const map = labels.slice();
+        shapes.forEach(({ label, x, y, rx, ry = rx, angle = 0, wobble = 0, on }) => {
+            const c = Math.cos(angle), s = Math.sin(angle), reach = Math.ceil(Math.max(rx, ry) * (1 + 2 * wobble));
+            for (let j = Math.max(0, Math.floor(y - reach)); j <= Math.min(SIZE - 1, y + reach); j++) {
+                for (let i = Math.max(0, Math.floor(x - reach)); i <= Math.min(SIZE - 1, x + reach); i++) {
+                    const u = ((i - x) * c + (j - y) * s) / rx, v = ((j - y) * c - (i - x) * s) / ry, a = Math.atan2(v, u);
+                    const edge = 1 + wobble * (Math.sin(3 * a + x) + 0.6 * Math.sin(5 * a + y));      // an uneven outline
+                    const k = j * SIZE + i;
+                    if (Math.hypot(u, v) <= edge && (!on || on.includes(labels[k]))) map[k] = label;
+                }
+            }
+        });
+        return map;
+    }
+
+    /** n×n image (row 0 at the top) with values[label] averaged over each voxel; null until loaded */
+    function image(n, values, map = labels) {
+        if (!map) return null;
         const f = SIZE / n, out = new Float64Array(n * n);
         for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-            out[Math.floor(y / f) * n + Math.floor(x / f)] += values[labels[y * SIZE + x]] / (f * f);
+            out[Math.floor(y / f) * n + Math.floor(x / f)] += values[map[y * SIZE + x]] / (f * f);
         }
         return out;
     }
@@ -53,5 +74,5 @@ const Brain = (() => {
         return image(n, values);
     }
 
-    return { load, image, spinEcho, signal, tissues };
+    return { load, image, withShapes, spinEcho, signal, tissues };
 })();

@@ -115,7 +115,7 @@ const Plot = (() => {
             ctx.globalAlpha = 0.16; ctx.fillStyle = b.color || C.yellow;
             ctx.fillRect(Math.min(a, z), m.t, Math.abs(z - a), ph);
             ctx.globalAlpha = 1;
-            if (b.label) label(ctx, b.label, (a + z) / 2, m.t - 9, w, m);
+            if (b.label) topLabel(ctx, b.label, (a + z) / 2, m.t - 9, w, m);
         });
 
         // Grid and ticks
@@ -184,7 +184,7 @@ const Plot = (() => {
             ctx.strokeStyle = l.color || C.muted; ctx.lineWidth = 1.5; ctx.setLineDash(l.dash || []);
             const up = (l.row || 0) * (fs + 3);
             ctx.beginPath(); ctx.moveTo(X(l.x), m.t - up); ctx.lineTo(X(l.x), m.t + ph); ctx.stroke(); ctx.setLineDash([]);
-            if (l.label) label(ctx, l.label, X(l.x), m.t - 9 - up, w, m);
+            if (l.label) topLabel(ctx, l.label, X(l.x), m.t - 9 - up, w, m);
         });
         // Names at the right end of the curves, kept apart
         let last = Infinity;
@@ -218,7 +218,7 @@ const Plot = (() => {
         drawHover(canvas, ctx, spec, w, h, fs, xFmt, yFmt);
     }
 
-    function label(ctx, text, x, y, w, m) {
+    function topLabel(ctx, text, x, y, w, m) {
         text = say(text);
         const half = ctx.measureText(text).width / 2;
         ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -340,6 +340,22 @@ const Plot = (() => {
         ctx.fillText(text, x, y);
     }
 
+    /**
+     * Text with a dark rim, readable on top of a picture. Moved sideways where it would leave the canvas (keep: false = never).
+     * Returns the x of its left end; ctx.font stays set.
+     */
+    function label(ctx, text, x, y, { align = 'left', color = C.ink, px = 12, weight = 600, rim = C.surface, keep = true } = {}) {
+        const t = say(text);
+        ctx.font = `${weight} ${px}px ${FONT}`;
+        const width = ctx.measureText(t).width;
+        let left = x - (align === 'center' ? width / 2 : align === 'right' ? width : 0);
+        if (keep) left = Math.max(3, Math.min(ctx.canvas.clientWidth - 3 - width, left));
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        if (rim) { ctx.strokeStyle = rim; ctx.lineWidth = 4; ctx.strokeText(t, left, y); }
+        ctx.fillStyle = color; ctx.fillText(t, left, y);
+        return left;
+    }
+
     /** Paint an n×n array as a grey image, letterboxed into the canvas. Returns its rectangle. */
     function image(canvas, data, n, { min = 0, max = 1, smooth = false } = {}) {
         const { ctx, w, h } = prepare(canvas);
@@ -359,5 +375,5 @@ const Plot = (() => {
         return { ctx, x, y, size, w, h };
     }
 
-    return { C, FONT, speed, draw, prepare, curve, arrow, fitText, image };
+    return { C, FONT, speed, draw, prepare, curve, arrow, fitText, label, image };
 })();
