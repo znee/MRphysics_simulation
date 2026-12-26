@@ -187,6 +187,10 @@ I18N.add({
         'White matter에 남은 signal은 <strong>{0}</strong>입니다. ADC는 <strong>{1} × 10⁻³ mm²/s</strong>입니다.',
     'White matter has its full signal. Its ADC is still unknown.':
         'White matter의 signal은 아직 그대로입니다. ADC는 아직 알 수 없습니다.',
+    'Same brightness scale at every b':
+        '모든 b에서 같은 밝기 기준',
+    'same brightness scale at every b':
+        '모든 b에서 같은 밝기 기준',
     'Noise (% of white matter at b = 0)':
         'Noise (b = 0에서 white matter의 %)',
     '<b>The b-value</b> is b = γ² G² δ² (Δ − δ/3), with the gradient strength G, the duration δ of a pulse and the time Δ from one start to the other. With δ = 20 ms and Δ = 47 ms, 29 mT/m give b = 1000 s/mm². The slider changes G.':
@@ -197,16 +201,16 @@ I18N.add({
         '<b>왜 b = 1000일까요?</b> b가 작으면 줄어든 signal이 noise와 비슷하고, b가 크면 남는 signal이 적습니다. 뇌에서는 보통 그 중간인 1000 s/mm²를 씁니다. “추가 설정”에서 noise를 바꾸면 두 경우를 모두 볼 수 있습니다.',
     '<b>Limits.</b> Below b of about 200, blood flow in the capillaries adds to the loss. Far above 1000 the lines of real tissue are no longer straight.':
         '<b>한계.</b> b가 약 200보다 작으면 모세혈관의 혈류도 signal을 줄입니다. b가 1000보다 훨씬 크면 실제 조직의 선은 더 이상 직선이 아닙니다.',
-    '<b>About the model.</b> One ADC per tissue, typical values of adults: CSF 3.0, grey matter 0.85, white matter 0.70. TR 5000 ms, TE 80 ms. The scalp is missing because its fat is suppressed, as in almost every DWI.':
-        '<b>모델에 대하여.</b> 조직마다 성인의 대표적인 ADC 값을 하나씩 썼습니다. CSF 3.0, gray matter 0.85, white matter 0.70입니다. TR은 5000 ms, TE는 80 ms입니다. 거의 모든 DWI처럼 fat suppression을 적용했으므로 scalp이 보이지 않습니다.',
+    '<b>About the model.</b> One ADC per tissue, typical values of adults: CSF 3.0, grey matter 0.85, white matter 0.70. TR 5000 ms, TE 80 ms. The slice is that of a real head: a 7 T MRI, split into tissues. The scalp is missing because its fat is suppressed, as in almost every DWI. The brightness of the image is scaled to white matter, as at the workstation. So white matter looks the same at every b, and its loss shows in the curves and in the growing noise. Tick “Same brightness scale at every b” under “More controls” to see the image get darker.':
+        '<b>모델에 대하여.</b> 조직마다 성인의 대표적인 ADC 값을 하나씩 썼습니다. CSF 3.0, gray matter 0.85, white matter 0.70입니다. TR은 5000 ms, TE는 80 ms입니다. Slice는 실제 머리의 7 T MRI를 조직별로 나눈 것입니다. 거의 모든 DWI처럼 fat suppression을 적용했으므로 scalp이 보이지 않습니다. 영상의 밝기는 판독 화면에서처럼 white matter에 맞추었습니다. 그래서 white matter는 어느 b에서나 똑같아 보이고, 줄어든 signal은 곡선과 점점 커지는 noise에서 드러납니다. “추가 설정”에서 “모든 b에서 같은 밝기 기준”을 켜면 영상이 어두워지는 것을 볼 수 있습니다.',
     'Grey matter':
         'Gray matter',
     'Image at this b-value':
         '이 b-value의 영상',
-    'brightness scale fixed':
-        '밝기 기준 고정',
-    'from b = 0 and this image':
-        'b = 0과 이 영상으로 계산',
+    'from two images':
+        '두 영상으로 계산',
+    'brightness scaled to white matter':
+        '밝기는 white matter 기준',
     'Raise b':
         'b를 올려 보세요',
     'two images are needed':
@@ -331,8 +335,8 @@ I18N.add({
         '<b>Trace image.</b> 스캐너는 서로 직각인 방향을 적어도 세 개 측정합니다. 세 영상을 곱한 다음 세제곱근을 구합니다(geometric mean). 이렇게 하면 ADC를 평균한 것과 같습니다. Signal을 그냥 평균하면 방향의 영향이 영상에 조금 남습니다. 평소에 보는 DWI와 ADC map은 이렇게 합친 영상입니다.',
     '<b>From directions to tracts.</b> With six or more directions the scanner can calculate, for every pixel, in which direction water moves most easily. This is diffusion tensor imaging (DTI). The usual colours are red for left to right, green for front to back, and blue for head to foot.':
         '<b>방향에서 tract로.</b> 여섯 방향 이상을 측정하면 물이 어느 쪽으로 가장 쉽게 움직이는지 pixel마다 계산할 수 있습니다. 이것이 diffusion tensor imaging(DTI)입니다. 보통 좌우 방향은 빨간색, 앞뒤 방향은 초록색, 위아래(머리에서 발) 방향은 파란색으로 표시합니다.',
-    '<b>About the model.</b> ADC along the fibres 1.7, across them 0.2 × 10⁻³ mm²/s, typical of the corpus callosum and the pyramidal tract. The three tracts are drawn into the slice by hand, each with one direction. The part of the internal capsule drawn here is the posterior limb, where the pyramidal tract runs from head to foot. Most fibres of the anterior limb run from front to back. The cells on the left are those of step 1, stretched. Real axons are only about 1 µm thick.':
-        '<b>모델에 대하여.</b> ADC는 fiber를 따라서는 1.7, 가로질러서는 0.2 × 10⁻³ mm²/s로 두었습니다. Corpus callosum과 pyramidal tract의 대표적인 값입니다. 세 tract는 slice에 손으로 그려 넣었고 방향은 하나씩입니다. 여기에 그린 부분은 internal capsule의 posterior limb이며, pyramidal tract가 위아래로 지나갑니다. Anterior limb의 fiber는 대부분 앞뒤로 달립니다. 왼쪽 그림의 세포는 1단계의 세포를 길게 늘인 것입니다. 실제 axon의 굵기는 약 1 µm에 지나지 않습니다.',
+    '<b>About the model.</b> ADC along the fibres 1.7, across them 0.2 × 10⁻³ mm²/s, typical of the corpus callosum and the pyramidal tract. The three tracts are drawn into the slice by hand, each with one direction. Only the front part of the corpus callosum (genu) lies in this slice. The part of the internal capsule drawn here is the posterior limb, where the pyramidal tract runs from head to foot. Most fibres of the anterior limb run from front to back. The cells on the left are those of step 1, stretched. Real axons are only about 1 µm thick.':
+        '<b>모델에 대하여.</b> ADC는 fiber를 따라서는 1.7, 가로질러서는 0.2 × 10⁻³ mm²/s로 두었습니다. Corpus callosum과 pyramidal tract의 대표적인 값입니다. 세 tract는 slice에 손으로 그려 넣었고 방향은 하나씩입니다. 이 slice에는 corpus callosum의 앞부분(genu)만 들어 있습니다. 여기에 그린 부분은 internal capsule의 posterior limb이며, pyramidal tract가 위아래로 지나갑니다. Anterior limb의 fiber는 대부분 앞뒤로 달립니다. 왼쪽 그림의 세포는 1단계의 세포를 길게 늘인 것입니다. 실제 axon의 굵기는 약 1 µm에 지나지 않습니다.',
     'after {0} ms':
         '{0} ms 뒤',
     'One direction':
@@ -345,10 +349,10 @@ I18N.add({
         'Gradient와 fiber 사이의 각도 (°)',
     'Angle (°)':
         '각도 (°)',
-    'mean ADC of three directions: {0}':
-        '세 방향의 평균 ADC: {0}',
-    'mean ADC: {0}':
-        '세 방향의 평균 ADC: {0}',
+    'signal at the mean ADC of three directions: {0}':
+        '세 방향의 평균 ADC일 때 signal: {0}',
+    'signal at the mean ADC: {0}':
+        '평균 ADC일 때 signal: {0}',
     '<strong>Left to right.</strong> The gradient runs along the callosal fibres, so the corpus callosum is dark. The internal capsule and the optic radiation are bright.':
         '<strong>좌우 방향.</strong> Gradient가 corpus callosum의 fiber와 나란하므로 corpus callosum이 어둡습니다. Internal capsule과 optic radiation은 밝습니다.',
     '<strong>Front to back.</strong> The gradient crosses the fibres of the corpus callosum and the internal capsule. Both look bright, although nothing is wrong with them.':

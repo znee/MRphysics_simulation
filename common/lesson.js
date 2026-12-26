@@ -77,7 +77,10 @@ class Controls {
  *   predict: { q, options, answer, feedback },
  *   controls: [], advanced: [],
  *   views: [panel], plots: [panel]     panel = { id, title, sub?, cls? } → one canvas each
+ *   upright: true                      the views are upright pictures: the plots stand beside them, so that both get the full height
+ *   tall: true                         more height for the views than for the plots
  *   run (button label) + duration (ms) only for steps that play over time,
+ *   atEnd: true                        before the run the panels show its end (runState 'idle'), and the scrubber stands there
  *   live: [key]                        controls that show the end of the run when they are moved before it
  *   setup(lesson)                      called once when the step opens
  *   draw(u, lesson) → caption | [caption, time]     u = progress 0..1
@@ -117,7 +120,7 @@ class Lesson extends Controls {
         this.scrub = document.getElementById('scrub');
         this.scrub.addEventListener('input', () => {
             this.u = this.scrub.value / 1000;
-            this.setRunState(this.u >= 1 ? 'done' : this.u > 0 ? 'paused' : 'idle');
+            this.setRunState(this.u >= 1 ? 'done' : this.u > 0 || this.step.atEnd ? 'paused' : 'idle');
             this.redraw();
         });
         this.buildStepper();
@@ -193,6 +196,7 @@ class Lesson extends Controls {
         fill('views', this.step.views);
         fill('plots', this.step.plots);
         document.getElementById('views').classList.toggle('stack-mobile', (this.step.views || []).length > 1);
+        ['upright', 'tall'].forEach(k => document.querySelector('.stage').classList.toggle(k, !!this.step[k]));
         document.querySelector('.scrub').hidden = !this.step.run;
     }
 
@@ -204,7 +208,7 @@ class Lesson extends Controls {
         const [text, time] = Array.isArray(out) ? out : [out, ''];
         this.caption(say(text || ''), say(time));
         if (box.offsetHeight !== before) this.step.draw(this.u, this);     // the panels changed size with the caption
-        this.scrub.value = Math.round(this.u * 1000);
+        this.scrub.value = this.step.atEnd && this.runState === 'idle' ? 1000 : Math.round(this.u * 1000);
         document.getElementById('btn-reset').disabled = this.runState === 'idle' && !this.touched();
         this.refresh();
     }

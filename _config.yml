@@ -1,0 +1,7 @@
+# GitHub Pages: files that stay in the repository but are not published.
+# Lesson 2.6, Perfusion. To publish it again: remove these lines, move it from `drafts` to `lessons`
+# in common/course.js, add it to index.html, ko.js, common/ko.js and README.md, and lead the last link of part2/flow.js and part2/flow.ko.js there.
+exclude:
+  - part2/perfusion.html
+  - part2/perfusion.js
+  - part2/perfusion.ko.js

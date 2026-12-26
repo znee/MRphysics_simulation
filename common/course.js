@@ -9,8 +9,10 @@ const COURSE = [
     {
         n: 2, title: 'Contrast', lessons: [
             ['part2/index.html', 'Tissue contrast'], ['part2/inversion.html', 'Inversion recovery'], ['part2/agent.html', 'Contrast agents'],
-            ['part2/diffusion.html', 'Diffusion'], ['part2/flow.html', 'Flow'], ['part2/perfusion.html', 'Perfusion']
-        ]
+            ['part2/diffusion.html', 'Diffusion'], ['part2/flow.html', 'Flow']
+        ],
+        // Kept in the repository but not on the site: no link leads there, and _config.yml leaves the files out
+        drafts: [['part2/perfusion.html', 'Perfusion']]
     },
     { n: 3, title: 'Encoding', lessons: [['part3/fourier.html', 'Fourier transform'], ['part3/index.html', 'Gradient encoding']] },
     { n: 4, title: 'k-Space', lessons: [['part4/geometry.html', 'k-space geometry'], ['part4/index.html', 'Image quality & artifacts']] },
@@ -24,6 +26,7 @@ I18N.page();
     const parts = location.pathname.split('/');
     const file = parts.pop() || 'index.html';
     const here = `${parts.pop()}/${file}`;
+    COURSE.forEach(p => p.lessons.push(...(p.drafts || []).filter(([href]) => href === here)));     // a draft opened from disk gets its navigation too
     const all = COURSE.flatMap(p => p.lessons.map(l => ({ part: p, href: l[0], title: l[1] })));
     const index = all.findIndex(l => l.href === here);
     if (index < 0) return;

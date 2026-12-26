@@ -54,8 +54,6 @@ I18N.add({
     'DWI, b-value, ADC',
     '2.5 Flow',
     'Inflow, flow void, phase contrast',
-    '2.6 Perfusion',
-    'DSC, ASL',
     '<span>3</span>Encoding',
     '3.1 Fourier transform',
     '3.2 Gradient encoding',

@@ -17,8 +17,8 @@ I18N.add({
     // ---------- Step 1: Null point ----------
     'Can we make one tissue disappear?':
         '조직 하나만 사라지게 할 수 있을까요?',
-    'A 180° pulse turns M upside down. T1 then brings it back, in each tissue at its own speed. After the time <b>TI</b> (inversion time) a 90° pulse makes the signal.':
-        '180° pulse를 주면 M이 거꾸로 뒤집힙니다. 그 뒤 M은 T1에 따라 회복하는데, 그 속도는 조직마다 다릅니다. <b>TI</b>(inversion time)만큼 기다렸다가 90° pulse를 주면 signal이 나옵니다.',
+    'A 180° pulse turns M upside down. T1 then brings it back, in each tissue at its own speed. After the time <b>TI</b> (inversion time) a 90° pulse makes the signal and it is read (<b>readout</b>).':
+        '180° pulse를 주면 M이 거꾸로 뒤집힙니다. 그 뒤 M은 T1에 따라 회복하는데, 그 속도는 조직마다 다릅니다. <b>TI</b>(inversion time)만큼 기다렸다가 90° pulse를 주면 signal이 나오고, 이때 signal을 읽습니다(<b>readout</b>).',
     'Right after the 180° pulse, M points down. How does it get back up?':
         '180° pulse 직후 M은 아래를 향합니다. 어떻게 다시 위를 향하게 될까요?',
     'It swings around to the side and then up':
@@ -41,16 +41,16 @@ I18N.add({
         '<b>M이 아래를 향하는데 왜 밝을까요?</b> 90° pulse를 주면 −60%인 M도 +60%인 M과 똑같이 기울어집니다. 보통의 영상은 signal의 크기만 보여 줍니다. 이렇게 잃어버린 부호는 4단계에서 다룹니다.',
     '<b>Higher field.</b> T1 of fat, white and grey matter is longer at 3 T than at 1.5 T, so their null points come later. STIR (step 3) therefore needs a longer TI at 3 T: with the values used here about 200 ms instead of 170 ms. T1 of CSF hardly changes, so the TI of FLAIR (step 2) stays about the same if TR is the same.':
         '<b>자기장이 강하면.</b> Fat, white matter, gray matter의 T1은 1.5 T보다 3 T에서 길어서 null point도 늦어집니다. 그래서 STIR(3단계)의 TI는 3 T에서 더 길어야 합니다. 여기서 쓴 값으로는 170 ms 대신 약 200 ms입니다. CSF의 T1은 거의 변하지 않으므로 TR이 같으면 FLAIR(2단계)의 TI도 거의 같습니다.',
-    '<b>About the picture.</b> Typical T1 values at 1.5 T. M of every tissue is drawn as a percentage of its own full length. The image also contains proton density and a short TE of 10 ms, always with the same grey scale. TR is taken as very long, so M is complete before the 180° pulse. The thin line marks the edge of the head.':
-        '<b>그림에 대하여.</b> 1.5 T에서의 대표적인 T1 값을 썼습니다. 각 조직의 M은 완전히 회복했을 때의 길이를 100%로 하여 그렸습니다. 영상에는 proton density와 10 ms의 짧은 TE도 반영되어 있고, 밝기 기준은 항상 같습니다. TR은 아주 길다고 가정했으므로 180° pulse 직전에 M은 완전히 회복한 상태입니다. 가는 선은 머리의 가장자리입니다.',
+    '<b>About the picture.</b> Typical T1 values at 1.5 T. M of every tissue is drawn as a percentage of its own full length. The image also contains proton density and a short TE of 10 ms, always with the same grey scale. TR is taken as very long, so M is complete before the 180° pulse. The slice is that of a real head: a 7 T MRI, split into the four tissues. The scalp counts as fat.':
+        '<b>그림에 대하여.</b> 1.5 T에서의 대표적인 T1 값을 썼습니다. 각 조직의 M은 완전히 회복했을 때의 길이를 100%로 하여 그렸습니다. 영상에는 proton density와 10 ms의 짧은 TE도 반영되어 있고, 밝기 기준은 항상 같습니다. TR은 아주 길다고 가정했으므로 180° pulse 직전에 M은 완전히 회복한 상태입니다. Slice는 실제 머리의 7 T MRI를 네 조직으로 나눈 것입니다. Scalp은 fat으로 계산했습니다.',
     'M of four tissues':
         '네 조직의 M',
     'along B₀, 100% = full length':
         'B₀ 방향, 100% = 완전히 회복한 길이',
     'The image now':
         '지금 찍은 영상',
-    'brightness = length of the arrow, up or down':
-        '밝기 = 화살표 길이(위든 아래든)',
+    'brightness = length of the arrow':
+        '밝기 = 화살표 길이',
     'M along B₀ after the 180° pulse':
         '180° pulse 이후 B₀ 방향의 M',
     'zero at {0} ms':
@@ -85,12 +85,12 @@ I18N.add({
     // ---------- Step 2: FLAIR ----------
     'Which lesions does bright CSF hide?':
         '밝은 CSF는 어떤 lesion을 가릴까요?',
-    'On a T2-weighted image CSF and many lesions are both white. <b>FLAIR</b> (fluid-attenuated inversion recovery) reads the signal when M of CSF is zero. A: the lesion of 2.1, step 4. B: a lesion just below the cortex. C: an old lacune, a small cavity filled with fluid, with a scar (gliosis) around it.':
-        'T2-weighted 영상에서는 CSF도, 많은 lesion도 하얗게 보입니다. <b>FLAIR</b>(fluid-attenuated inversion recovery)는 CSF의 M이 0일 때 signal을 읽습니다. A는 2.1의 4단계에서 본 lesion, B는 cortex 바로 아래의 lesion입니다. C는 오래된 lacune으로, 액체로 찬 작은 공간이며 둘레에 scar(gliosis)가 있습니다.',
-    'C is white on the T2-weighted image too. How does it look on FLAIR?':
-        'C도 T2-weighted 영상에서는 하얗습니다. FLAIR에서는 어떻게 보일까요?',
-    'White, like A and B':
-        'A, B처럼 하얗다',
+    'On a T2-weighted image CSF and many lesions are both bright. <b>FLAIR</b> (fluid-attenuated inversion recovery) reads the signal when M of CSF is zero. A: a lesion in the white matter, as in 2.1, step 4. B: a lesion just below the cortex. C: an old lacune, a small cavity filled with fluid, with a scar (gliosis) around it.':
+        'T2-weighted 영상에서는 CSF도, 많은 lesion도 밝게 보입니다. <b>FLAIR</b>(fluid-attenuated inversion recovery)는 CSF의 M이 0일 때 signal을 읽습니다. A는 2.1의 4단계에서처럼 white matter에 있는 lesion, B는 cortex 바로 아래의 lesion입니다. C는 오래된 lacune으로, 액체로 찬 작은 공간이며 둘레에 scar(gliosis)가 있습니다.',
+    'C is bright on the T2-weighted image too. How does it look on FLAIR?':
+        'C도 T2-weighted 영상에서는 밝습니다. FLAIR에서는 어떻게 보일까요?',
+    'Bright, like A and B':
+        'A, B처럼 밝다',
     'Black with a bright rim':
         '검고 테두리만 밝다',
     'Completely black':
@@ -107,26 +107,30 @@ I18N.add({
         '<b>CSF가 검지 않은 경우.</b> CSF에 혈액이나 단백질이 많으면 T1이 짧아져 밝게 남습니다. Subarachnoid hemorrhage와 meningitis가 그렇습니다. 마취 중 고농도 산소를 흡입하거나 조영제가 CSF로 새어 나온 경우에도 마찬가지입니다. 180° pulse 이후에 slice로 흘러 들어온 CSF는 inversion을 겪지 않았으므로 역시 밝게 보입니다. Brain stem 주변에서 흔합니다.',
     '<b>Where FLAIR is weaker.</b> In the posterior fossa and the spinal cord it can miss lesions that a T2-weighted image shows. Read both.':
         '<b>FLAIR가 약한 곳.</b> Posterior fossa와 spinal cord에서는 T2-weighted 영상에 보이는 lesion이 FLAIR에서 보이지 않을 수 있습니다. 두 영상을 함께 판독해야 합니다.',
-    '<b>About the picture.</b> Lesions: T1 1200, T2 160 ms, proton density 0.85. All lesion values in this lesson are typical values, not measurements of one patient. The fluid in C has the values of CSF, its rim those of a lesion. Both images have the same narrow grey scale: white is set at the signal of the lesions on the T2-weighted image. That is why CSF, which gives much more signal, is just as white there. In 2.1, step 4 the window was wider and the lesion looked grey. The thin black lines at a short TI: CSF still points down, the tissue beside it up, and inside a shared voxel the two cancel (step 4).':
-        '<b>그림에 대하여.</b> Lesion의 값은 T1 1200 ms, T2 160 ms, proton density 0.85입니다. 이 강의에 나오는 lesion 값은 모두 대표적인 값이며, 한 환자에서 측정한 값이 아닙니다. C 안의 액체에는 CSF의 값을, 테두리에는 lesion의 값을 썼습니다. 두 영상의 window는 똑같이 좁습니다. T2-weighted 영상에서 lesion의 signal을 흰색으로 잡았으므로, signal이 훨씬 큰 CSF도 그 영상에서 똑같이 희게 보입니다. 2.1의 4단계에서는 window가 더 넓어 lesion이 회색으로 보였습니다. TI가 짧을 때 보이는 가는 검은 선은 아래를 향한 CSF와 위를 향한 조직이 같은 voxel 안에서 상쇄된 것입니다(4단계).',
-    'T2-weighted, no inversion':
-        'T2-weighted, inversion 없음',
-    'same TR, TE 100 ms':
-        'TR 같음, TE 100 ms',
-    'same TR and TE, 180° pulse first':
-        'TR, TE 같음, 180° pulse 먼저',
-    'M along B₀ during one TR':
-        '한 TR 동안 B₀ 방향의 M',
+    '<b>About the picture.</b> Lesions: T1 1200, T2 160 ms, proton density 0.85. All lesion values in this lesson are typical values, not measurements of one patient. The fluid in C has the values of CSF, its rim those of a lesion. Both images have the same TR and a TE of 100 ms. Each has its own grey scale, which stays the same at every TI. The thin dark lines at a short TI: CSF still points down, the tissue beside it up, and inside a shared voxel the two cancel (step 4). On a real fast spin echo the fat of the scalp is brighter than here. The plot shows M at the readout for every possible TI. All other settings stay the same.':
+        '<b>그림에 대하여.</b> Lesion의 값은 T1 1200 ms, T2 160 ms, proton density 0.85입니다. 이 강의에 나오는 lesion 값은 모두 대표적인 값이며, 한 환자에서 측정한 값이 아닙니다. C 안의 액체에는 CSF의 값을, 테두리에는 lesion의 값을 썼습니다. 두 영상은 TR이 같고 TE는 100 ms입니다. 밝기 기준은 영상마다 다르지만 TI를 바꿔도 변하지 않습니다. TI가 짧을 때 보이는 가는 검은 선은 아래를 향한 CSF와 위를 향한 조직이 같은 voxel 안에서 상쇄된 것입니다(4단계). 실제 fast spin echo에서는 scalp의 fat이 여기보다 더 밝습니다. 그래프는 가능한 모든 TI에서 readout 순간의 M을 보여 줍니다. 다른 설정은 그대로입니다.',
+    'no inversion':
+        'inversion 없음',
+    '180° pulse first':
+        '180° pulse 먼저',
+    'M along B₀ at the readout':
+        'Readout 순간 B₀ 방향의 M',
     'Time after the 180° pulse (ms)':
         '180° pulse 이후 시간 (ms)',
-    'CSF starts at {0}':
-        'CSF는 {0}에서 출발',
-    '90° at TI':
-        'TI에 90°',
-    'next 180°':
-        '다음 180°',
-    '<strong>TI is too short.</strong> M of CSF is still at {0}, so CSF gives signal. Make TI longer until it is black.':
-        '<strong>TI가 너무 짧습니다.</strong> CSF의 M이 아직 {0}이므로 CSF에서 signal이 나옵니다. CSF가 검어질 때까지 TI를 늘려 보세요.',
+    '<strong>TI is too short.</strong> M of CSF is still at {0}, so CSF gives signal, and A and B hardly stand out. Make TI longer.':
+        '<strong>TI가 너무 짧습니다.</strong> CSF의 M이 아직 {0}이므로 CSF에서 signal이 나오고, A와 B는 잘 구별되지 않습니다. TI를 늘려 보세요.',
+    'for every TI':
+        '모든 TI에서',
+    '<strong>TI is still too short.</strong> M of CSF is at {0}, so CSF is grey, not black. Make TI longer.':
+        '<strong>TI가 아직 짧습니다.</strong> CSF의 M이 {0}이므로 CSF가 검지 않고 회색입니다. TI를 더 늘려 보세요.',
+    '<strong>At rest.</strong> M of every tissue points up. CSF is not complete yet, because its T1 is long.':
+        '<strong>시작 상태.</strong> 모든 조직의 M이 위를 향합니다. CSF는 T1이 길어서 아직 다 회복하지 못했습니다.',
+    'no readout yet':
+        '아직 readout 전',
+    '<strong>TI is too short.</strong> M of CSF is at {0}, so CSF is bright. A and B are darker than white matter, because their M grows back more slowly.':
+        '<strong>TI가 너무 짧습니다.</strong> CSF의 M이 {0}이라 CSF가 밝습니다. A와 B는 M의 회복이 느려 white matter보다 어둡습니다.',
+    '<strong>Only CSF still points down</strong> ({0}). It is so close to zero that both images show the same order. Shorten TI further.':
+        '<strong>CSF만 아직 아래를 향합니다</strong>({0}). 0에 아주 가까워 두 영상의 밝기 순서는 같습니다. TI를 더 줄여 보세요.',
     '<strong>TI is too long.</strong> M of CSF has already grown to {0}, so CSF gives signal again.':
         '<strong>TI가 너무 깁니다.</strong> CSF의 M이 벌써 {0}까지 회복해 CSF에서 다시 signal이 나옵니다.',
     '<strong>CSF is black.</strong> A and B stand out now. C has turned black except for its rim: its fluid has the T1 of CSF.':
@@ -181,14 +185,12 @@ I18N.add({
         '<strong>STIR에서 lesion이 사라졌습니다.</strong> T1이 fat과 같아 둘이 동시에 0이 됩니다. 그래서 gadolinium 조영제를 준 뒤에는 STIR를 쓰지 않습니다(2.3).',
 
     // ---------- Step 4: Lost sign ----------
-    'Lost sign':
-        'PSIR',
     'Does this tissue point up or down?':
         'M은 위아래 중 어디를 향할까요?',
     'After a 180° pulse some tissues may still point down when the signal is read. An ordinary image (<b>magnitude</b>) shows only how long M is, not where it points. An image that keeps the sign is called <b>PSIR</b> (phase-sensitive inversion recovery).':
         '180° pulse를 준 뒤 signal을 읽을 때, 일부 조직의 M은 아직 아래를 향할 수 있습니다. 보통의 영상(<b>magnitude</b>)은 M의 길이만 보여 주고 방향은 보여 주지 않습니다. 부호까지 살린 영상이 <b>PSIR</b>(phase-sensitive inversion recovery)입니다.',
-    'You shorten TI from 1000 to 400 ms. How does the magnitude image look then?':
-        'TI를 1000 ms에서 400 ms로 줄입니다. Magnitude 영상은 어떻게 보일까요?',
+    'In the brain you shorten TI from 1000 to 400 ms. How does the magnitude image look then?':
+        '뇌에서 TI를 1000 ms에서 400 ms로 줄입니다. Magnitude 영상은 어떻게 보일까요?',
     'Still T1-weighted: white matter brightest, CSF dark':
         '여전히 T1-weighted: white matter가 가장 밝고 CSF는 어둡다',
     'Like a T2-weighted image: CSF brightest, white matter dark':
@@ -211,42 +213,42 @@ I18N.add({
         '<b>심장의 late enhancement.</b> 조영제를 주입하고 10분이 지나면 infarct에는 정상 myocardium보다 조영제가 더 많이 남아 있습니다. T1이 더 짧으므로 먼저 0을 지납니다. 정상 myocardium이 검어지는 TI는 용량과 시간에 따라 달라서, 보통 TI를 바꿔 가며 빠르게 찍는 시험 영상(TI scout)으로 찾습니다. PSIR에서는 TI가 조금 맞지 않아도 infarct가 정상 myocardium보다 밝습니다.',
     '<b>Dark lines.</b> Where one tissue points up and its neighbour down, the two cancel inside the voxels along the border. In the brain at a TI near 490 ms the magnitude image shows this line between white and grey matter.':
         '<b>검은 선.</b> 한 조직은 위를, 이웃한 조직은 아래를 향하면 경계의 voxel 안에서 둘이 상쇄됩니다. 뇌에서 TI를 490 ms 근처로 맞추면 magnitude 영상의 white matter와 gray matter 사이에 이 선이 보입니다.',
-    '<b>About the picture.</b> Heart: short axis, LV and RV are the left and right ventricle. T1 after contrast: infarct 270, blood 320, normal myocardium 450 ms (typical at 1.5 T). A 180° pulse every 1800 ms (heart, every second beat) or 2400 ms (brain). TE and the effect of the readout pulses are left out. The grey scale runs from the darkest to the brightest of the three tissues at every TI. The background is painted black; on a real PSIR image it is noise around zero.':
-        '<b>그림에 대하여.</b> 심장은 short axis 영상이며, LV와 RV는 left ventricle과 right ventricle입니다. 조영 후 T1은 infarct 270 ms, 혈액 320 ms, 정상 myocardium 450 ms로 두었습니다(1.5 T의 대표적인 값). 180° pulse 간격은 심장에서 1800 ms(심박 두 번마다), 뇌에서 2400 ms입니다. TE와 readout pulse의 영향은 뺐습니다. 밝기는 TI마다 세 조직 중 가장 어두운 값부터 가장 밝은 값까지로 맞춥니다. 배경은 검게 칠했지만, 실제 PSIR 영상에서는 0을 중심으로 한 noise입니다.',
+    '<b>About the picture.</b> Heart: short axis, LV and RV are the left and right ventricle. T1 after contrast: infarct 270, blood 320, normal myocardium 450 ms (typical at 1.5 T). A 180° pulse every 1800 ms (heart, every second beat) or 2400 ms (brain). TE is left out. The readout counts as one 90° pulse that uses up M, as in step 2. The grey scale is the same at every TI. On PSIR the background is grey, because it is noise around zero. The heart comes from a real MRI (King’s College London, Medical Segmentation Decathlon, CC BY-SA 4.0). The infarct in it is simulated, and fat is suppressed.':
+        '<b>그림에 대하여.</b> 심장은 short axis 영상이며, LV와 RV는 left ventricle과 right ventricle입니다. 조영 후 T1은 infarct 270 ms, 혈액 320 ms, 정상 myocardium 450 ms로 두었습니다(1.5 T의 대표적인 값). 180° pulse 간격은 심장에서 1800 ms(심박 두 번마다), 뇌에서 2400 ms입니다. TE의 영향은 뺐습니다. Readout은 2단계처럼 M을 모두 써 버리는 90° pulse 하나로 계산했습니다. 밝기 기준은 모든 TI에서 같습니다. PSIR의 배경이 회색인 것은 0을 중심으로 한 noise이기 때문입니다. 심장은 실제 MRI입니다(King’s College London, Medical Segmentation Decathlon, CC BY-SA 4.0). 그 안의 infarct는 시뮬레이션으로 넣었고, fat suppression을 적용했습니다.',
     'Magnitude image':
         'Magnitude 영상',
     'size only':
         '크기만',
     'PSIR image':
         'PSIR 영상',
-    'size and sign':
-        '크기와 부호',
+    'size and sign, grey = 0':
+        '크기와 부호, 회색 = 0',
     'Size of the signal at each TI':
         'TI에 따른 signal 크기',
     'The same signal with its sign':
         '같은 signal, 부호 포함',
     'Size':
         '크기',
-    '<strong>Nothing is lost here.</strong> White and grey matter point up, CSF is close to zero: both images look alike. Now shorten TI and compare them.':
-        '<strong>여기서는 차이가 없습니다.</strong> White matter와 gray matter는 위를 향하고 CSF는 0에 가까워 두 영상이 비슷합니다. 이제 TI를 줄이면서 비교해 보세요.',
-    '<strong>Only CSF still points down</strong> ({0}). It gives signal on the magnitude image but is black on PSIR.':
-        '<strong>CSF만 아직 아래를 향합니다</strong>({0}). Magnitude 영상에서는 signal을 내지만 PSIR에서는 검습니다.',
+    '<strong>Nothing is lost here.</strong> White and grey matter point up, CSF is close to zero: both images show the same order. Now shorten TI and compare them.':
+        '<strong>여기서는 잃는 정보가 없습니다.</strong> White matter와 gray matter는 위를 향하고 CSF는 0에 가까워 두 영상의 밝기 순서가 같습니다. 이제 TI를 줄이면서 비교해 보세요.',
+    '<strong>Only CSF still points down</strong> ({0}). On the magnitude image it is brighter than grey matter, on PSIR it is darkest.':
+        '<strong>CSF만 아직 아래를 향합니다</strong>({0}). Magnitude 영상에서는 gray matter보다 밝고, PSIR에서는 가장 어둡습니다.',
     '<strong>All point up.</strong> Both images show the same order. The sign makes no difference.':
         '<strong>모두 위를 향합니다.</strong> 두 영상에서 밝기 순서가 같습니다. 부호가 있든 없든 차이가 없습니다.',
     '<strong>White and grey matter look alike</strong> on the magnitude image: {0} and {1}. A dark line runs between them, where the two signs share a voxel and cancel.':
         '<strong>Magnitude 영상에서 white matter와 gray matter가 비슷합니다</strong>({0}, {1}). 둘 사이에는 부호가 반대인 signal이 한 voxel에서 상쇄되어 검은 선이 생깁니다.',
-    '<strong>Grey matter is close to zero</strong> and darkest on the magnitude image. CSF still points down: it gives signal there but is black on PSIR.':
-        '<strong>Gray matter가 0에 가까워</strong> magnitude 영상에서 가장 어둡습니다. 아직 아래를 향하는 CSF는 magnitude 영상에서는 signal을 내지만 PSIR에서는 검습니다.',
-    '<strong>Upside-down contrast.</strong> On the magnitude image white matter is darkest and CSF brightest. PSIR shows the right order: white matter brightest, CSF darkest.':
-        '<strong>Contrast 역전.</strong> Magnitude 영상에서는 white matter가 가장 어둡고 CSF가 가장 밝습니다. PSIR은 올바른 순서로 white matter가 가장 밝고 CSF가 가장 어둡습니다.',
-    '<strong>The right TI.</strong> Normal myocardium is at zero and black, the infarct is white. Both images look alike. Now shorten TI and compare them.':
-        '<strong>알맞은 TI.</strong> 정상 myocardium은 0이라 검고 infarct는 하얗습니다. 두 영상이 비슷합니다. 이제 TI를 줄이면서 비교해 보세요.',
+    '<strong>Grey matter is close to zero</strong> and darkest on the magnitude image. CSF still points down: it gives signal there but is darkest on PSIR.':
+        '<strong>Gray matter가 0에 가까워</strong> magnitude 영상에서 가장 어둡습니다. CSF는 아직 아래를 향하므로 magnitude 영상에서는 signal을 내지만 PSIR에서는 가장 어둡습니다.',
+    '<strong>Upside-down contrast.</strong> Inside the skull CSF is now brightest on the magnitude image and white matter darkest. PSIR shows the right order: white matter brightest, CSF darkest.':
+        '<strong>Contrast 역전.</strong> Magnitude 영상의 두개골 안에서는 CSF가 가장 밝고 white matter가 가장 어둡습니다. PSIR은 올바른 순서로 white matter가 가장 밝고 CSF가 가장 어둡습니다.',
+    '<strong>The right TI.</strong> Normal myocardium is at zero: black on the magnitude image, as grey as the background on PSIR. The infarct is brightest on both. Now shorten TI.':
+        '<strong>알맞은 TI.</strong> 정상 myocardium이 0이라 magnitude 영상에서는 검고, PSIR에서는 배경과 같은 회색입니다. Infarct는 두 영상 모두에서 가장 밝습니다. 이제 TI를 줄여 보세요.',
     '<strong>TI is longer than needed.</strong> All three point up, so both images show the same order. Normal myocardium is grey on the magnitude image.':
         '<strong>TI가 필요 이상으로 깁니다.</strong> 셋 다 위를 향하므로 두 영상에서 밝기 순서가 같습니다. Magnitude 영상에서 정상 myocardium은 회색입니다.',
     '<strong>All three point down.</strong> Normal myocardium is furthest below zero: brightest on the magnitude image, and the infarct is darkest. PSIR keeps the right order.':
         '<strong>셋 다 아래를 향합니다.</strong> 0에서 가장 먼 정상 myocardium이 magnitude 영상에서 가장 밝고 infarct가 가장 어둡습니다. PSIR에서는 순서가 올바릅니다.',
-    '<strong>The infarct hides.</strong> It is at {0}, normal myocardium at {1}: without the sign nearly the same brightness. PSIR keeps them apart.':
-        '<strong>Magnitude 영상에서는 infarct가 구별되지 않습니다.</strong> Infarct는 {0}, 정상 myocardium은 {1}이므로 부호가 없으면 밝기가 거의 같습니다. PSIR에서는 둘이 구별됩니다.',
+    '<strong>The infarct almost hides.</strong> It is at {0}, normal myocardium at {1}: nearly the same brightness. Only a dark line, where the two signs cancel, marks its edge.':
+        '<strong>Infarct가 거의 숨습니다.</strong> Infarct는 {0}, 정상 myocardium은 {1}이라 밝기가 거의 같습니다. 두 부호가 상쇄된 검은 선만 경계를 보여 줍니다.',
     '<strong>Reversed contrast.</strong> Normal myocardium ({0}) is brighter than the infarct ({1}) on the magnitude image. PSIR keeps the right order.':
         '<strong>Contrast 역전.</strong> Magnitude 영상에서 정상 myocardium({0})이 infarct({1})보다 밝습니다. PSIR에서는 순서가 올바릅니다.',
     '<strong>TI is a little short.</strong> Normal myocardium ({0}) is grey instead of black on the magnitude image. On PSIR it is the darkest tissue.':
@@ -279,8 +281,8 @@ I18N.add({
         '<b>쓰임새.</b> Multiple sclerosis처럼 cortex 안에 생긴 lesion을 찾을 때 씁니다. 이런 lesion은 FLAIR에서 주변 cortex의 1.4배 밝기에 그치지만, DIR(410 ms)에서는 1.9배 밝고 white matter의 방해도 없습니다.',
     '<b>The price.</b> Only a quarter to a third of M is left at the readout, so the images are noisy. Flow and an uneven B₁ field cause artifacts. In practice DIR is read together with FLAIR.':
         '<b>단점.</b> Readout 때 남은 M이 1/4에서 1/3 정도뿐이라 영상에 noise가 많습니다. 흐름과 고르지 않은 B₁ 때문에 artifact도 생깁니다. 실제로는 DIR을 FLAIR와 함께 판독합니다.',
-    '<b>About the picture.</b> Typical values at 1.5 T; lesion T1 1200, T2 160 ms, TE 100 ms. Fat is suppressed in both images. FLAIR: TR 9000, TI 2550 ms. Each image has its own grey scale.':
-        '<b>그림에 대하여.</b> 1.5 T의 대표적인 값을 썼습니다. Lesion의 T1은 1200 ms, T2는 160 ms이고 TE는 100 ms입니다. 두 영상 모두 fat suppression을 적용했습니다. FLAIR는 TR 9000 ms, TI 2550 ms입니다. 밝기 기준은 영상마다 다릅니다.',
+    '<b>About the picture.</b> Typical values at 1.5 T; lesion T1 1200, T2 160 ms, TE 100 ms. Fat is suppressed in both images. FLAIR: TR 9000, TI 2550 ms. DIR is averaged twice. Each image has its own grey scale.':
+        '<b>그림에 대하여.</b> 1.5 T의 대표적인 값을 썼습니다. Lesion의 T1은 1200 ms, T2는 160 ms이고 TE는 100 ms입니다. 두 영상 모두 fat suppression을 적용했습니다. FLAIR는 TR 9000 ms, TI 2550 ms입니다. DIR은 두 번 얻어 평균했습니다. 밝기 기준은 영상마다 다릅니다.',
     'M of each tissue':
         '각 조직의 M',
     'one inversion':
@@ -328,6 +330,8 @@ I18N.add({
     'CSF',
     'Lesion',
     'Infarct',
+    'T2-weighted',
+    'PSIR',
     'M = 0',
     '180° pulse',
     'TI (ms)',
